@@ -1,0 +1,32 @@
+# STFC roster tracker
+
+Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every hour, records who joined, who left and whose ops level changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
+
+## Set up
+
+1. Create a GitHub repository and push these files to `main`. On a free plan it must be public for Pages to work.
+2. Go to **Settings > Pages** and set **Source** to **GitHub Actions**.
+3. Go to **Actions > Track roster > Run workflow**. The first run saves the starting roster, so it reports no changes.
+
+If you pushed before step 2, that first run fails at the publishing step. Run it again.
+
+## Discord alerts
+
+1. In Discord, open **Channel settings > Integrations > Webhooks**, create a webhook and copy its URL.
+2. In GitHub, go to **Settings > Secrets and variables > Actions** and add a secret named `DISCORD_WEBHOOK_URL`.
+3. Run the workflow with **Send a test message to Discord** ticked.
+
+Keep the URL secret: anyone who has it can post to the channel. Nothing is posted when nothing changed.
+
+## How it behaves
+
+- Players are matched by ID, so a rename is not a departure.
+- Change times are when the tracker noticed, not when it happened in the game. stfc.pro refreshes on its own schedule, which can be hours apart.
+- "Missed last refresh" on the dashboard means a player's record is over 3 hours behind the rest. They may have left; they are only recorded as left once they drop off the list.
+- If the page is blocked, incomplete, or 30% of members vanish at once, the run fails and saved data is untouched. GitHub can email you about failed runs.
+
+## Change things
+
+- **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.
+- **How often it checks:** edit `cron` in `.github/workflows/track.yml`.
+- **Run the tests:** `python -m unittest discover tests`

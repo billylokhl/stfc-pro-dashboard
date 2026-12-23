@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alliance roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9eff3, #0d1b26);
+  --surface: light-dark(#fbfdfe, #142735);
+  --ink: light-dark(#0f2433, #e8f0f5);
+  --muted: light-dark(#4c6170, #9db2c0);
+  --line: light-dark(#cbd7df, #294152);
+  --mark: light-dark(#2a78d6, #4a94ea);
+  --good: light-dark(#0b7a3e, #4cc584);
+  --bad: light-dark(#b8302b, #f08a82);
+  --warn-bg: light-dark(#fdeec8, #47360f);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Saira, system-ui, sans-serif; }
+.wrap { max-width: 76rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+h1, h2 { font-stretch: 80%; font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
+h2 { font-size: 1.5rem; }
+p { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+.muted { color: var(--muted); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; }
+.fresh { font-size: .9rem; color: var(--muted); }
+.notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
+.ladder { margin-top: 2.25rem; }
+.ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
+.ladder text { fill: var(--muted); font-size: 13px; }
+.ladder circle { fill: var(--mark); }
+.col { outline: none; }
+.col .hit { fill: transparent; }
+.col:hover .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
+#tip { position: fixed; z-index: 5; pointer-events: none; max-width: 16rem; background: var(--ink); color: var(--bg); padding: .5rem .75rem; border-radius: 4px; font-size: .9rem; }
+#tip b { display: block; }
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; margin-top: 2.5rem; align-items: start; }
+.panel { background: var(--surface); border-radius: 6px; padding: 1.25rem; }
+.bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+select, input, button { font: inherit; color: inherit; }
+select, input { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.types { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
+.types button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
+.types button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.day { font-weight: 600; margin: 1.1rem 0 .25rem; font-size: 1rem; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+.log b, td.name { overflow-wrap: anywhere; font-weight: 600; }
+.log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); }
+time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { padding: 1.25rem 0 .5rem; color: var(--muted); max-width: 48ch; }
+.scroll { overflow-x: auto; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .45rem .6rem .45rem 0; border-top: 1px solid var(--line); }
+th { border-top: 0; font-weight: 400; }
+th button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); white-space: nowrap; }
+th[aria-sort=ascending] button, th[aria-sort=descending] button { color: var(--ink); font-weight: 600; }
+th[aria-sort=ascending] button::after { content: " ▲"; font-size: .7em; }
+th[aria-sort=descending] button::after { content: " ▼"; font-size: .7em; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.date { white-space: nowrap; }
+.stale { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
+footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
+[hidden] { display: none !important; }
+@media (max-width: 56rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 34rem) { .date { display: none; } .panel { padding: 1rem; } #search { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div><h1 id="title">Alliance roster</h1><p id="summary" class="muted"></p></div>
+    <p id="fresh" class="fresh"></p>
+  </header>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <main id="main" hidden>
+    <section class="ladder">
+      <h2>Members by ops level</h2>
+      <p class="muted">Each dot is one member.</p>
+      <div id="ladder"></div>
+    </section>
+    <div class="cols">
+      <section class="panel">
+        <div class="bar"><h2>Changes</h2>
+          <select id="period" aria-label="Period">
+            <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option><option value="0">All time</option>
+          </select></div>
+        <div class="types" id="types" role="group" aria-label="Type of change"></div>
+        <div id="log"></div>
+      </section>
+      <section class="panel">
+        <div class="bar"><h2>Roster</h2><input id="search" type="search" placeholder="Find a member" aria-label="Find a member"></div>
+        <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+        <p id="norows" class="empty" hidden>No member matches that name.</p>
+      </section>
+    </div>
+  </main>
+  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. Change times show when the tracker noticed, in your time zone.</footer>
+</div>
+<div id="tip" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+// Player names come from the game, so they are only ever set as text.
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const svg = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
+const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
+const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
+const HEADS = [["name", "Name"], ["level", "Ops", 1], ["rank", "Rank"], ["power", "Power", 1], ["joined", "Joined", 0, "date"]];
+const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
+let state, events, kind = "all", sort = { key: "level", dir: -1 };
+
+function ago(t) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60);
+  return h < 48 ? h + (h === 1 ? " hour ago" : " hours ago") : Math.round(h / 24) + " days ago";
+}
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+function drawLadder() {
+  const box = $("ladder"), W = box.clientWidth; if (!W) return;
+  const by = {};
+  for (const m of members) (by[m.level] ??= []).push(m.name);
+  const levels = Object.keys(by).map(Number), lo = Math.min(...levels), hi = Math.max(...levels);
+  const step = Math.min(W / (hi - lo + 1), 34), gap = 2, d = Math.min(step - gap, 18), row = d + gap;
+  const tall = Math.max(...levels.map(l => by[l].length)), H = tall * row + 4;
+  const s = svg("svg", { width: W, height: H + 26, viewBox: `0 0 ${W} ${H + 26}`, role: "group", "aria-label": "Members at each ops level" });
+  s.append(svg("line", { x1: 0, x2: step * (hi - lo + 1), y1: H, y2: H, stroke: "var(--line)" }));
+  for (let l = lo; l <= hi; l++) {
+    const x = (l - lo) * step + step / 2, names = by[l];
+    if (l % 5 === 0) { const t = svg("text", { x, y: H + 19, "text-anchor": x < 10 ? "start" : x > W - 10 ? "end" : "middle" }); t.textContent = l; s.append(t); }
+    if (!names) continue;
+    names.sort((a, b) => a.localeCompare(b));
+    const g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `Ops ${l}: ${names.join(", ")}` });
+    g.append(svg("rect", { class: "hit", x: x - step / 2, y: 0, width: step, height: H }));
+    names.forEach((_, i) => g.append(svg("circle", { cx: x, cy: H - 3 - d / 2 - i * row, r: d / 2 })));
+    const show = () => {
+      const tip = $("tip"), r = g.getBoundingClientRect();
+      tip.replaceChildren(el("b", "", `Ops ${l}, ${plural(names.length, "member", "members")}`), names.join(", "));
+      tip.hidden = false;
+      tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
+      tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+    };
+    const hide = () => { $("tip").hidden = true; };
+    g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+    g.addEventListener("pointerleave", hide); g.addEventListener("blur", hide);
+    s.append(g);
+  }
+  box.replaceChildren(s);
+}
+
+function drawLog() {
+  const days = +$("period").value, since = days ? Date.now() - days * 864e5 : 0;
+  const inPeriod = events.filter(e => new Date(e.time) >= since);
+  $("types").replaceChildren(...Object.keys(KIND).map(k => {
+    const n = k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length;
+    const b = el("button", "", `${KIND[k]} ${n}`); b.type = "button"; b.setAttribute("aria-pressed", k === kind);
+    b.onclick = () => { kind = k; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
+    return b;
+  }));
+  const shown = inPeriod.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
+  if (!shown.length) out.push(el("p", "empty", events.length ? "No changes match. Try a longer period or another type."
+    : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures and ops changes will be listed here.`));
+  let day, list;
+  for (const e of shown) {
+    const t = new Date(e.time), label = t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
+    const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
+    ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : ICON[e.type] }));
+    text.append(el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.type} at ops ${e.level}`);
+    const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
+    li.append(ic, text, time); list.append(li);
+  }
+  $("log").replaceChildren(...out);
+}
+
+function drawRoster() {
+  $("heads").replaceChildren(...HEADS.map(([key, label, num, cls]) => {
+    const th = el("th", [num ? "num" : "", cls || ""].join(" ").trim()), b = el("button", "", label);
+    if (sort.key === key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
+    b.type = "button";
+    b.onclick = () => { sort = { key, dir: sort.key === key ? -sort.dir : num ? -1 : 1 }; drawRoster(); $("heads").children[HEADS.findIndex(h => h[0] === key)].firstChild.focus(); };
+    th.append(b); return th;
+  }));
+  const q = $("search").value.trim().toLowerCase(), rank = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
+  const cmp = (a, b) => sort.key === "rank" ? rank(a.rank) - rank(b.rank)
+    : typeof a[sort.key] === "number" ? a[sort.key] - b[sort.key] : a[sort.key].localeCompare(b[sort.key]);
+  const list = members.filter(m => m.name.toLowerCase().includes(q)).sort((a, b) => sort.dir * cmp(a, b) || b.power - a.power);
+  $("rows").replaceChildren(...list.map(m => {
+    const tr = el("tr"), name = el("td", "name"), a = el("a", "", m.name);
+    a.href = "https://stfc.pro/players/" + encodeURIComponent(m.id); name.append(a);
+    if (m.stale) name.append(el("span", "stale", "Missed last refresh, may have left"));
+    const joined = m.joined ? new Date(m.joined + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
+    tr.append(name, el("td", "num", m.level), el("td", "", m.rank), el("td", "num", compact.format(m.power)), el("td", "date", joined));
+    return tr;
+  }));
+  $("norows").hidden = list.length > 0;
+}
+
+let members = [];
+const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
+(async () => {
+  let status;
+  try { [state, events, status] = await Promise.all(["state", "events", "status"].map(get)); }
+  catch { $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
+  members = Object.entries(state.members).map(([id, m]) => ({ id, ...m }));
+  const a = state.alliance, avg = members.reduce((s, m) => s + m.level, 0) / members.length;
+  $("title").textContent = document.title = `${a.tag ? `[${a.tag}] ` : ""}${a.name}`;
+  $("summary").textContent = `${plural(members.length, "member", "members")} on server ${a.server}, average ops ${avg.toFixed(1)}`;
+  $("fresh").textContent = `Checked ${ago(status.checked_at)}${state.data_as_of ? `. Site data from ${ago(state.data_as_of)}` : ""}`;
+  if (Date.now() - new Date(status.checked_at) > 4 * 36e5) { $("notice").textContent = "Checks have stopped running, so this roster may be out of date. See the Actions tab in the repository."; $("notice").hidden = false; }
+  $("source").href = a.url;
+  $("main").hidden = false;
+  drawLog(); drawRoster(); drawLadder();
+  $("period").onchange = drawLog; $("search").oninput = drawRoster;
+  new ResizeObserver(drawLadder).observe($("ladder"));
+})();
+</script>
+</body>
+</html>

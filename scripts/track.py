@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Track an STFC alliance roster from stfc.pro. Standard library only.
+
+  track.py check          fetch the roster, record changes in data/
+  track.py notify         post the changes from the last check to Discord
+  track.py test-discord   post a test message to Discord
+"""
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ALLIANCE_ID = int(os.environ.get("ALLIANCE_ID") or 1057081481)
+URL = f"https://stfc.pro/alliances/{ALLIANCE_ID}"
+DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
+STATE, EVENTS = DATA / "state.json", DATA / "events.json"
+STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
+USER_AGENT = "stfc-roster-tracker/1.0 (hourly roster check)"
+# A record this far behind the others was skipped by the site's latest refresh.
+STALE_AFTER = timedelta(hours=3)
+
+
+class CheckError(Exception):
+    """The page can't be trusted; saved data must be left alone."""
+
+
+def parse_time(value):
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def iso(dt):
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_players(html, alliance_id):
+    """Pull player records out of the page's embedded Next.js data."""
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,\s*("(?:[^"\\]|\\.)*")\s*\]\)', html)
+    payload = "".join(json.loads(c) for c in chunks)
+    decoder, players = json.JSONDecoder(), {}
+    for match in re.finditer(r'\{"playerid":', payload):
+        try:
+            p, _ = decoder.raw_decode(payload, match.start())
+        except json.JSONDecodeError:
+            continue
+        if p.get("allianceid") == alliance_id and p.get("owner") and p.get("level"):
+            players[str(p["playerid"])] = p
+    return players
+
+
+def build_state(players):
+    if not players:
+        raise CheckError("No players found. The page layout may have changed, or the request was blocked.")
+    first = next(iter(players.values()))
+    reported = first.get("alliance_totalplayers") or 0
+    if len(players) < reported * 0.9:
+        raise CheckError(f"Found {len(players)} players but the site reports {reported}; the list looks incomplete.")
+
+    seen = {i: parse_time(p["lastmodified"]) for i, p in players.items() if p.get("lastmodified")}
+    typical = statistics.median_low(list(seen.values())) if seen else None
+    members = {}
+    for i, p in sorted(players.items(), key=lambda kv: int(kv[0])):
+        members[i] = {
+            "name": p["owner"],
+            "level": p["level"],
+            "rank": p.get("rankdesc") or "",
+            "power": p.get("power") or 0,
+            "joined": (p.get("ajoined") or "")[:10],
+            "stale": bool(typical and i in seen and typical - seen[i] > STALE_AFTER),
+        }
+    return {
+        "alliance": {"id": first["allianceid"], "name": first.get("name"), "tag": first.get("tag"),
+                     "server": first.get("server"), "url": URL},
+        "data_as_of": iso(typical) if typical else None,
+        "members": members,
+    }
+
+
+def diff(old, new, now):
+    events = []
+
+    def add(kind, i, m, **extra):
+        events.append({"time": now, "type": kind, "id": i, "name": m["name"], "level": m["level"], **extra})
+
+    for i, m in new.items():
+        if i not in old:
+            add("joined", i, m)
+        elif m["level"] != old[i]["level"]:
+            add("level", i, m, **{"from": old[i]["level"]})
+    for i, m in old.items():
+        if i not in new:
+            add("left", i, m)
+    return events
+
+
+def load(path, default):
+    return json.loads(path.read_text("utf-8")) if path.exists() else default
+
+
+def save(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    tmp.replace(path)
+
+
+def record(html, now, allow_big_drop=False):
+    """Compare a fetched page with the saved roster and save the result."""
+    state = build_state(parse_players(html, ALLIANCE_ID))
+    previous, events = load(STATE, None), load(EVENTS, [])
+    new_events = []
+    if previous:
+        before, after = len(previous["members"]), len(state["members"])
+        if after < before * 0.7 and not allow_big_drop:
+            raise CheckError(f"Roster fell from {before} to {after} in one check, which looks like a site fault. "
+                             "If it is real, run the workflow by hand with 'Accept a large drop' ticked.")
+        new_events = diff(previous["members"], state["members"], now)
+    state["tracking_since"] = previous["tracking_since"] if previous else now
+    save(EVENTS, events + new_events)
+    save(STATE, state)
+    save(STATUS, {"checked_at": now})
+    save(PENDING, new_events)
+    return state, new_events
+
+
+def fetch():
+    request = urllib.request.Request(URL, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=45) as r:
+                return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code < 500:  # refused, not a hiccup: don't hammer the site
+                raise CheckError(f"stfc.pro answered HTTP {e.code}.") from e
+            error = e
+        except (urllib.error.URLError, TimeoutError) as e:
+            error = e
+        if attempt < 2:
+            time.sleep(10 * (attempt + 1))
+    raise CheckError(f"Could not reach stfc.pro: {error}")
+
+
+def discord_messages(events, link=""):
+    def clean(name):
+        return re.sub(r"([\\*_~`|>\[\]()#<:@-])", r"\\\1", name)
+
+    lines = []
+    for kind in ("joined", "left", "level"):
+        for e in (e for e in events if e["type"] == kind):
+            name = f"**{clean(e['name'])}**"
+            lines.append({"joined": f"🟢 {name} joined (ops {e['level']})",
+                          "left": f"🔴 {name} left (ops {e['level']})",
+                          "level": f"🔷 {name} ops {e.get('from')} → {e['level']}"}[kind])
+    if lines and link:
+        lines.append(f"<{link}>")
+    messages, current = [], ""
+    for line in lines:  # Discord's limit is 2000 characters
+        if current and len(current) + len(line) + 1 > 1900:
+            messages.append(current)
+            current = ""
+        current += ("\n" if current else "") + line
+    return messages + ([current] if current else [])
+
+
+def post_discord(webhook, content):
+    body = json.dumps({"content": content, "allowed_mentions": {"parse": []}}).encode()
+    request = urllib.request.Request(webhook, data=body, method="POST", headers={
+        "Content-Type": "application/json", "User-Agent": USER_AGENT})
+    for attempt in range(3):
+        try:
+            urllib.request.urlopen(request, timeout=30).close()
+            return
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 2:
+                time.sleep(min(float(e.headers.get("Retry-After") or 2), 60))
+                continue
+            # Never print the webhook URL: anyone holding it can post.
+            raise CheckError(f"Discord answered HTTP {e.code}. Check the DISCORD_WEBHOOK_URL secret.") from None
+
+
+def main(command):
+    if command == "check":
+        now = iso(datetime.now(timezone.utc))
+        state, events = record(fetch(), now, os.environ.get("ALLOW_BIG_DROP") == "true")
+        print(f"{len(state['members'])} members, {len(events)} change(s), site data as of {state['data_as_of']}")
+        for e in events:
+            print(" ", e["type"], e["name"], e.get("from", ""), e["level"])
+        return
+    webhook = os.environ.get("DISCORD_WEBHOOK_URL")
+    if command == "notify":
+        if not webhook:
+            print("No DISCORD_WEBHOOK_URL secret set; skipping Discord.")
+            return
+        for message in discord_messages(load(PENDING, []), os.environ.get("DASHBOARD_URL", "")):
+            post_discord(webhook, message)
+    elif command == "test-discord":
+        if not webhook:
+            raise CheckError("Set the DISCORD_WEBHOOK_URL secret first.")
+        post_discord(webhook, "Roster tracker is connected. Joins, departures and ops changes will appear here.")
+    else:
+        raise CheckError(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1] if len(sys.argv) > 1 else "")
+    except CheckError as e:
+        sys.exit(f"error: {e}")
