@@ -76,6 +76,8 @@ jobs:
           path: _site
       - id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          timeout: 300000  # 5 minutes; must stay under the job limit so Discord still gets its turn
 
       # Runs once the history is saved, even if publishing the page failed.
       - name: Post to Discord

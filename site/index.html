@@ -16,7 +16,7 @@
   --ink: light-dark(#0f2433, #e8f0f5);
   --muted: light-dark(#4c6170, #9db2c0);
   --line: light-dark(#cbd7df, #294152);
-  --mark: light-dark(#2a78d6, #4a94ea);
+  --mark: light-dark(#2270cd, #4a94ea);
   --home: light-dark(#b45309, #c98500);
   --good: light-dark(#0b7a3e, #4cc584);
   --bad: light-dark(#b8302b, #f08a82);
@@ -44,7 +44,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .homepanel { margin-top: 2.25rem; border-left: 5px solid var(--home); }
 .chart svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .chart text { fill: var(--muted); font-size: 13px; }
-.chart text.strong { fill: var(--ink); font-weight: 600; }
+.chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .chart .bar1 { fill: var(--mark); } .chart .homemark { fill: var(--home); }
 .chart .dot { fill: var(--mark); stroke: var(--surface); stroke-width: 2; }
 .chart .dot.homemark { fill: var(--home); }
@@ -54,21 +54,24 @@ a { color: inherit; text-underline-offset: .2em; }
 .key i.h { background: var(--home); }
 .bar label { color: var(--muted); }
 .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; }
-tr.homerow td { background: color-mix(in srgb, var(--home) 18%, transparent); }
+tr.homerow td { background: color-mix(in srgb, var(--home) 18%, var(--surface)); }
 tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .6rem; }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
 .ladder { margin: 2.25rem 0 2.5rem; }
 .ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
 .col, .pt { outline: none; }
-.pt:focus-visible .dot { stroke: var(--ink); }
+.pt:focus-visible .dot, .pt.on .dot { stroke: var(--ink); }
+#ladder svg, .chart svg { touch-action: pan-y; }
+#ladder circle { stroke: light-dark(rgb(0 0 0 / .45), transparent); stroke-width: 1; }
 .col .hit { fill: transparent; }
-.col:hover .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
+.col.on .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
 #tip { position: fixed; z-index: 5; pointer-events: none; max-width: 16rem; background: var(--ink); color: var(--bg); padding: .5rem .75rem; border-radius: 4px; font-size: .9rem; }
 #tip b { display: block; }
 .panel { margin-top: 1.5rem; background: var(--surface); border-radius: 6px; padding: 1.25rem; }
 .bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
 select, input, button { font: inherit; color: inherit; }
+::placeholder { color: var(--muted); opacity: 1; }
 select, input { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; }
 :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .types, .views { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
@@ -82,8 +85,10 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.more { margin-top: 1rem; }
 .empty { padding: 1.25rem 0 .5rem; color: var(--muted); max-width: 48ch; }
 .scroll { overflow-x: auto; margin-top: 1rem; }
+td.name, th.first { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .45rem 1.25rem .45rem 0; border-top: 1px solid var(--line); }
 th { border-top: 0; font-weight: 400; }
@@ -121,7 +126,7 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } th, td { padding-right: .9rem; } td.name { min-width: 13rem; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #log { max-height: none; } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -207,9 +212,12 @@ const big = n => { for (const [u, v] of UNITS) if (n >= v * .999995) return (n /
 const whole = n => n.toLocaleString("en");
 // "1.5B", "200k" and "1,200" all work.
 function parseAmount(text) {
-  const m = text.trim().replace(/[,\s%]/g, "").match(/^(\d*\.?\d+)(qi|q|t|b|m|k)?$/i);
-  return m ? m[1] * (m[2] ? UNITS.find(u => u[0].toLowerCase() === m[2].toLowerCase())[1] : 1) : null;
+  const m = text.trim().replace(/[\s%]/g, "").match(/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+)(qi|q|t|b|m|k)?$/i); // a comma only separates thousands
+  return m ? m[1].replace(/,/g, "") * (m[2] ? UNITS.find(u => u[0].toLowerCase() === m[2].toLowerCase())[1] : 1) : null;
 }
+// "billy" finds Bılly and "dude" finds Ðude.
+const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
+const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]);
 // key: [label, format, low is better]
 const STATS = {
   level: ["Ops", whole], power: ["Power", big], max_power: ["Max power", big],
@@ -230,12 +238,13 @@ const GROUPS = {
   Resources: ["mined", "raided"],
   Alliance: ["helps", "rss_contributed", "iso_contributed", "streak"],
 };
+const PHONE_OVERVIEW = ["power"];
 const VIEWS = { Overview: ["rank", "power", "kd", "hostiles_destroyed", "helps", "streak", "joined"], ...GROUPS };
 const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
 const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
+let logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -262,6 +271,7 @@ function drawFresh() {
     if (old) $("notice").textContent = "Server data hasn't refreshed for several days, so these numbers are out of date. See the Actions tab in the repository.";
     return;
   }
+  if (!status) { $("fresh").replaceChildren(el("div", "", "Last check time didn't load")); $("notice").hidden = true; return; }
   const next = nextCheck(status.checked_at), mins = Math.ceil((next - Date.now()) / 6e4);
   const until = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
   const lines = [`Last checked: ${clock(status.checked_at)} (${ago(status.checked_at)})`,
@@ -269,10 +279,53 @@ function drawFresh() {
   if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} (${ago(state.data_as_of)})`);
   $("fresh").replaceChildren(...lines.map(l => el("div", "", l)));
   const stopped = Date.now() - new Date(status.checked_at) > (SCHEDULE.everyHours + 3) * 36e5;
-  $("notice").hidden = !stopped;
+  const old = state.data_as_of && Date.now() - new Date(state.data_as_of) > 864e5;
+  $("notice").hidden = !stopped && !old;
+  if (old) $("notice").textContent = `stfc.pro hasn't updated this alliance for ${Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) < 2 ? "over a day" : Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) + " days"}, so recent changes may be missing.`;
   if (stopped) $("notice").textContent = "Checks have stopped running, so this roster may be out of date. See the Actions tab in the repository.";
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+// One tooltip for every chart. The pointer picks the nearest mark, so a finger can slide
+// along narrow bars. Each chart is a single tab stop; arrow keys move between its marks.
+let lastInput = "pointer";
+addEventListener("keydown", () => { lastInput = "key"; }, true);
+addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks")) hideTip(); }, true);
+addEventListener("scroll", () => { if (lastInput !== "key") hideTip(); }, { passive: true, capture: true });
+function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); }
+function mount(box, s, marks, { byX = true, start = 0 } = {}) {
+  const hadFocus = box.contains(document.activeElement);
+  let at = Math.max(0, start);
+  s.classList.add("marks");
+  const show = m => {
+    hideTip(); m.g.classList.add("on");
+    const tip = $("tip"), r = m.g.getBoundingClientRect();
+    tip.replaceChildren(el("b", "", m.title), m.text); tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+  };
+  const go = i => { marks[at].g.setAttribute("tabindex", -1); at = i; marks[at].g.setAttribute("tabindex", 0); marks[at].g.focus({ preventScroll: true }); };
+  marks.forEach((m, i) => {
+    m.g.setAttribute("tabindex", i === at ? 0 : -1); m.g.setAttribute("role", "img");
+    m.g.setAttribute("aria-label", `${m.title}: ${m.text}`);
+    m.g.addEventListener("focus", () => { if (lastInput === "key") show(m); });
+    m.g.addEventListener("blur", hideTip);
+  });
+  s.addEventListener("keydown", e => {
+    const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: marks.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); if (marks[to]) go(to);
+  });
+  s.append(svg("rect", { x: 0, y: 0, width: s.getAttribute("width"), height: s.getAttribute("height"), fill: "transparent" }));
+  s.onpointermove = s.onpointerdown = e => {
+    const b = s.getBoundingClientRect(), far = m => byX ? Math.abs(m.x - e.clientX + b.left) : Math.hypot(m.x - e.clientX + b.left, m.y - e.clientY + b.top);
+    const best = marks.reduce((a, m) => far(m) < far(a) ? m : a);
+    if (far(best) < 24) show(best); else hideTip();
+  };
+  s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
+  box.replaceChildren(s);
+  if (hadFocus) marks[at].g.focus({ preventScroll: true });
+}
 
 function drawLadder() {
   const box = $("ladder"), W = box.clientWidth; if (!W) return;
@@ -283,32 +336,26 @@ function drawLadder() {
   const tall = Math.max(...levels.map(l => by[l].length)), H = tall * row + 4;
   const s = svg("svg", { width: W, height: H + 26, viewBox: `0 0 ${W} ${H + 26}`, role: "group", "aria-label": "Members at each ops level" });
   s.append(svg("line", { x1: 0, x2: step * (hi - lo + 1), y1: H, y2: H, stroke: "var(--line)" }));
+  const marks = [];
   for (let l = lo; l <= hi; l++) {
     const x = (l - lo) * step + step / 2, names = by[l];
     if (l % 5 === 0) { const t = svg("text", { x, y: H + 19, "text-anchor": x < 10 ? "start" : x > W - 10 ? "end" : "middle" }); t.textContent = l; s.append(t); }
     if (!names) continue;
     const crew = names.sort((a, b) => a.name.localeCompare(b.name)).map(m => m.name).join(", ");
-    const g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `Ops ${l}: ${crew}` });
+    const g = svg("g", { class: "col" });
     g.append(svg("rect", { class: "hit", x: x - step / 2, y: 0, width: step, height: H }));
     names.forEach((m, i) => {
       const y = H - 3 - d / 2 - i * row, p = planet(m.id);
       g.append(d >= 12 ? svg("image", { x: x - d / 2, y: y - d / 2, width: d, height: d, href: p.src }) : svg("circle", { cx: x, cy: y, r: d / 2, fill: p.color }));
     });
-    const show = () => {
-      const tip = $("tip"), r = g.getBoundingClientRect();
-      tip.replaceChildren(el("b", "", `Ops ${l}, ${plural(names.length, "member", "members")}`), crew);
-      tip.hidden = false;
-      tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
-      tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
-    };
-    const hide = () => { $("tip").hidden = true; };
-    g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
-    g.addEventListener("pointerleave", hide); g.addEventListener("blur", hide);
+    marks.push({ x, g, title: `Ops ${l}, ${plural(names.length, "member", "members")}`, text: crew });
     s.append(g);
   }
-  box.replaceChildren(s);
+  mount(box, s, marks);
 }
 
+const phone = matchMedia("(max-width: 34rem)");
+let allChanges = false;
 function drawLog() {
   const days = +$("period").value, since = days ? Date.now() - days * 864e5 : 0;
   const inPeriod = events.filter(e => new Date(e.time) >= since);
@@ -321,15 +368,22 @@ function drawLog() {
   const shown = inPeriod.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
   if (!shown.length) out.push(el("p", "empty", events.length ? "No changes match. Try a longer period or another type."
     : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures and ops changes will be listed here.`));
+  if (logMissing) out[0] = el("p", "empty", "The change log didn't load. Reload the page to try again.");
+  const brief = phone.matches && !allChanges ? shown.slice(0, 5) : shown;
   let day, list;
-  for (const e of shown) {
-    const t = new Date(e.time), label = t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  for (const e of brief) {
+    const t = new Date(e.time), label = t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
     ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : ICON[e.type] }));
     text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.type} at ops ${e.level}`);
     const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
     li.append(ic, text, time); list.append(li);
+  }
+  if (phone.matches && shown.length > 5) {
+    const b = el("button", "plain more", allChanges ? "Show fewer" : `Show all ${shown.length}`); b.type = "button";
+    b.onclick = () => { allChanges = !allChanges; drawLog(); $("log").querySelector(".more").focus(); };
+    out.push(b);
   }
   $("log").replaceChildren(...out);
 }
@@ -402,6 +456,12 @@ function drawServers() {
   drawHome(); drawRanking(); drawScatter(); drawOpened(); drawServerTable();
 }
 
+// Equal values share a rank.
+function place(list, key, value) {
+  const same = list.filter(d => d[key] === value).length;
+  return { rank: 1 + list.filter(d => d[key] > value).length, tied: same > 1 ? " (tied)" : "" };
+}
+
 // Compare with about a month ago, or the oldest snapshot if there isn't one that old.
 function earlier() {
   const now = new Date(serverData.data_as_of), past = (serverHistory || []).filter(h => h.date < serverData.data_as_of.slice(0, 10));
@@ -417,9 +477,9 @@ function drawHome() {
   const was = raw && derive({ players: raw[0], avg_level: raw[1], total_power: raw[2], wins: raw[3], losses: raw[4], opened: s.opened }, h.date);
   $("homesince").textContent = `Home of ${state.alliance.name}.` + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
   $("hometiles").replaceChildren(...Object.keys(SERVER_STATS).map(k => {
-    const tile = el("div"), list = ranked(k), at = list.findIndex(isHome), fmt = SERVER_STATS[k][1];
+    const tile = el("div"), list = ranked(k), { rank, tied } = place(list, k, s[k]), fmt = SERVER_STATS[k][1];
     tile.append(el("span", "", SERVER_STATS[k][0]), el("b", "", s[k] == null ? "–" : fmt(s[k])));
-    if (at >= 0) tile.append(el("span", "", k === "age" ? `${at + 1} of ${list.length}, oldest first` : `Rank ${at + 1} of ${list.length}`));
+    if (s[k] != null) tile.append(el("span", "", k === "age" ? `${rank} of ${list.length}, oldest first` : `Rank ${rank} of ${list.length}${tied}`));
     if (was && k !== "age" && was[k] != null && s[k] != null) {
       const d = s[k] - was[k], text = k === "win_rate" ? `${Math.abs(d).toFixed(1)} points` : fmt(Math.abs(d));
       tile.append(el("span", "", Math.abs(d) < .05 ? "No change" : `${d > 0 ? "Up" : "Down"} ${text}`));
@@ -428,18 +488,6 @@ function drawHome() {
   }));
 }
 
-// Shared hover and keyboard tooltip for the server charts.
-function tipOn(g, title, text) {
-  const show = () => {
-    const tip = $("tip"), r = g.getBoundingClientRect();
-    tip.replaceChildren(el("b", "", title), text); tip.hidden = false;
-    tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
-    tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
-  }, hide = () => { $("tip").hidden = true; };
-  g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
-  g.addEventListener("pointerleave", hide); g.addEventListener("blur", hide);
-  return show;
-}
 const label = (x, y, text, anchor = "middle", cls = "") => { const t = svg("text", { x, y, "text-anchor": anchor, class: cls }); t.textContent = text; return t; };
 function ticks(lo, hi, count = 4) {
   const raw = (hi - lo) / count, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= raw), out = [];
@@ -460,15 +508,16 @@ function drawRanking() {
   const max = list[0][rankBy], y = v => top + H - v / max * H;
   const s = svg("svg", { width: W, height: H + top + 24, viewBox: `0 0 ${W} ${H + top + 24}`, role: "group", "aria-label": `Servers ranked by ${SERVER_STATS[rankBy][0].toLowerCase()}` });
   for (const t of ticks(0, max)) s.append(svg("line", { class: "grid", x1: left, x2: W, y1: y(t), y2: y(t) }), label(left - 8, y(t) + 4, short(t), "end"));
+  const marks = [];
   list.forEach((d, i) => {
-    const x = left + i * step, g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `Rank ${i + 1}: server ${d.id} ${d.name}, ${fmt(d[rankBy])}` });
+    const x = left + i * step, g = svg("g", { class: "col" }), { rank, tied } = place(list, rankBy, d[rankBy]);
     g.append(svg("rect", { class: "hit", x, y: top, width: step, height: H }), svg("path", { class: isHome(d) ? "homemark" : "bar1", d: barPath(x + gap / 2, y(d[rankBy]), step - gap, Math.max(1, top + H - y(d[rankBy]))) }));
-    tipOn(g, `Server ${d.id}, ${d.name}`, `${fmt(d[rankBy])}, rank ${i + 1} of ${list.length}`);
+    marks.push({ x: x + step / 2, g, title: `Server ${d.id}, ${d.name}`, text: `${fmt(d[rankBy])}, rank ${rank} of ${list.length}${tied}` });
     s.append(g);
     if (isHome(d)) s.append(label(Math.min(Math.max(x + step / 2, left + 50), W - 50), y(d[rankBy]) - 8, `${d.id}: ${fmt(d[rankBy])}`, "middle", "strong"));
   });
   s.append(label(left, top + H + 18, "Highest", "start"), label(W, top + H + 18, "Lowest", "end"));
-  $("ranking").replaceChildren(s);
+  mount($("ranking"), s, marks, { start: list.findIndex(isHome) });
 }
 
 function drawScatter() {
@@ -482,22 +531,15 @@ function drawScatter() {
   const mid = k => { const v = list.map(d => d[k]).sort((a, b) => a - b), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
   s.append(svg("line", { class: "median", x1: X(mid(kx)), x2: X(mid(kx)), y1: top, y2: top + H }), svg("line", { class: "median", x1: left, x2: W - right, y1: Y(mid(ky)), y2: Y(mid(ky)) }),
     label(left + (W - left - right) / 2, top + H + 42, SERVER_STATS[kx][0]));
-  const points = [];
+  const marks = [];
   for (const d of list) {
     const text = [ky, kx].filter((k, i, a) => a.indexOf(k) === i).map(k => `${SERVER_STATS[k][0]}: ${SERVER_STATS[k][1](d[k])}`).join(". ");
-    const g = svg("g", { class: "pt", tabindex: 0, role: "img", "aria-label": `Server ${d.id} ${d.name}. ${text}` });
+    const g = svg("g", { class: "pt" });
     g.append(svg("circle", { class: isHome(d) ? "dot homemark" : "dot", cx: X(d[kx]), cy: Y(d[ky]), r: isHome(d) ? 9 : 6 }));
-    points.push([X(d[kx]), Y(d[ky]), tipOn(g, `Server ${d.id}, ${d.name}`, text)]); s.append(g);
+    marks.push({ x: X(d[kx]), y: Y(d[ky]), g, home: isHome(d), title: `Server ${d.id}, ${d.name}`, text }); s.append(g);
   }
-  // Points overlap, so the pointer picks whichever centre is nearest.
-  s.append(svg("rect", { x: 0, y: 0, width: W, height: H + top + 6, fill: "transparent" }));
-  s.onpointermove = s.onpointerdown = e => {
-    const b = s.getBoundingClientRect(), far = p => Math.hypot(p[0] - e.clientX + b.left, p[1] - e.clientY + b.top);
-    const best = points.reduce((a, p) => far(p) < far(a) ? p : a);
-    if (far(best) < 24) best[2](); else $("tip").hidden = true;
-  };
-  s.onpointerleave = () => { $("tip").hidden = true; };
-  $("scatter").replaceChildren(s);
+  marks.sort((a, b) => a.x - b.x);
+  mount($("scatter"), s, marks, { byX: false, start: marks.findIndex(m => m.home) });
 }
 
 function drawOpened() {
@@ -507,28 +549,29 @@ function drawOpened() {
   const max = Math.max(...years.map(y => by[y].length)), step = W / n, w = Math.min(step - 2, 56);
   const s = svg("svg", { width: W, height: H + top + 24, viewBox: `0 0 ${W} ${H + top + 24}`, role: "group", "aria-label": "Servers opened each year" });
   s.append(svg("line", { class: "grid", x1: 0, x2: W, y1: top + H, y2: top + H }));
+  const marks = [];
   for (let i = 0; i < n; i++) {
     const list = by[lo + i] || [], x = i * step + step / 2, h = list.length / max * H;
     s.append(label(x, top + H + 18, n > 7 && W < 420 ? "\u2019" + String(lo + i).slice(2) : lo + i));
     if (!list.length) continue;
-    const g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `${lo + i}: ${plural(list.length, "server", "servers")}` });
+    const g = svg("g", { class: "col" });
     g.append(svg("rect", { class: "hit", x: x - step / 2, y: top, width: step, height: H }), svg("path", { class: list.some(isHome) ? "homemark" : "bar1", d: barPath(x - w / 2, top + H - h, w, h) }));
-    tipOn(g, `${lo + i}: ${plural(list.length, "server", "servers")}`, list.map(d => `${d.id} ${d.name}`).join(", "));
+    marks.push({ x, g, title: `${lo + i}, ${plural(list.length, "server", "servers")}`, text: list.map(d => `${d.id} ${d.name}`).join(", ") });
     s.append(g, label(x, top + H - h - 7, list.length, "middle", "strong"));
   }
-  $("opened").replaceChildren(s);
+  mount($("opened"), s, marks);
 }
 
 function drawServerTable() {
   const keys = Object.keys(SERVER_HEADS), { key, dir } = serverSort;
   $("sheads").replaceChildren(...keys.map((k, i) => {
-    const th = el("th", k === "id" ? "" : "num"), b = el("button", "", SERVER_HEADS[k]); b.type = "button";
+    const th = el("th", k === "id" ? "first" : "num"), b = el("button", "", SERVER_HEADS[k]); b.type = "button";
     if (k === key) th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
     b.onclick = () => { serverSort = { key: k, dir: k === key ? -dir : k === "id" ? 1 : -1 }; drawServerTable(); $("sheads").children[i].firstChild.focus(); };
     th.append(b); return th;
   }));
-  const q = $("ssearch").value.trim().toLowerCase();
-  const list = serverList.filter(d => `${d.id} ${d.name}`.toLowerCase().includes(q))
+  const q = plain($("ssearch").value.trim());
+  const list = serverList.filter(d => plain(`${d.id} ${d.name}`).includes(q))
     .sort((a, b) => a[key] == null || b[key] == null ? (a[key] == null) - (b[key] == null) : dir * (a[key] - b[key]) || a.id - b.id);
   $("srows").replaceChildren(...list.map(d => {
     const tr = el("tr", isHome(d) ? "homerow" : ""), name = el("td", "name"), who = el("div", "who"), a = el("a", "", `${d.id} ${d.name}`);
@@ -583,7 +626,7 @@ function card(m) {
 
 function drawRoster() {
   // A filtered stat always gets a column, so it's clear why someone is listed.
-  const keys = [...new Set(["name", "level", ...VIEWS[view], ...active().map(f => f.stat)])];
+  const keys = [...new Set(["name", "level", ...(phone.matches && view === "Overview" ? PHONE_OVERVIEW : VIEWS[view]), ...active().map(f => f.stat)])];
   if (!keys.includes(sort.key)) sort = { key: "level", dir: -1 };
   $("views").replaceChildren(...Object.keys(VIEWS).map((v, i) => {
     const b = el("button", "", v); b.type = "button"; b.setAttribute("aria-pressed", v === view);
@@ -592,19 +635,19 @@ function drawRoster() {
   }));
   const label = { name: "Name", rank: "Rank", joined: "Joined" };
   $("heads").replaceChildren(...keys.map((key, i) => {
-    const stat = STATS[key], th = el("th", stat ? "num" : ""), b = el("button", "", stat ? stat[0] : label[key]);
+    const stat = STATS[key], th = el("th", stat ? "num" : key === "name" ? "first" : ""), b = el("button", "", stat ? stat[0] : label[key]);
     if (sort.key === key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
     b.type = "button";
     b.onclick = () => { sort = { key, dir: sort.key === key ? -sort.dir : stat && !stat[2] ? -1 : 1 }; drawRoster(); $("heads").children[i].firstChild.focus(); };
     th.append(b); return th;
   }));
-  const q = $("search").value.trim().toLowerCase(), wanted = $("rank").value, order = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
+  const q = plain($("search").value.trim()), wanted = $("rank").value, order = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
   const cmp = (a, b) => {
     const k = sort.key, x = a[k], y = b[k];
     if (x == null || y == null) return (x == null) - (y == null); // blanks last either way
     return sort.dir * (k === "rank" ? order(x) - order(y) : STATS[k] ? x - y : x.localeCompare(y));
   };
-  const list = members.filter(m => m.name.toLowerCase().includes(q) && (!wanted || m.rank === wanted)
+  const list = members.filter(m => plain(m.name).includes(q) && (!wanted || m.rank === wanted)
     && active().every(f => within(m[f.stat], bounds(f))))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
   $("rows").replaceChildren(...list.flatMap(m => {
@@ -612,7 +655,8 @@ function drawRoster() {
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
     const who = el("div", "who"), label = el("div"); label.append(b); who.append(planetImg(m.id, 36), label); name.append(who);
-    if (m.stale) label.append(el("span", "stale", "Missed last refresh, may have left"));
+    if (m.missing_at) label.append(el("span", "stale", "Not on the latest list, may have left"));
+    else if (m.stale) label.append(el("span", "stale", "Missed last refresh, may have left"));
     tr.append(name, ...keys.slice(1).map(k => STATS[k] ? el("td", "num", show(m, k))
       : k === "joined" ? el("td", "date", m.joined ? new Date(m.joined + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" }) : "–") : el("td", "", m[k])));
     if (!isOpen) return [tr];
@@ -635,9 +679,11 @@ labelTheme();
 let members = [];
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
 async function load() {
-  [state, events, status] = await Promise.all(["state", "events", "status"].map(get));
-  // The roster still works if the server data can't be read.
-  [serverData, serverHistory] = await Promise.all(["servers", "server_history"].map(f => get(f).catch(() => null)));
+  // Only the roster itself is essential; the rest of the page copes without the others.
+  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history"].map(f => get(f).catch(() => null))]);
+  const focused = document.activeElement?.dataset?.id;
+  [state, events, status, serverData, serverHistory] = all;
+  logMissing = !events; events ||= [];
   members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({ id, ...m, ...stats }));
   const picked = $("rank").value;
   $("rank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === picked || members.some(m => m.rank === r)).map(r => new Option(r)));
@@ -646,25 +692,27 @@ async function load() {
   serverList = readServers();
   $("switch").hidden = !serverList.length;
   drawPage(); drawLog(); drawRoster(); drawLadder();
+  if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
 // Keeps the times current and, once a check is due, picks up its result without a reload.
 async function tick() {
   if (document.hidden) return;
   drawFresh();
-  if (Date.now() < nextCheck(status.checked_at)) return;
-  try { if ((await get("status")).checked_at !== status.checked_at) await load(); } catch {} // offline: try again next time
+  if (status && Date.now() < nextCheck(status.checked_at)) return;
+  try { if ((await get("status")).checked_at !== status?.checked_at) await load(); } catch {} // offline: try again next time
 }
 (async () => {
   for (const [id, first] of [["sx", "players"], ["sy", "avg_level"]]) {
     $(id).append(...Object.keys(SERVER_STATS).map(k => new Option(SERVER_STATS[k][0], k))); $(id).value = first; $(id).onchange = drawScatter;
   }
   try { await load(); }
-  catch { $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
+  catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
   $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   $("ssearch").oninput = drawServerTable;
   for (const b of $("switch").children) b.onclick = () => { location.hash = b.dataset.view === "servers" ? "servers" : "alliance"; };
-  addEventListener("hashchange", () => { $("tip").hidden = true; drawPage(); });
+  phone.addEventListener("change", () => { drawLog(); drawRoster(); });
+  addEventListener("hashchange", () => { hideTip(); drawPage(); });
   new ResizeObserver(drawLadder).observe($("ladder"));
   new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);

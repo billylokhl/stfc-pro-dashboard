@@ -1,7 +1,9 @@
+import http.server
 import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -38,11 +40,11 @@ class Tracker(unittest.TestCase):
         after = [player(i) for i in range(1, 10)] + [player(99, "New")]
         after[0]["level"], after[1]["owner"] = 51, "Renamed"
         _, ev = track.record(page(after), "t2")
-        self.assertEqual({(e["type"], e["id"]) for e in ev}, {("joined", "99"), ("left", "0"), ("level", "1")})
+        self.assertEqual({(e["type"], e["id"]) for e in ev}, {("joined", "99"), ("level", "1")})
         self.assertEqual(next(e for e in ev if e["type"] == "level")["from"], 50)
         _, ev = track.record(page(after), "t3")
         self.assertEqual(ev, [])
-        self.assertEqual(len(track.load(track.EVENTS, [])), 3)
+        self.assertEqual(len(track.load(track.EVENTS, [])), 2)
         self.assertEqual(track.load(track.STATE, {})["tracking_since"], "t1")
 
     def test_bad_pages_never_touch_saved_data(self):
@@ -55,7 +57,70 @@ class Tracker(unittest.TestCase):
                 track.record(html, "t2")
         self.assertEqual(track.STATE.read_text("utf-8"), saved)
         _, ev = track.record(page([player(i, total=5) for i in range(5)]), "t2", allow_big_drop=True)
-        self.assertEqual(len(ev), 5)
+        self.assertEqual([e["type"] for e in ev], ["left"] * 5)
+
+    def later(self, players, hours):
+        return page([{**p, "lastmodified": f"2026-01-02T{12 + hours}:00:00Z"} for p in players])
+
+    def test_departure_needs_a_later_refresh_to_agree(self):
+        everyone = [player(i) for i in range(20)]
+        track.record(self.later(everyone, 0), "t1")
+        for t in ("t2", "t3", "t4"):  # the same page, read hourly
+            state, ev = track.record(self.later(everyone[1:], 3), t)
+            self.assertEqual(ev, [])
+            self.assertIn("missing_at", state["members"]["0"])
+        state, ev = track.record(self.later(everyone[1:], 6), "t5")
+        self.assertEqual([(e["type"], e["id"], e["time"]) for e in ev], [("left", "0", "t5")])
+        self.assertNotIn("0", state["members"])
+        self.assertEqual(track.record(self.later(everyone[1:], 9), "t6")[1], [])
+
+    def test_a_glitch_leaves_no_trace_but_keeps_a_level_up(self):
+        everyone = [player(i) for i in range(20)]
+        track.record(self.later(everyone, 0), "t1")
+        broken = [dict(p) for p in everyone[2:]]
+        broken[0]["level"], broken[1]["owner"], broken[2]["level"] = None, None, "50"
+        self.assertEqual(track.record(self.later([everyone[1]] + broken, 3), "t2")[1], [])
+        everyone[0]["level"] = 51
+        state, ev = track.record(self.later(everyone, 6), "t3")
+        self.assertEqual([(e["type"], e["id"], e["from"], e["level"]) for e in ev], [("level", "0", 50, 51)])
+        self.assertFalse(any("missing_at" in m for m in state["members"].values()))
+
+    def test_duplicates_use_the_newest_record(self):
+        old, new = player(1, level=49, seen="2026-01-02T09:00:00Z"), player(1)
+        for rows in ([old, new], [new, old]):
+            self.assertEqual(track.parse_players(page(rows), track.ALLIANCE_ID)["1"]["level"], 50)
+
+    def test_bad_stats_become_blank(self):
+        self.assertIsNone(track.build_state({"1": {**player(1, total=1), "kdr": "$undefined"}})["members"]["1"]["stats"]["kd"])
+
+    def test_accepting_a_drop_ignores_the_sites_old_total(self):
+        track.record(page([player(i, total=20) for i in range(20)]), "t1")
+        _, ev = track.record(page([player(i, total=20) for i in range(12)]), "t2", allow_big_drop=True)
+        self.assertEqual(len(ev), 8)
+
+    def test_discord_is_retried_and_never_leaks_the_address(self):
+        hits = []
+
+        class Flaky(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                hits.append(self.rfile.read(int(self.headers["Content-Length"])))
+                self.send_response(503 if len(hits) < 3 else 204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Flaky)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        os.environ["no_proxy"], track.RETRY_WAIT = "127.0.0.1", 0
+        track.post_discord(f"http://127.0.0.1:{server.server_port}/hook", "hi")
+        server.shutdown()
+        server.server_close()
+        self.assertEqual(len(hits), 3)
+        for bad in ("not-a-url", "https://127.0.0.1/api/SECR ET", f"http://127.0.0.1:{server.server_port}/SECRET"):
+            with self.assertRaises(track.CheckError) as caught:
+                track.post_discord(bad, "hi")
+            self.assertNotIn("SECR", str(caught.exception))
 
     def test_flags_records_missed_by_latest_refresh(self):
         rows = [player(i) for i in range(9)] + [player(9, seen="2026-01-02T07:00:00Z")]
@@ -86,7 +151,7 @@ class Tracker(unittest.TestCase):
         history = track.load(track.SERVER_HISTORY, [])
         self.assertEqual([(h["date"], h["servers"]["1"][0]) for h in history], [("2026-01-01", 11), ("2026-01-02", 12)])
         self.assertNotIn("99", track.load(track.SERVERS, {})["servers"])
-        for bad in ("<html></html>", html(9, 3, n=2)):
+        for bad in ("<html></html>", html(9, 3, n=4)):
             with self.assertRaises(track.CheckError):
                 track.record_servers(bad, "2026-01-03T20:00:00Z")
 

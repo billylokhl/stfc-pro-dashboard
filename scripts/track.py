@@ -6,6 +6,7 @@
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
+import http.client
 import json
 import os
 import re
@@ -27,6 +28,9 @@ SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
 USER_AGENT = "stfc-roster-tracker/1.0 (hourly roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
 STALE_AFTER = timedelta(hours=3)
+# Someone missing from the list has left only if a refresh at least this much later agrees.
+CONFIRM_AFTER = timedelta(hours=1)
+RETRY_WAIT = 10  # seconds
 
 # Our name for each stat -> the site's field.
 STATS = {
@@ -69,17 +73,26 @@ def embedded(html, key):
 def parse_players(html, alliance_id):
     players = {}
     for p in embedded(html, "playerid"):
-        if p.get("allianceid") == alliance_id and p.get("owner") and p.get("level"):
-            players[str(p["playerid"])] = p
+        # A damaged record is skipped, which record() treats as "missing", not as a change.
+        if p.get("allianceid") != alliance_id or not isinstance(p.get("owner"), str) or not p["owner"] \
+                or type(p.get("level")) is not int or p["level"] < 1:
+            continue
+        i = str(p["playerid"])
+        if i not in players or (p.get("lastmodified") or "") > (players[i].get("lastmodified") or ""):
+            players[i] = p
     return players
 
 
-def build_state(players):
+def number(value):
+    return value if type(value) in (int, float) else None
+
+
+def build_state(players, trust_count=False):
     if not players:
         raise CheckError("No players found. The page layout may have changed, or the request was blocked.")
     first = next(iter(players.values()))
-    reported = first.get("alliance_totalplayers") or 0
-    if len(players) < reported * 0.9:
+    reported = statistics.mode(number(p.get("alliance_totalplayers")) or 0 for p in players.values())
+    if len(players) < reported * 0.9 and not trust_count:
         raise CheckError(f"Found {len(players)} players but the site reports {reported}; the list looks incomplete.")
 
     seen = {i: parse_time(p["lastmodified"]) for i, p in players.items() if p.get("lastmodified")}
@@ -87,14 +100,14 @@ def build_state(players):
     members = {}
     for i, p in sorted(players.items(), key=lambda kv: int(kv[0])):
         members[i] = {
-            "name": p["owner"],
+            "name": p["owner"][1:] if p["owner"].startswith("$$") else p["owner"],  # Next.js escapes a leading $
             "level": p["level"],
             "rank": p.get("rankdesc") or "",
-            "power": p.get("power") or 0,
+            "power": number(p.get("power")) or 0,
             "joined": (p.get("ajoined") or "")[:10],
             "stale": bool(typical and i in seen and typical - seen[i] > STALE_AFTER),
             "title": p.get("playertitle") or "",
-            "stats": {key: p.get(field) for key, field in STATS.items()},
+            "stats": {key: number(p.get(field)) for key, field in STATS.items()},
         }
     return {
         "alliance": {"id": first["allianceid"], "name": first.get("name"), "tag": first.get("tag"),
@@ -121,6 +134,17 @@ def diff(old, new, now):
     return events
 
 
+def keep_unconfirmed(previous, state, now):
+    """Hold on to members who vanished until a later site refresh agrees they left."""
+    seen_at = state["data_as_of"] or now
+    for i, m in previous["members"].items():
+        if i in state["members"]:
+            continue
+        missing_at = m.get("missing_at", seen_at)
+        if parse_time(seen_at) - parse_time(missing_at) < CONFIRM_AFTER:
+            state["members"][i] = {**m, "missing_at": missing_at}
+
+
 def load(path, default):
     return json.loads(path.read_text("utf-8")) if path.exists() else default
 
@@ -134,7 +158,7 @@ def save(path, value, compact=False):
 
 def record(html, now, allow_big_drop=False):
     """Compare a fetched page with the saved roster and save the result."""
-    state = build_state(parse_players(html, ALLIANCE_ID))
+    state = build_state(parse_players(html, ALLIANCE_ID), trust_count=allow_big_drop)
     previous, events = load(STATE, None), load(EVENTS, [])
     new_events = []
     if previous:
@@ -142,6 +166,8 @@ def record(html, now, allow_big_drop=False):
         if after < before * 0.7 and not allow_big_drop:
             raise CheckError(f"Roster fell from {before} to {after} in one check, which looks like a site fault. "
                              "If it is real, run the workflow by hand with 'Accept a large drop' ticked.")
+        if not allow_big_drop:
+            keep_unconfirmed(previous, state, now)
         new_events = diff(previous["members"], state["members"], now)
     state["tracking_since"] = previous["tracking_since"] if previous else now
     save(EVENTS, events + new_events)
@@ -172,8 +198,9 @@ def build_servers(html, now):
 def record_servers(html, now):
     """Save the current servers, plus one compact snapshot per day for comparisons."""
     current, previous = build_servers(html, now), load(SERVERS, None)
-    if previous and len(current["servers"]) < len(previous["servers"]) * 0.7:
-        raise CheckError("Most servers are missing from the page; keeping the saved data.")
+    if previous and len(current["servers"]) < len(previous["servers"]) * 0.95 \
+            and parse_time(now) - parse_time(previous["fetched_at"]) < timedelta(days=3):  # after that, believe it (mergers)
+        raise CheckError("Several servers are missing from the page; keeping the saved data.")
     date = current["data_as_of"][:10]
     history = [h for h in load(SERVER_HISTORY, []) if h["date"] != date]
     history.append({"date": date, "servers": {
@@ -198,7 +225,7 @@ def fetch(url=URL):
             if e.code < 500:  # refused, not a hiccup: don't hammer the site
                 raise CheckError(f"stfc.pro answered HTTP {e.code}.") from e
             error = e
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException) as e:
             error = e
         if attempt < 2:
             time.sleep(10 * (attempt + 1))
@@ -229,8 +256,11 @@ def discord_messages(events, link=""):
 
 def post_discord(webhook, content):
     body = json.dumps({"content": content, "allowed_mentions": {"parse": []}}).encode()
-    request = urllib.request.Request(webhook, data=body, method="POST", headers={
-        "Content-Type": "application/json", "User-Agent": USER_AGENT})
+    try:
+        request = urllib.request.Request(webhook.strip(), data=body, method="POST", headers={
+            "Content-Type": "application/json", "User-Agent": USER_AGENT})
+    except ValueError:
+        raise CheckError("The DISCORD_WEBHOOK_URL secret isn't a valid address.") from None
     for attempt in range(3):
         try:
             urllib.request.urlopen(request, timeout=30).close()
@@ -239,8 +269,19 @@ def post_discord(webhook, content):
             if e.code == 429 and attempt < 2:
                 time.sleep(min(float(e.headers.get("Retry-After") or 2), 60))
                 continue
+            if e.code >= 500 and attempt < 2:
+                time.sleep(RETRY_WAIT * (attempt + 1))
+                continue
+            if e.code >= 500:
+                raise CheckError(f"Discord is having problems (HTTP {e.code}); this alert was not sent.") from None
             # Never print the webhook URL: anyone holding it can post.
             raise CheckError(f"Discord answered HTTP {e.code}. Check the DISCORD_WEBHOOK_URL secret.") from None
+        except http.client.InvalidURL:
+            raise CheckError("The DISCORD_WEBHOOK_URL secret isn't a valid address.") from None
+        except (OSError, http.client.HTTPException) as e:
+            if attempt == 2:
+                raise CheckError(f"Could not reach Discord ({type(e).__name__}); this alert was not sent.") from None
+            time.sleep(RETRY_WAIT * (attempt + 1))
 
 
 def main(command):

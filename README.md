@@ -22,7 +22,8 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 - Players are matched by ID, so a rename is not a departure.
 - Change times are when the tracker noticed, not when it happened in the game. stfc.pro refreshes on its own schedule, which can be hours apart.
-- "Missed last refresh" on the dashboard means a player's record is over 3 hours behind the rest. They may have left; they are only recorded as left once they drop off the list.
+- Someone who drops off the list is marked "may have left" and only recorded as left once a later stfc.pro refresh agrees, usually about 3 hours later. This keeps a site glitch out of the history.
+- "Missed last refresh" on the dashboard means a player's record is over 3 hours behind the rest. They may have left.
 - If the page is blocked, incomplete, or 30% of members vanish at once, the run fails and saved data is untouched. GitHub can email you about failed runs.
 
 - The roster can be filtered by name, rank and any stat. Filters combine, each can be a minimum, a maximum or a range, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
