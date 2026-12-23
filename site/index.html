@@ -270,27 +270,38 @@ function planet(id) {
 }
 function planetImg(id, size) { const i = el("img", "planet"); i.src = planet(id).src; i.alt = ""; i.width = i.height = size; return i; }
 
-const active = () => filters.filter(f => f.value !== null);
+// A range with one side blank is open-ended; sides typed in the wrong order still work.
+function bounds(f) {
+  if (f.op === "min") return [f.value, null];
+  if (f.op === "max") return [null, f.value];
+  return f.value !== null && f.value2 !== null && f.value > f.value2 ? [f.value2, f.value] : [f.value, f.value2];
+}
+const active = () => filters.filter(f => bounds(f).some(v => v !== null));
+const within = (n, [lo, hi]) => n != null && (lo === null || n >= lo) && (hi === null || n <= hi);
 
 function drawFilters() {
   $("filters").replaceChildren(...filters.map(f => {
-    const row = el("div", "filter"), stat = el("select"), op = el("select"), input = el("input"), hint = el("span", "hint"), drop = el("button", "plain", "Remove");
-    stat.setAttribute("aria-label", "Stat"); op.setAttribute("aria-label", "Comparison"); input.setAttribute("aria-label", "Value");
+    const row = el("div", "filter"), stat = el("select"), op = el("select"), input = el("input"), and = el("span", "", "and"), input2 = el("input"), hint = el("span", "hint"), drop = el("button", "plain", "Remove");
+    stat.setAttribute("aria-label", "Stat"); op.setAttribute("aria-label", "Comparison"); 
     const basics = el("optgroup"); basics.label = "Basics"; basics.append(new Option(STATS.level[0], "level")); stat.append(basics);
     for (const g in GROUPS) { const o = el("optgroup"); o.label = g; o.append(...GROUPS[g].map(k => new Option(STATS[k][0], k))); stat.append(o); }
-    op.append(new Option("at least", "min"), new Option("at most", "max"));
-    stat.value = f.stat; op.value = f.op; input.value = f.text; input.placeholder = "e.g. 1.5B"; input.autocomplete = "off"; drop.type = "button";
+    op.append(new Option("at least", "min"), new Option("at most", "max"), new Option("between", "range"));
+    stat.value = f.stat; op.value = f.op; input.value = f.text; input2.value = f.text2; input.autocomplete = input2.autocomplete = "off"; drop.type = "button";
     const read = () => {
-      f.text = input.value; f.value = parseAmount(f.text);
-      const bad = f.text.trim() !== "" && f.value === null;
-      input.setAttribute("aria-invalid", bad); hint.textContent = bad ? "Enter a number like 500, 200K or 1.5B" : "";
+      const range = f.op === "range";
+      and.hidden = input2.hidden = !range;
+      input.placeholder = range ? "e.g. 4B" : "e.g. 1.5B"; input2.placeholder = "e.g. 10B";
+      input.setAttribute("aria-label", range ? "Lowest value" : "Value"); input2.setAttribute("aria-label", "Highest value");
+      f.text = input.value; f.value = parseAmount(f.text); f.text2 = input2.value; f.value2 = parseAmount(f.text2);
+      const wrong = [input, range ? input2 : null].filter(i => i && i.value.trim() !== "" && parseAmount(i.value) === null), bad = wrong.length > 0;
+      input.setAttribute("aria-invalid", wrong.includes(input)); input2.setAttribute("aria-invalid", wrong.includes(input2)); hint.textContent = bad ? "Enter a number like 500, 200K or 1.5B" : "";
       drawRoster();
     };
-    stat.onchange = () => { f.stat = stat.value; f.op = op.value = STATS[f.stat][2] ? "max" : "min"; read(); };
+    stat.onchange = () => { f.stat = stat.value; if (f.op !== "range") f.op = op.value = STATS[f.stat][2] ? "max" : "min"; read(); };
     op.onchange = () => { f.op = op.value; read(); };
-    input.oninput = read;
+    input.oninput = input2.oninput = read;
     drop.onclick = () => { filters = filters.filter(x => x !== f); drawFilters(); drawRoster(); $("add").focus(); };
-    row.append(stat, op, input, drop, hint);
+    row.append(stat, op, input, and, input2, drop, hint); read();
     return row;
   }));
 }
@@ -331,7 +342,7 @@ function drawRoster() {
     return sort.dir * (k === "rank" ? order(x) - order(y) : STATS[k] ? x - y : x.localeCompare(y));
   };
   const list = members.filter(m => m.name.toLowerCase().includes(q) && (!wanted || m.rank === wanted)
-    && active().every(f => m[f.stat] != null && (f.op === "min" ? m[f.stat] >= f.value : m[f.stat] <= f.value)))
+    && active().every(f => within(m[f.stat], bounds(f))))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
   $("rows").replaceChildren(...list.flatMap(m => {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
@@ -375,7 +386,7 @@ const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`)
   $("main").hidden = false;
   drawLog(); drawRoster(); drawLadder();
   $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
-  $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
+  $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   new ResizeObserver(drawLadder).observe($("ladder"));
 })();
 </script>
