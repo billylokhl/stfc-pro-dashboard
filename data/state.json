@@ -1,0 +1,685 @@
+{
+ "alliance": {
+  "id": 1057081481,
+  "name": "Obsidian Order",
+  "tag": "ØØ",
+  "server": 63,
+  "url": "https://stfc.pro/alliances/1057081481"
+ },
+ "data_as_of": "2026-12-23T14:22:58Z",
+ "members": {
+  "13902944": {
+   "name": "LezriDax",
+   "level": 45,
+   "rank": "Operative",
+   "power": 74210288,
+   "joined": "2024-11-27",
+   "stale": false
+  },
+  "53831468": {
+   "name": "kylepfiddytree43",
+   "level": 21,
+   "rank": "Operative",
+   "power": 684977,
+   "joined": "2026-11-02",
+   "stale": false
+  },
+  "134814218": {
+   "name": "Deathray5355",
+   "level": 31,
+   "rank": "Operative",
+   "power": 5726488,
+   "joined": "2026-04-09",
+   "stale": false
+  },
+  "240484904": {
+   "name": "MedicB",
+   "level": 50,
+   "rank": "Operative",
+   "power": 148563376,
+   "joined": "2023-12-25",
+   "stale": false
+  },
+  "271162796": {
+   "name": "ßlyana",
+   "level": 72,
+   "rank": "Operative",
+   "power": 7629526016,
+   "joined": "2026-10-09",
+   "stale": false
+  },
+  "292574988": {
+   "name": "5GoldenWhirls",
+   "level": 70,
+   "rank": "Operative",
+   "power": 4303164416,
+   "joined": "2025-04-09",
+   "stale": false
+  },
+  "300802538": {
+   "name": "ZweaselZ",
+   "level": 59,
+   "rank": "Operative",
+   "power": 405893536,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "316260000": {
+   "name": "MerryGeronimo",
+   "level": 61,
+   "rank": "Operative",
+   "power": 770854976,
+   "joined": "2024-02-03",
+   "stale": false
+  },
+  "337253258": {
+   "name": "shadowfax2",
+   "level": 67,
+   "rank": "Operative",
+   "power": 1479861376,
+   "joined": "2024-02-03",
+   "stale": false
+  },
+  "361313873": {
+   "name": "nēøĐ1554",
+   "level": 73,
+   "rank": "Operative",
+   "power": 6716169216,
+   "joined": "2023-02-20",
+   "stale": false
+  },
+  "380799586": {
+   "name": "Jordan83",
+   "level": 47,
+   "rank": "Operative",
+   "power": 73866096,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "407714548": {
+   "name": "Accio7of9Bunz",
+   "level": 67,
+   "rank": "Operative",
+   "power": 2017170048,
+   "joined": "2026-09-12",
+   "stale": false
+  },
+  "415624799": {
+   "name": "jacksons8888",
+   "level": 63,
+   "rank": "Commodore",
+   "power": 1058695360,
+   "joined": "2024-12-29",
+   "stale": false
+  },
+  "509113139": {
+   "name": "PrimeKingTribble",
+   "level": 71,
+   "rank": "Operative",
+   "power": 8258087424,
+   "joined": "2026-08-19",
+   "stale": false
+  },
+  "556816125": {
+   "name": "LaughingMaster439",
+   "level": 46,
+   "rank": "Operative",
+   "power": 121429360,
+   "joined": "2025-04-03",
+   "stale": false
+  },
+  "727742459": {
+   "name": "Bulldog216",
+   "level": 59,
+   "rank": "Operative",
+   "power": 494366176,
+   "joined": "2026-10-07",
+   "stale": false
+  },
+  "754225990": {
+   "name": "Wardog83",
+   "level": 57,
+   "rank": "Operative",
+   "power": 313316384,
+   "joined": "2024-12-14",
+   "stale": false
+  },
+  "777528005": {
+   "name": "ObiTekKenobi",
+   "level": 69,
+   "rank": "Operative",
+   "power": 2688955648,
+   "joined": "2024-04-30",
+   "stale": false
+  },
+  "866976908": {
+   "name": "DaharMasterZalizar",
+   "level": 71,
+   "rank": "Commodore",
+   "power": 7830880256,
+   "joined": "2021-10-28",
+   "stale": false
+  },
+  "877647512": {
+   "name": "baka69",
+   "level": 58,
+   "rank": "Operative",
+   "power": 403132576,
+   "joined": "2025-02-15",
+   "stale": false
+  },
+  "935482822": {
+   "name": "Mrssugarplumdani26",
+   "level": 68,
+   "rank": "Premier",
+   "power": 2426761216,
+   "joined": "2026-09-10",
+   "stale": false
+  },
+  "1026600452": {
+   "name": "LWLC63",
+   "level": 57,
+   "rank": "Operative",
+   "power": 237762112,
+   "joined": "2024-12-14",
+   "stale": false
+  },
+  "1057927903": {
+   "name": "Greg81",
+   "level": 56,
+   "rank": "Operative",
+   "power": 367420896,
+   "joined": "2026-03-04",
+   "stale": false
+  },
+  "1099212616": {
+   "name": "JCSkynet66",
+   "level": 56,
+   "rank": "Operative",
+   "power": 317854016,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "1107717284": {
+   "name": "SirGit",
+   "level": 44,
+   "rank": "Agent",
+   "power": 37742704,
+   "joined": "2023-08-05",
+   "stale": false
+  },
+  "1168535063": {
+   "name": "CaptainZlogStard8",
+   "level": 53,
+   "rank": "Operative",
+   "power": 153691808,
+   "joined": "2024-12-15",
+   "stale": false
+  },
+  "1216766086": {
+   "name": "Bılly",
+   "level": 62,
+   "rank": "Operative",
+   "power": 1020697472,
+   "joined": "2025-10-23",
+   "stale": false
+  },
+  "1303353315": {
+   "name": "MerryButtermas",
+   "level": 74,
+   "rank": "Admiral",
+   "power": 11119238144,
+   "joined": "2026-01-19",
+   "stale": false
+  },
+  "1304759236": {
+   "name": "CygnusX1og",
+   "level": 60,
+   "rank": "Operative",
+   "power": 573198848,
+   "joined": "2022-01-04",
+   "stale": false
+  },
+  "1390301281": {
+   "name": "dradarxi",
+   "level": 70,
+   "rank": "Operative",
+   "power": 4379576320,
+   "joined": "2024-12-29",
+   "stale": false
+  },
+  "1401440227": {
+   "name": "SilverNMusicLover",
+   "level": 65,
+   "rank": "Operative",
+   "power": 1243180032,
+   "joined": "2026-03-27",
+   "stale": false
+  },
+  "1456125133": {
+   "name": "retKingGothmog",
+   "level": 60,
+   "rank": "Operative",
+   "power": 533881376,
+   "joined": "2025-08-10",
+   "stale": false
+  },
+  "1580024593": {
+   "name": "Tastybuds",
+   "level": 56,
+   "rank": "Operative",
+   "power": 307021536,
+   "joined": "2025-06-09",
+   "stale": false
+  },
+  "1633910101": {
+   "name": "Jusplay",
+   "level": 51,
+   "rank": "Operative",
+   "power": 175676624,
+   "joined": "2021-09-20",
+   "stale": false
+  },
+  "1675973319": {
+   "name": "InSaNeScOt33",
+   "level": 73,
+   "rank": "Operative",
+   "power": 7480157696,
+   "joined": "2024-08-11",
+   "stale": false
+  },
+  "1702298677": {
+   "name": "TheOnlyOracle",
+   "level": 68,
+   "rank": "Operative",
+   "power": 2701036544,
+   "joined": "2024-12-04",
+   "stale": false
+  },
+  "1707308502": {
+   "name": "BigJayWVU",
+   "level": 70,
+   "rank": "Operative",
+   "power": 4324322304,
+   "joined": "2025-07-23",
+   "stale": false
+  },
+  "1747525064": {
+   "name": "SammyTheBul1",
+   "level": 57,
+   "rank": "Operative",
+   "power": 350390464,
+   "joined": "2023-02-27",
+   "stale": false
+  },
+  "1761335201": {
+   "name": "Zakrith",
+   "level": 55,
+   "rank": "Operative",
+   "power": 293508320,
+   "joined": "2025-02-20",
+   "stale": false
+  },
+  "1763716597": {
+   "name": "HoDQISmaS",
+   "level": 26,
+   "rank": "Operative",
+   "power": 2135791,
+   "joined": "2026-11-02",
+   "stale": false
+  },
+  "1856323317": {
+   "name": "Livinonedge",
+   "level": 63,
+   "rank": "Operative",
+   "power": 971530432,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "1887478465": {
+   "name": "USSPlatypus",
+   "level": 58,
+   "rank": "Operative",
+   "power": 462639360,
+   "joined": "2021-09-22",
+   "stale": false
+  },
+  "1913719179": {
+   "name": "StelioKontosEsq",
+   "level": 64,
+   "rank": "Operative",
+   "power": 835136256,
+   "joined": "2023-01-09",
+   "stale": false
+  },
+  "2008038437": {
+   "name": "WaywardOldSalt",
+   "level": 66,
+   "rank": "Operative",
+   "power": 1614291072,
+   "joined": "2023-04-17",
+   "stale": false
+  },
+  "2011087650": {
+   "name": "00anthem00",
+   "level": 50,
+   "rank": "Operative",
+   "power": 78413328,
+   "joined": "2023-02-12",
+   "stale": false
+  },
+  "2024301576": {
+   "name": "UnderNewMgr",
+   "level": 65,
+   "rank": "Operative",
+   "power": 1260937984,
+   "joined": "2025-07-05",
+   "stale": false
+  },
+  "2056544025": {
+   "name": "BlueGhost122",
+   "level": 41,
+   "rank": "Operative",
+   "power": 22880264,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "2338391008": {
+   "name": "Gunndad97",
+   "level": 57,
+   "rank": "Agent",
+   "power": 380845472,
+   "joined": "2026-10-14",
+   "stale": false
+  },
+  "2465222951": {
+   "name": "LPvisada",
+   "level": 60,
+   "rank": "Premier",
+   "power": 483504704,
+   "joined": "2023-04-19",
+   "stale": false
+  },
+  "2481834145": {
+   "name": "NapalmLvr",
+   "level": 50,
+   "rank": "Operative",
+   "power": 140188480,
+   "joined": "2025-04-09",
+   "stale": false
+  },
+  "2483476180": {
+   "name": "ScribblerSB",
+   "level": 50,
+   "rank": "Operative",
+   "power": 164205056,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "2619210270": {
+   "name": "o00oGUTo00o",
+   "level": 72,
+   "rank": "Operative",
+   "power": 7495022080,
+   "joined": "2026-06-28",
+   "stale": false
+  },
+  "2629491624": {
+   "name": "Zenith01",
+   "level": 67,
+   "rank": "Operative",
+   "power": 2164876288,
+   "joined": "2026-09-14",
+   "stale": false
+  },
+  "2715458726": {
+   "name": "Derulon",
+   "level": 64,
+   "rank": "Operative",
+   "power": 1062342592,
+   "joined": "2025-01-06",
+   "stale": false
+  },
+  "2898544635": {
+   "name": "Wild175",
+   "level": 73,
+   "rank": "Commodore",
+   "power": 11314318336,
+   "joined": "2026-06-14",
+   "stale": false
+  },
+  "2933098548": {
+   "name": "N8MMR",
+   "level": 49,
+   "rank": "Operative",
+   "power": 70743776,
+   "joined": "2021-09-29",
+   "stale": false
+  },
+  "2967326280": {
+   "name": "UP4hiking",
+   "level": 56,
+   "rank": "Operative",
+   "power": 347892032,
+   "joined": "2023-03-06",
+   "stale": true
+  },
+  "3063171612": {
+   "name": "Danishusband2026",
+   "level": 61,
+   "rank": "Operative",
+   "power": 624165632,
+   "joined": "2025-05-01",
+   "stale": false
+  },
+  "3078592543": {
+   "name": "Wood48",
+   "level": 57,
+   "rank": "Operative",
+   "power": 388161920,
+   "joined": "2025-11-09",
+   "stale": false
+  },
+  "3085959436": {
+   "name": "Nix616",
+   "level": 55,
+   "rank": "Agent",
+   "power": 365564704,
+   "joined": "2026-11-08",
+   "stale": false
+  },
+  "3142365087": {
+   "name": "MercMic",
+   "level": 72,
+   "rank": "Operative",
+   "power": 9022387200,
+   "joined": "2025-04-07",
+   "stale": false
+  },
+  "3172687928": {
+   "name": "filelicker",
+   "level": 31,
+   "rank": "Operative",
+   "power": 11920428,
+   "joined": "2025-02-03",
+   "stale": false
+  },
+  "3277565593": {
+   "name": "SiRgALaAdOfØø",
+   "level": 50,
+   "rank": "Operative",
+   "power": 128152008,
+   "joined": "2021-09-26",
+   "stale": false
+  },
+  "3363715971": {
+   "name": "Kaybo1",
+   "level": 60,
+   "rank": "Operative",
+   "power": 440033024,
+   "joined": "2025-12-05",
+   "stale": false
+  },
+  "3410239874": {
+   "name": "RedSamurai1573",
+   "level": 38,
+   "rank": "Agent",
+   "power": 14699542,
+   "joined": "2026-08-09",
+   "stale": false
+  },
+  "3492980536": {
+   "name": "LtGhostRider",
+   "level": 68,
+   "rank": "Operative",
+   "power": 2838757376,
+   "joined": "2026-01-31",
+   "stale": false
+  },
+  "3503124494": {
+   "name": "GCBWRPrincessDonut",
+   "level": 70,
+   "rank": "Premier",
+   "power": 4598838784,
+   "joined": "2022-04-21",
+   "stale": false
+  },
+  "3567253380": {
+   "name": "NukeLaLoosh",
+   "level": 70,
+   "rank": "Operative",
+   "power": 4086851072,
+   "joined": "2026-02-27",
+   "stale": false
+  },
+  "3577476474": {
+   "name": "JBorg187",
+   "level": 53,
+   "rank": "Agent",
+   "power": 137157600,
+   "joined": "2026-11-13",
+   "stale": false
+  },
+  "3729675780": {
+   "name": "ram1198",
+   "level": 67,
+   "rank": "Operative",
+   "power": 2336252160,
+   "joined": "2025-04-08",
+   "stale": false
+  },
+  "3743634117": {
+   "name": "Ashes0fMidgard",
+   "level": 63,
+   "rank": "Operative",
+   "power": 1312555264,
+   "joined": "2021-09-18",
+   "stale": false
+  },
+  "3751839001": {
+   "name": "Blackbearsmommy",
+   "level": 41,
+   "rank": "Operative",
+   "power": 27660126,
+   "joined": "2024-02-03",
+   "stale": false
+  },
+  "3757205001": {
+   "name": "InnuWarrior",
+   "level": 71,
+   "rank": "Commodore",
+   "power": 5875411968,
+   "joined": "2025-04-06",
+   "stale": false
+  },
+  "3815782713": {
+   "name": "Quil1",
+   "level": 65,
+   "rank": "Premier",
+   "power": 1626720384,
+   "joined": "2024-05-26",
+   "stale": false
+  },
+  "3837617482": {
+   "name": "CatalinaXyz",
+   "level": 50,
+   "rank": "Operative",
+   "power": 138201344,
+   "joined": "2026-06-05",
+   "stale": false
+  },
+  "3849861112": {
+   "name": "Reddragon0708",
+   "level": 49,
+   "rank": "Operative",
+   "power": 126717960,
+   "joined": "2023-10-24",
+   "stale": false
+  },
+  "3866343640": {
+   "name": "CSIDavid",
+   "level": 61,
+   "rank": "Operative",
+   "power": 840113792,
+   "joined": "2023-09-01",
+   "stale": false
+  },
+  "3915351892": {
+   "name": "blackcatz",
+   "level": 41,
+   "rank": "Operative",
+   "power": 28855908,
+   "joined": "2026-11-01",
+   "stale": false
+  },
+  "3929650825": {
+   "name": "Murrzen21",
+   "level": 65,
+   "rank": "Operative",
+   "power": 1317817216,
+   "joined": "2021-08-09",
+   "stale": false
+  },
+  "3951635282": {
+   "name": "RycardoRyntalban",
+   "level": 72,
+   "rank": "Premier",
+   "power": 7853420032,
+   "joined": "2024-02-03",
+   "stale": false
+  },
+  "4167311871": {
+   "name": "gootloblinGrinch",
+   "level": 70,
+   "rank": "Operative",
+   "power": 4200904448,
+   "joined": "2026-06-04",
+   "stale": false
+  },
+  "4191944047": {
+   "name": "TheDarius",
+   "level": 68,
+   "rank": "Commodore",
+   "power": 3431087360,
+   "joined": "2024-02-02",
+   "stale": false
+  },
+  "4218683078": {
+   "name": "Ðude",
+   "level": 73,
+   "rank": "Operative",
+   "power": 12768926720,
+   "joined": "2026-10-09",
+   "stale": false
+  },
+  "4257212005": {
+   "name": "DandJatT",
+   "level": 50,
+   "rank": "Operative",
+   "power": 125938592,
+   "joined": "2024-11-11",
+   "stale": false
+  }
+ },
+ "tracking_since": "2026-12-23T16:51:54Z"
+}
