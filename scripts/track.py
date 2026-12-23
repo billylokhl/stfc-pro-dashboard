@@ -2,6 +2,7 @@
 """Track an STFC alliance roster from stfc.pro. Standard library only.
 
   track.py check          fetch the roster, record changes in data/
+  track.py servers        refresh the US server comparison, at most once a day
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
@@ -20,7 +21,9 @@ ALLIANCE_ID = int(os.environ.get("ALLIANCE_ID") or 1057081481)
 URL = f"https://stfc.pro/alliances/{ALLIANCE_ID}"
 DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
 STATE, EVENTS = DATA / "state.json", DATA / "events.json"
+SERVERS, SERVER_HISTORY = DATA / "servers.json", DATA / "server_history.json"
 STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
+SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
 USER_AGENT = "stfc-roster-tracker/1.0 (hourly roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
 STALE_AFTER = timedelta(hours=3)
@@ -51,16 +54,21 @@ def iso(dt):
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_players(html, alliance_id):
-    """Pull player records out of the page's embedded Next.js data."""
+def embedded(html, key):
+    """Yield the objects starting with `key` in the page's embedded Next.js data."""
     chunks = re.findall(r'self\.__next_f\.push\(\[1,\s*("(?:[^"\\]|\\.)*")\s*\]\)', html)
     payload = "".join(json.loads(c) for c in chunks)
-    decoder, players = json.JSONDecoder(), {}
-    for match in re.finditer(r'\{"playerid":', payload):
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r'\{"%s":' % key, payload):
         try:
-            p, _ = decoder.raw_decode(payload, match.start())
+            yield decoder.raw_decode(payload, match.start())[0]
         except json.JSONDecodeError:
             continue
+
+
+def parse_players(html, alliance_id):
+    players = {}
+    for p in embedded(html, "playerid"):
         if p.get("allianceid") == alliance_id and p.get("owner") and p.get("level"):
             players[str(p["playerid"])] = p
     return players
@@ -117,10 +125,10 @@ def load(path, default):
     return json.loads(path.read_text("utf-8")) if path.exists() else default
 
 
-def save(path, value):
+def save(path, value, compact=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, **({"separators": (",", ":")} if compact else {"indent": 1})) + "\n", "utf-8")
     tmp.replace(path)
 
 
@@ -143,8 +151,45 @@ def record(html, now, allow_big_drop=False):
     return state, new_events
 
 
-def fetch():
-    request = urllib.request.Request(URL, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
+def build_servers(html, now):
+    servers = {}
+    for s in embedded(html, "serverid"):
+        if s.get("region") == REGION and s.get("name") and s.get("players"):
+            servers[str(s["serverid"])] = {
+                "name": s["name"], "players": s["players"], "avg_level": s.get("avglevel"),
+                "max_level": s.get("maxlevel"), "total_power": s.get("totalpower"),
+                "wins": s.get("incwins") or 0, "losses": s.get("incloss") or 0,
+                "opened": (s.get("created") or "").removeprefix("$D")[:10],
+                "as_of": (s.get("lastmodified") or "").removeprefix("$D"),
+            }
+    if not servers:
+        raise CheckError("No servers found. The servers page may have changed.")
+    times = [parse_time(s.pop("as_of") or now) for s in servers.values()]
+    return {"region": REGION, "data_as_of": iso(max(times)), "fetched_at": now,
+            "servers": dict(sorted(servers.items(), key=lambda kv: int(kv[0])))}
+
+
+def record_servers(html, now):
+    """Save the current servers, plus one compact snapshot per day for comparisons."""
+    current, previous = build_servers(html, now), load(SERVERS, None)
+    if previous and len(current["servers"]) < len(previous["servers"]) * 0.7:
+        raise CheckError("Most servers are missing from the page; keeping the saved data.")
+    date = current["data_as_of"][:10]
+    history = [h for h in load(SERVER_HISTORY, []) if h["date"] != date]
+    history.append({"date": date, "servers": {
+        i: [s["players"], s["avg_level"], s["total_power"], s["wins"], s["losses"]] for i, s in current["servers"].items()}})
+    save(SERVER_HISTORY, sorted(history, key=lambda h: h["date"]), compact=True)
+    save(SERVERS, current)
+    return current
+
+
+def servers_due(now):
+    saved = load(SERVERS, None)
+    return not saved or parse_time(now) - parse_time(saved["fetched_at"]) > timedelta(hours=20)
+
+
+def fetch(url=URL):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=45) as r:
@@ -205,6 +250,13 @@ def main(command):
         print(f"{len(state['members'])} members, {len(events)} change(s), site data as of {state['data_as_of']}")
         for e in events:
             print(" ", e["type"], e["name"], e.get("from", ""), e["level"])
+        return
+    if command == "servers":
+        now = iso(datetime.now(timezone.utc))
+        if not servers_due(now):
+            print("Server data is less than a day old; nothing to do.")
+            return
+        print(f"{len(record_servers(fetch(SERVERS_URL), now)['servers'])} servers saved")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

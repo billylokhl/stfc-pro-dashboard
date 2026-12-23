@@ -49,6 +49,11 @@ jobs:
         env:
           ALLOW_BIG_DROP: ${{ inputs.allow_big_drop }}
 
+      # Refreshes at most once a day. A failure here must not hold up the roster.
+      - name: Check servers
+        continue-on-error: true
+        run: python scripts/track.py servers
+
       - name: Save changes
         id: save
         run: |
@@ -64,7 +69,7 @@ jobs:
         run: |
           mkdir -p _site/data
           cp -r site/. _site/
-          cp data/state.json data/events.json data/status.json _site/data/
+          cp data/state.json data/events.json data/status.json data/servers.json data/server_history.json _site/data/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

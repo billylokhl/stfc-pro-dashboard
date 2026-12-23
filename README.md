@@ -28,6 +28,10 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 - The roster can be filtered by name, rank and any stat. Filters combine, each can be a minimum, a maximum or a range, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
 - Stats come from the same page as the roster, so they can trail a player's own stfc.pro page by a few hours.
 
+## Server view
+
+The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. It refreshes at most once a day, during an hourly check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.
+
 ## Change things
 
 - **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.

@@ -1,0 +1,627 @@
+{
+ "region": "US",
+ "data_as_of": "2026-06-01T04:27:32Z",
+ "fetched_at": "2026-06-01T04:27:32Z",
+ "servers": {
+  "8": {
+   "name": "Saladin",
+   "players": 2107,
+   "avg_level": 41.02,
+   "max_level": 75,
+   "total_power": 1238504842017,
+   "wins": 15,
+   "losses": 20,
+   "opened": "2018-11-03"
+  },
+  "9": {
+   "name": "Sol",
+   "players": 1750,
+   "avg_level": 39.49,
+   "max_level": 74,
+   "total_power": 849748935278,
+   "wins": 7,
+   "losses": 27,
+   "opened": "2018-11-15"
+  },
+  "10": {
+   "name": "Fortunate",
+   "players": 2016,
+   "avg_level": 46.37,
+   "max_level": 73,
+   "total_power": 1376839184070,
+   "wins": 22,
+   "losses": 13,
+   "opened": "2018-11-23"
+  },
+  "11": {
+   "name": "Kobayashi",
+   "players": 2107,
+   "avg_level": 41.93,
+   "max_level": 74,
+   "total_power": 1069477604252,
+   "wins": 14,
+   "losses": 21,
+   "opened": "2018-11-29"
+  },
+  "12": {
+   "name": "Botany Bay",
+   "players": 1746,
+   "avg_level": 40.65,
+   "max_level": 75,
+   "total_power": 876244649203,
+   "wins": 21,
+   "losses": 14,
+   "opened": "2018-11-29"
+  },
+  "13": {
+   "name": "Jellyfish",
+   "players": 2290,
+   "avg_level": 43.05,
+   "max_level": 74,
+   "total_power": 1233551514318,
+   "wins": 6,
+   "losses": 29,
+   "opened": "2018-11-29"
+  },
+  "14": {
+   "name": "Remus",
+   "players": 2098,
+   "avg_level": 41.5,
+   "max_level": 74,
+   "total_power": 1057366203158,
+   "wins": 10,
+   "losses": 25,
+   "opened": "2018-11-29"
+  },
+  "15": {
+   "name": "Progenitor",
+   "players": 1957,
+   "avg_level": 45.83,
+   "max_level": 74,
+   "total_power": 1333464655245,
+   "wins": 26,
+   "losses": 10,
+   "opened": "2018-11-30"
+  },
+  "16": {
+   "name": "Baryon",
+   "players": 1922,
+   "avg_level": 42.58,
+   "max_level": 74,
+   "total_power": 1175444822827,
+   "wins": 26,
+   "losses": 9,
+   "opened": "2018-11-29"
+  },
+  "17": {
+   "name": "Jefferies",
+   "players": 1986,
+   "avg_level": 45.68,
+   "max_level": 75,
+   "total_power": 1236416246776,
+   "wins": 23,
+   "losses": 12,
+   "opened": "2018-11-30"
+  },
+  "20": {
+   "name": "Ponfarr",
+   "players": 2220,
+   "avg_level": 46.35,
+   "max_level": 74,
+   "total_power": 1500442416898,
+   "wins": 12,
+   "losses": 24,
+   "opened": "2018-11-30"
+  },
+  "21": {
+   "name": "Vermicula",
+   "players": 1961,
+   "avg_level": 41.73,
+   "max_level": 74,
+   "total_power": 1144915271301,
+   "wins": 19,
+   "losses": 16,
+   "opened": "2018-11-30"
+  },
+  "24": {
+   "name": "Genesis",
+   "players": 1882,
+   "avg_level": 45.37,
+   "max_level": 74,
+   "total_power": 1140637075090,
+   "wins": 18,
+   "losses": 17,
+   "opened": "2018-12-01"
+  },
+  "26": {
+   "name": "The Hive",
+   "players": 2274,
+   "avg_level": 45.92,
+   "max_level": 75,
+   "total_power": 1472966186502,
+   "wins": 14,
+   "losses": 21,
+   "opened": "2018-12-02"
+  },
+  "27": {
+   "name": "Potemkin",
+   "players": 1928,
+   "avg_level": 46.46,
+   "max_level": 74,
+   "total_power": 1333700739252,
+   "wins": 16,
+   "losses": 19,
+   "opened": "2018-12-03"
+  },
+  "29": {
+   "name": "Dunsel",
+   "players": 2150,
+   "avg_level": 46.26,
+   "max_level": 74,
+   "total_power": 1244818765380,
+   "wins": 18,
+   "losses": 17,
+   "opened": "2019-01-18"
+  },
+  "30": {
+   "name": "Nexus",
+   "players": 2386,
+   "avg_level": 47.01,
+   "max_level": 74,
+   "total_power": 1718972143551,
+   "wins": 14,
+   "losses": 21,
+   "opened": "2019-05-24"
+  },
+  "31": {
+   "name": "Chon'Naq",
+   "players": 2347,
+   "avg_level": 45.43,
+   "max_level": 75,
+   "total_power": 1521843857614,
+   "wins": 11,
+   "losses": 24,
+   "opened": "2019-07-05"
+  },
+  "32": {
+   "name": "Pa'Nar",
+   "players": 2729,
+   "avg_level": 47.49,
+   "max_level": 74,
+   "total_power": 2113216547405,
+   "wins": 23,
+   "losses": 11,
+   "opened": "2019-07-14"
+  },
+  "33": {
+   "name": "Omega",
+   "players": 2484,
+   "avg_level": 47.79,
+   "max_level": 75,
+   "total_power": 1987619128109,
+   "wins": 29,
+   "losses": 6,
+   "opened": "2019-07-10"
+  },
+  "34": {
+   "name": "Yeager",
+   "players": 2057,
+   "avg_level": 46.97,
+   "max_level": 75,
+   "total_power": 1352973957213,
+   "wins": 17,
+   "losses": 18,
+   "opened": "2019-07-20"
+  },
+  "36": {
+   "name": "Tachyon",
+   "players": 1607,
+   "avg_level": 41.17,
+   "max_level": 74,
+   "total_power": 1058366993910,
+   "wins": 21,
+   "losses": 14,
+   "opened": "2019-12-10"
+  },
+  "37": {
+   "name": "Briar Patch",
+   "players": 1489,
+   "avg_level": 41.74,
+   "max_level": 75,
+   "total_power": 866649719665,
+   "wins": 7,
+   "losses": 28,
+   "opened": "2020-01-25"
+  },
+  "38": {
+   "name": "Vaaran",
+   "players": 1703,
+   "avg_level": 41.06,
+   "max_level": 74,
+   "total_power": 988023061183,
+   "wins": 21,
+   "losses": 14,
+   "opened": "2020-01-28"
+  },
+  "41": {
+   "name": "Zefram",
+   "players": 2202,
+   "avg_level": 43.93,
+   "max_level": 75,
+   "total_power": 1474681359632,
+   "wins": 12,
+   "losses": 23,
+   "opened": "2020-03-13"
+  },
+  "42": {
+   "name": "Saturn",
+   "players": 1892,
+   "avg_level": 47.29,
+   "max_level": 74,
+   "total_power": 1415273618670,
+   "wins": 17,
+   "losses": 18,
+   "opened": "2020-04-22"
+  },
+  "44": {
+   "name": "Tsunkatse",
+   "players": 1520,
+   "avg_level": 41.68,
+   "max_level": 74,
+   "total_power": 963672645399,
+   "wins": 14,
+   "losses": 21,
+   "opened": "2020-05-27"
+  },
+  "45": {
+   "name": "Transwarp",
+   "players": 1987,
+   "avg_level": 47.63,
+   "max_level": 75,
+   "total_power": 1575560705827,
+   "wins": 27,
+   "losses": 8,
+   "opened": "2020-05-28"
+  },
+  "49": {
+   "name": "Kendra",
+   "players": 1687,
+   "avg_level": 42.33,
+   "max_level": 75,
+   "total_power": 1112706593859,
+   "wins": 17,
+   "losses": 17,
+   "opened": "2020-07-31"
+  },
+  "51": {
+   "name": "Ba'Ul",
+   "players": 2350,
+   "avg_level": 48.87,
+   "max_level": 75,
+   "total_power": 1866267115332,
+   "wins": 11,
+   "losses": 24,
+   "opened": "2020-08-31"
+  },
+  "53": {
+   "name": "Nomad",
+   "players": 1691,
+   "avg_level": 42.69,
+   "max_level": 74,
+   "total_power": 1218482852149,
+   "wins": 16,
+   "losses": 18,
+   "opened": "2020-10-03"
+  },
+  "56": {
+   "name": "Targ",
+   "players": 2725,
+   "avg_level": 46.13,
+   "max_level": 74,
+   "total_power": 1820102021600,
+   "wins": 23,
+   "losses": 11,
+   "opened": "2020-12-24"
+  },
+  "57": {
+   "name": "Binar",
+   "players": 1669,
+   "avg_level": 40.27,
+   "max_level": 75,
+   "total_power": 1015081279969,
+   "wins": 16,
+   "losses": 19,
+   "opened": "2020-12-27"
+  },
+  "61": {
+   "name": "Cardassia",
+   "players": 1653,
+   "avg_level": 41.12,
+   "max_level": 76,
+   "total_power": 1074752322729,
+   "wins": 14,
+   "losses": 21,
+   "opened": "2021-03-03"
+  },
+  "63": {
+   "name": "Tomalak",
+   "players": 1725,
+   "avg_level": 41.06,
+   "max_level": 74,
+   "total_power": 935709312992,
+   "wins": 17,
+   "losses": 18,
+   "opened": "2021-04-21"
+  },
+  "67": {
+   "name": "Tyrus",
+   "players": 1872,
+   "avg_level": 41.97,
+   "max_level": 73,
+   "total_power": 1141120138675,
+   "wins": 9,
+   "losses": 26,
+   "opened": "2021-06-18"
+  },
+  "72": {
+   "name": "Moonlight",
+   "players": 1952,
+   "avg_level": 45.32,
+   "max_level": 73,
+   "total_power": 1238214144758,
+   "wins": 23,
+   "losses": 12,
+   "opened": "2021-08-19"
+  },
+  "74": {
+   "name": "Krayton",
+   "players": 1710,
+   "avg_level": 41.0,
+   "max_level": 74,
+   "total_power": 963197278498,
+   "wins": 21,
+   "losses": 13,
+   "opened": "2021-12-02"
+  },
+  "76": {
+   "name": "Ishka",
+   "players": 1608,
+   "avg_level": 39.42,
+   "max_level": 74,
+   "total_power": 884823894114,
+   "wins": 11,
+   "losses": 23,
+   "opened": "2022-01-06"
+  },
+  "80": {
+   "name": "Lal",
+   "players": 1655,
+   "avg_level": 37.58,
+   "max_level": 74,
+   "total_power": 728038341683,
+   "wins": 23,
+   "losses": 12,
+   "opened": "2022-02-11"
+  },
+  "84": {
+   "name": "Hyralan",
+   "players": 1903,
+   "avg_level": 44.14,
+   "max_level": 74,
+   "total_power": 1152108120170,
+   "wins": 18,
+   "losses": 16,
+   "opened": "2022-02-13"
+  },
+  "86": {
+   "name": "Fenris",
+   "players": 2306,
+   "avg_level": 43.34,
+   "max_level": 75,
+   "total_power": 1364046980452,
+   "wins": 20,
+   "losses": 13,
+   "opened": "2022-06-02"
+  },
+  "89": {
+   "name": "Kreechta",
+   "players": 1929,
+   "avg_level": 38.38,
+   "max_level": 74,
+   "total_power": 902828303579,
+   "wins": 15,
+   "losses": 14,
+   "opened": "2022-07-15"
+  },
+  "91": {
+   "name": "Epsilon",
+   "players": 1904,
+   "avg_level": 36.63,
+   "max_level": 74,
+   "total_power": 1042572302400,
+   "wins": 26,
+   "losses": 4,
+   "opened": "2022-09-01"
+  },
+  "93": {
+   "name": "Fontaine",
+   "players": 1533,
+   "avg_level": 37.46,
+   "max_level": 74,
+   "total_power": 704002113532,
+   "wins": 3,
+   "losses": 23,
+   "opened": "2022-11-18"
+  },
+  "95": {
+   "name": "Charon",
+   "players": 1954,
+   "avg_level": 40.93,
+   "max_level": 75,
+   "total_power": 1191061459744,
+   "wins": 18,
+   "losses": 8,
+   "opened": "2023-02-04"
+  },
+  "98": {
+   "name": "Vinculum",
+   "players": 2103,
+   "avg_level": 38.92,
+   "max_level": 74,
+   "total_power": 959426754152,
+   "wins": 11,
+   "losses": 14,
+   "opened": "2023-04-01"
+  },
+  "99": {
+   "name": "Bounty",
+   "players": 2356,
+   "avg_level": 36.43,
+   "max_level": 74,
+   "total_power": 1009630539073,
+   "wins": 15,
+   "losses": 7,
+   "opened": "2023-06-02"
+  },
+  "101": {
+   "name": "Katra",
+   "players": 2346,
+   "avg_level": 34.85,
+   "max_level": 74,
+   "total_power": 714514776052,
+   "wins": 8,
+   "losses": 14,
+   "opened": "2023-08-03"
+  },
+  "700": {
+   "name": "Rios",
+   "players": 2257,
+   "avg_level": 28.76,
+   "max_level": 72,
+   "total_power": 497621640419,
+   "wins": 12,
+   "losses": 9,
+   "opened": "2023-09-29"
+  },
+  "701": {
+   "name": "Tosk",
+   "players": 2126,
+   "avg_level": 30.29,
+   "max_level": 74,
+   "total_power": 618185763566,
+   "wins": 17,
+   "losses": 4,
+   "opened": "2023-09-29"
+  },
+  "702": {
+   "name": "Dominion",
+   "players": 3670,
+   "avg_level": 31.59,
+   "max_level": 74,
+   "total_power": 952819740486,
+   "wins": 8,
+   "losses": 11,
+   "opened": "2023-12-08"
+  },
+  "703": {
+   "name": "Dabo",
+   "players": 2328,
+   "avg_level": 28.17,
+   "max_level": 74,
+   "total_power": 576686471901,
+   "wins": 5,
+   "losses": 13,
+   "opened": "2023-12-08"
+  },
+  "705": {
+   "name": "Flotter",
+   "players": 3487,
+   "avg_level": 26.88,
+   "max_level": 74,
+   "total_power": 650078081528,
+   "wins": 5,
+   "losses": 13,
+   "opened": "2024-02-01"
+  },
+  "706": {
+   "name": "Fajo",
+   "players": 3049,
+   "avg_level": 24.45,
+   "max_level": 74,
+   "total_power": 416483306531,
+   "wins": 9,
+   "losses": 8,
+   "opened": "2024-03-26"
+  },
+  "709": {
+   "name": "District 7",
+   "players": 2107,
+   "avg_level": 24.19,
+   "max_level": 73,
+   "total_power": 325767915780,
+   "wins": 15,
+   "losses": 2,
+   "opened": "2024-06-06"
+  },
+  "710": {
+   "name": "Alderman",
+   "players": 2010,
+   "avg_level": 22.23,
+   "max_level": 73,
+   "total_power": 240438271944,
+   "wins": 6,
+   "losses": 7,
+   "opened": "2024-06-14"
+  },
+  "711": {
+   "name": "Pulaski",
+   "players": 2476,
+   "avg_level": 23.6,
+   "max_level": 72,
+   "total_power": 314276379859,
+   "wins": 8,
+   "losses": 5,
+   "opened": "2024-06-14"
+  },
+  "716": {
+   "name": "Stardust City",
+   "players": 3355,
+   "avg_level": 12.33,
+   "max_level": 69,
+   "total_power": 21354183021,
+   "wins": 0,
+   "losses": 0,
+   "opened": "2025-03-28"
+  },
+  "717": {
+   "name": "Silver Blood",
+   "players": 3329,
+   "avg_level": 15.08,
+   "max_level": 71,
+   "total_power": 73270846933,
+   "wins": 0,
+   "losses": 2,
+   "opened": "2025-06-27"
+  },
+  "719": {
+   "name": "Stratagema",
+   "players": 3539,
+   "avg_level": 12.95,
+   "max_level": 64,
+   "total_power": 13501603093,
+   "wins": 0,
+   "losses": 0,
+   "opened": "2026-02-02"
+  },
+  "724": {
+   "name": "Hysperia",
+   "players": 3842,
+   "avg_level": 10.48,
+   "max_level": 50,
+   "total_power": 2508840441,
+   "wins": 0,
+   "losses": 0,
+   "opened": "2026-04-02"
+  }
+ }
+}

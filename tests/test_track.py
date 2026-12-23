@@ -72,6 +72,24 @@ class Tracker(unittest.TestCase):
         _, ev = track.record(page(rows), "t2")
         self.assertEqual(ev, [])
 
+    def test_servers_keep_one_snapshot_a_day(self):
+        def html(players, day, n=5, region="US"):
+            rows = [{"serverid": i, "name": f"S{i}", "region": region, "players": players, "avglevel": 40.5, "maxlevel": 70,
+                     "totalpower": 9, "incwins": 1, "incloss": 2, "created": "2020-01-01T00:00:00",
+                     "lastmodified": f"2026-01-0{day}T05:00:00Z"} for i in range(1, n + 1)]
+            return page(rows + [{**rows[0], "serverid": 99, "region": "EU"}])
+        self.assertTrue(track.servers_due("2026-01-01T06:00:00Z"))
+        track.record_servers(html(10, 1), "2026-01-01T06:00:00Z")
+        self.assertFalse(track.servers_due("2026-01-01T09:00:00Z"))
+        track.record_servers(html(11, 1), "2026-01-01T20:00:00Z")
+        track.record_servers(html(12, 2), "2026-01-02T20:00:00Z")
+        history = track.load(track.SERVER_HISTORY, [])
+        self.assertEqual([(h["date"], h["servers"]["1"][0]) for h in history], [("2026-01-01", 11), ("2026-01-02", 12)])
+        self.assertNotIn("99", track.load(track.SERVERS, {})["servers"])
+        for bad in ("<html></html>", html(9, 3, n=2)):
+            with self.assertRaises(track.CheckError):
+                track.record_servers(bad, "2026-01-03T20:00:00Z")
+
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
         out = track.discord_messages(ev, "https://example.com")
