@@ -38,7 +38,6 @@ a { color: inherit; text-underline-offset: .2em; }
 .ladder { margin: 2.25rem 0 2.5rem; }
 .ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
-.ladder circle { fill: var(--mark); }
 .col { outline: none; }
 .col .hit { fill: transparent; }
 .col:hover .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
@@ -72,6 +71,10 @@ th[aria-sort=descending] button::after { content: " ▼"; font-size: .7em; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th:last-child, td:last-child { padding-right: 0; }
 td.date { white-space: nowrap; }
+.planet { flex: none; vertical-align: middle; }
+.log .planet { margin-right: .5rem; }
+.who { display: flex; align-items: center; gap: .65rem; }
+.about .planet { margin-right: 1rem; }
 .name button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
 .name button:hover { text-decoration-color: currentColor; }
 .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
@@ -94,7 +97,7 @@ td.date { white-space: nowrap; }
 .stale { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
-@media (max-width: 34rem) { .side { justify-items: start; } th, td { padding-right: .9rem; } td.name { min-width: 8rem; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } th, td { padding-right: .9rem; } td.name { min-width: 13rem; } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -107,7 +110,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
   <main id="main" hidden>
     <section class="ladder">
       <h2>Members by ops level</h2>
-      <p class="muted">Each dot is one member.</p>
+      <p class="muted">Every member has their own planet.</p>
       <div id="ladder"></div>
     </section>
     <div>
@@ -189,9 +192,9 @@ function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 function drawLadder() {
   const box = $("ladder"), W = box.clientWidth; if (!W) return;
   const by = {};
-  for (const m of members) (by[m.level] ??= []).push(m.name);
+  for (const m of members) (by[m.level] ??= []).push(m);
   const levels = Object.keys(by).map(Number), lo = Math.min(...levels), hi = Math.max(...levels);
-  const step = Math.min(W / (hi - lo + 1), 34), gap = 2, d = Math.min(step - gap, 18), row = d + gap;
+  const step = Math.min(W / (hi - lo + 1), 34), gap = step > 12 ? 1 : 2, d = Math.min(step - gap, 26), row = d + gap;
   const tall = Math.max(...levels.map(l => by[l].length)), H = tall * row + 4;
   const s = svg("svg", { width: W, height: H + 26, viewBox: `0 0 ${W} ${H + 26}`, role: "group", "aria-label": "Members at each ops level" });
   s.append(svg("line", { x1: 0, x2: step * (hi - lo + 1), y1: H, y2: H, stroke: "var(--line)" }));
@@ -199,13 +202,16 @@ function drawLadder() {
     const x = (l - lo) * step + step / 2, names = by[l];
     if (l % 5 === 0) { const t = svg("text", { x, y: H + 19, "text-anchor": x < 10 ? "start" : x > W - 10 ? "end" : "middle" }); t.textContent = l; s.append(t); }
     if (!names) continue;
-    names.sort((a, b) => a.localeCompare(b));
-    const g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `Ops ${l}: ${names.join(", ")}` });
+    const crew = names.sort((a, b) => a.name.localeCompare(b.name)).map(m => m.name).join(", ");
+    const g = svg("g", { class: "col", tabindex: 0, role: "img", "aria-label": `Ops ${l}: ${crew}` });
     g.append(svg("rect", { class: "hit", x: x - step / 2, y: 0, width: step, height: H }));
-    names.forEach((_, i) => g.append(svg("circle", { cx: x, cy: H - 3 - d / 2 - i * row, r: d / 2 })));
+    names.forEach((m, i) => {
+      const y = H - 3 - d / 2 - i * row, p = planet(m.id);
+      g.append(d >= 12 ? svg("image", { x: x - d / 2, y: y - d / 2, width: d, height: d, href: p.src }) : svg("circle", { cx: x, cy: y, r: d / 2, fill: p.color }));
+    });
     const show = () => {
       const tip = $("tip"), r = g.getBoundingClientRect();
-      tip.replaceChildren(el("b", "", `Ops ${l}, ${plural(names.length, "member", "members")}`), names.join(", "));
+      tip.replaceChildren(el("b", "", `Ops ${l}, ${plural(names.length, "member", "members")}`), crew);
       tip.hidden = false;
       tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
       tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
@@ -236,12 +242,33 @@ function drawLog() {
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
     ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : ICON[e.type] }));
-    text.append(el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.type} at ops ${e.level}`);
+    text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.type} at ops ${e.level}`);
     const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
     li.append(ic, text, time); list.append(li);
   }
   $("log").replaceChildren(...out);
 }
+
+// Every member gets a planet drawn from their player ID, so it never changes, even after a rename.
+const planets = new Map();
+function planet(id) {
+  if (planets.has(id)) return planets.get(id);
+  let h = 2166136261; for (const c of "planet" + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const between = (a, b) => a + rnd() * (b - a), n = v => v.toFixed(1);
+  const hue = Math.floor(rnd() * 360), hue2 = (hue + between(35, 170)) % 360, tilt = between(-32, 32), ringed = rnd() < .4, R = ringed ? 21 : 27;
+  const base = `hsl(${hue} 72% 58%)`, light = `hsl(${n(hue2)} 80% 72%)`, deep = `hsl(${n(hue2)} 65% 42%)`, kind = Math.floor(rnd() * 3);
+  let land = "";
+  if (kind === 0) for (let y = 32 - R; y < 32 + R;) { const t = between(3, 9); land += `<rect x="0" y="${n(y)}" width="64" height="${n(t)}" fill="${rnd() < .5 ? light : deep}" opacity="${n(between(.5, .95))}"/>`; y += t + between(3, 9); }
+  else for (let i = 0; i < (kind === 1 ? 7 : 5); i++) land += kind === 1
+    ? `<circle cx="${n(between(10, 54))}" cy="${n(between(10, 54))}" r="${n(between(2.5, 7))}" fill="${i % 2 ? light : deep}" opacity=".85"/>`
+    : `<ellipse cx="${n(between(8, 56))}" cy="${n(between(10, 54))}" rx="${n(between(8, 17))}" ry="${n(between(4, 8))}" fill="${i % 2 ? deep : light}" opacity=".85"/>`;
+  const ring = side => ringed ? `<path d="M3 32A29 8 0 0 ${side} 61 32" fill="none" stroke="${light}" stroke-width="4.5"/>` : "";
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="c"><circle cx="32" cy="32" r="${R}"/></clipPath><g transform="rotate(${n(tilt)} 32 32)">${ring(1)}<g clip-path="url(#c)"><rect width="64" height="64" fill="${base}"/>${land}</g>${ring(0)}</g><path clip-path="url(#c)" d="M64 0V64H0A44 44 0 0 0 46 0Z" fill="#000" opacity=".2"/></svg>`;
+  const out = { src: "data:image/svg+xml," + encodeURIComponent(art), color: base };
+  planets.set(id, out); return out;
+}
+function planetImg(id, size) { const i = el("img", "planet"); i.src = planet(id).src; i.alt = ""; i.width = i.height = size; return i; }
 
 const active = () => filters.filter(f => f.value !== null);
 
@@ -271,7 +298,7 @@ function drawFilters() {
 function card(m) {
   const box = el("div", "card"), about = el("p", "about"), a = el("a", "", "View on stfc.pro");
   a.href = "https://stfc.pro/players/" + encodeURIComponent(m.id);
-  about.append([m.title, m.rank].filter(Boolean).join(", ") + ". ", a); box.append(about);
+  about.append(planetImg(m.id, 72), [m.title, m.rank].filter(Boolean).join(", ") + ". ", a); box.append(about);
   for (const g in GROUPS) {
     const part = el("div"), dl = el("dl");
     for (const k of GROUPS[g]) { const d = el("div"); d.append(el("dt", "", STATS[k][0]), el("dd", "", show(m, k))); dl.append(d); }
@@ -310,8 +337,8 @@ function drawRoster() {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
-    name.append(b);
-    if (m.stale) name.append(el("span", "stale", "Missed last refresh, may have left"));
+    const who = el("div", "who"), label = el("div"); label.append(b); who.append(planetImg(m.id, 36), label); name.append(who);
+    if (m.stale) label.append(el("span", "stale", "Missed last refresh, may have left"));
     tr.append(name, ...keys.slice(1).map(k => STATS[k] ? el("td", "num", show(m, k))
       : k === "joined" ? el("td", "date", m.joined ? new Date(m.joined + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" }) : "–") : el("td", "", m[k])));
     if (!isOpen) return [tr];
