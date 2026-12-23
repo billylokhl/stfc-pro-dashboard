@@ -33,7 +33,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .muted { color: var(--muted); }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; }
 .side { display: grid; justify-items: end; gap: .6rem; }
-.fresh { font-size: .9rem; color: var(--muted); }
+.fresh { font-size: .9rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
 .ladder { margin: 2.25rem 0 2.5rem; }
 .ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
@@ -97,14 +97,14 @@ td.date { white-space: nowrap; }
 .stale { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
-@media (max-width: 34rem) { .side { justify-items: start; } th, td { padding-right: .9rem; } td.name { min-width: 13rem; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } th, td { padding-right: .9rem; } td.name { min-width: 13rem; } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="head">
     <div><h1 id="title">Alliance roster</h1><p id="summary" class="muted"></p></div>
-    <div class="side"><button id="theme" class="plain" type="button">Light mode</button><p id="fresh" class="fresh"></p></div>
+    <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
   <main id="main" hidden>
@@ -179,13 +179,35 @@ const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
 const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let state, events, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
+let state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
   if (m < 60) return m + " min ago";
   const h = Math.round(m / 60);
   return h < 48 ? h + (h === 1 ? " hour ago" : " hours ago") : Math.round(h / 24) + " days ago";
+}
+// Keep in step with the cron line in .github/workflows/track.yml (UTC).
+const SCHEDULE = { minute: 17, everyHours: 1 };
+function nextCheck(after) {
+  const t = new Date(after); t.setUTCMinutes(SCHEDULE.minute, 0, 0);
+  while (t <= new Date(after) || t.getUTCHours() % SCHEDULE.everyHours) t.setUTCHours(t.getUTCHours() + 1);
+  return t;
+}
+function clock(t) {
+  const d = new Date(t), today = d.toDateString() === new Date().toDateString();
+  return d.toLocaleString(undefined, { ...(today ? {} : { month: "short", day: "numeric" }), hour: "numeric", minute: "2-digit" });
+}
+function drawFresh() {
+  const next = nextCheck(status.checked_at), mins = Math.ceil((next - Date.now()) / 6e4);
+  const until = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  const lines = [`Last checked: ${clock(status.checked_at)} (${ago(status.checked_at)})`,
+    mins > 0 ? `Next check: about ${clock(next)} (in ${until})` : `Next check: due since ${clock(next)}`];
+  if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} (${ago(state.data_as_of)})`);
+  $("fresh").replaceChildren(...lines.map(l => el("div", "", l)));
+  const stopped = Date.now() - new Date(status.checked_at) > (SCHEDULE.everyHours + 3) * 36e5;
+  $("notice").hidden = !stopped;
+  if (stopped) $("notice").textContent = "Checks have stopped running, so this roster may be out of date. See the Actions tab in the repository.";
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
@@ -371,23 +393,33 @@ labelTheme();
 
 let members = [];
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
-(async () => {
-  let status;
-  try { [state, events, status] = await Promise.all(["state", "events", "status"].map(get)); }
-  catch { $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
+async function load() {
+  [state, events, status] = await Promise.all(["state", "events", "status"].map(get));
   members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({ id, ...m, ...stats }));
-  $("rank").append(new Option("All ranks", ""), ...RANKS.filter(r => members.some(m => m.rank === r)).map(r => new Option(r)));
   const a = state.alliance, avg = members.reduce((s, m) => s + m.level, 0) / members.length;
   $("title").textContent = document.title = `${a.tag ? `[${a.tag}] ` : ""}${a.name}`;
   $("summary").textContent = `${plural(members.length, "member", "members")} on server ${a.server}, average ops ${avg.toFixed(1)}`;
-  $("fresh").textContent = `Checked ${ago(status.checked_at)}${state.data_as_of ? `. Site data from ${ago(state.data_as_of)}` : ""}`;
-  if (Date.now() - new Date(status.checked_at) > 4 * 36e5) { $("notice").textContent = "Checks have stopped running, so this roster may be out of date. See the Actions tab in the repository."; $("notice").hidden = false; }
   $("source").href = a.url;
+  const picked = $("rank").value;
+  $("rank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === picked || members.some(m => m.rank === r)).map(r => new Option(r)));
+  $("rank").value = picked;
   $("main").hidden = false;
-  drawLog(); drawRoster(); drawLadder();
+  drawFresh(); drawLog(); drawRoster(); drawLadder();
+}
+// Keeps the times current and, once a check is due, picks up its result without a reload.
+async function tick() {
+  if (document.hidden) return;
+  drawFresh();
+  if (Date.now() < nextCheck(status.checked_at)) return;
+  try { if ((await get("status")).checked_at !== status.checked_at) await load(); } catch {} // offline: try again next time
+}
+(async () => {
+  try { await load(); }
+  catch { $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
   $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   new ResizeObserver(drawLadder).observe($("ladder"));
+  setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);
 })();
 </script>
 </body>

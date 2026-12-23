@@ -31,5 +31,5 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 ## Change things
 
 - **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.
-- **How often it checks:** edit `cron` in `.github/workflows/track.yml`.
+- **How often it checks:** edit `cron` in `.github/workflows/track.yml`. Then update `SCHEDULE` in `site/index.html`, which the dashboard uses to show the next check.
 - **Run the tests:** `python -m unittest discover tests`
