@@ -25,6 +25,9 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 - "Missed last refresh" on the dashboard means a player's record is over 3 hours behind the rest. They may have left; they are only recorded as left once they drop off the list.
 - If the page is blocked, incomplete, or 30% of members vanish at once, the run fails and saved data is untouched. GitHub can email you about failed runs.
 
+- The roster can be filtered by name, rank and any stat. Filters combine, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
+- Stats come from the same page as the roster, so they can trail a player's own stfc.pro page by a few hours.
+
 ## Change things
 
 - **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.

@@ -62,6 +62,16 @@ class Tracker(unittest.TestCase):
         state, _ = track.record(page(rows), "t1")
         self.assertEqual([i for i, m in state["members"].items() if m["stale"]], ["9"])
 
+    def test_stats_are_saved_and_do_not_count_as_changes(self):
+        rows = [player(i) for i in range(10)]
+        rows[0].update(kdr=3.35, arr=0)
+        state, _ = track.record(page(rows), "t1")
+        stats = state["members"]["0"]["stats"]
+        self.assertEqual((stats["kd"], stats["arena"], stats["mined"]), (3.35, 0, None))
+        rows[0]["kdr"] = 4
+        _, ev = track.record(page(rows), "t2")
+        self.assertEqual(ev, [])
+
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
         out = track.discord_messages(ev, "https://example.com")

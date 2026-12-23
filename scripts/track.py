@@ -25,6 +25,18 @@ USER_AGENT = "stfc-roster-tracker/1.0 (hourly roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
 STALE_AFTER = timedelta(hours=3)
 
+# Our name for each stat -> the site's field.
+STATS = {
+    "max_power": "max_power", "global_rank": "global_rank", "region_rank": "region_rank",
+    "server_rank": "server_rank", "level_rank": "level_rank", "level_percentile": "level_percentile",
+    "arena": "arr", "assessment": "ass", "missions": "mcomplete", "prestige": "prestige",
+    "kd": "kdr", "ships_destroyed": "pdestroyed", "player_damage": "pdamage", "power_destroyed": "pd",
+    "hostiles_destroyed": "hdestroyed", "hostile_damage": "hdamage",
+    "mined": "rssmined", "raided": "rss",
+    "helps": "ahelps", "rss_contributed": "acontrib", "iso_contributed": "aisocontrib",
+    "streak": "consecutive_days_active",
+}
+
 
 class CheckError(Exception):
     """The page can't be trusted; saved data must be left alone."""
@@ -73,6 +85,8 @@ def build_state(players):
             "power": p.get("power") or 0,
             "joined": (p.get("ajoined") or "")[:10],
             "stale": bool(typical and i in seen and typical - seen[i] > STALE_AFTER),
+            "title": p.get("playertitle") or "",
+            "stats": {key: p.get(field) for key, field in STATS.items()},
         }
     return {
         "alliance": {"id": first["allianceid"], "name": first.get("name"), "tag": first.get("tag"),

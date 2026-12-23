@@ -7,9 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<script>try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
 <style>
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --bg: light-dark(#e9eff3, #0d1b26);
   --surface: light-dark(#fbfdfe, #142735);
   --ink: light-dark(#0f2433, #e8f0f5);
@@ -20,6 +21,7 @@
   --bad: light-dark(#b8302b, #f08a82);
   --warn-bg: light-dark(#fdeec8, #47360f);
 }
+:root[data-theme=light] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Saira, system-ui, sans-serif; }
 .wrap { max-width: 76rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
@@ -30,9 +32,10 @@ p { margin: 0; }
 a { color: inherit; text-underline-offset: .2em; }
 .muted { color: var(--muted); }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; }
+.side { display: grid; justify-items: end; gap: .6rem; }
 .fresh { font-size: .9rem; color: var(--muted); }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
-.ladder { margin-top: 2.25rem; }
+.ladder { margin: 2.25rem 0 2.5rem; }
 .ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
 .ladder circle { fill: var(--mark); }
@@ -41,15 +44,15 @@ a { color: inherit; text-underline-offset: .2em; }
 .col:hover .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
 #tip { position: fixed; z-index: 5; pointer-events: none; max-width: 16rem; background: var(--ink); color: var(--bg); padding: .5rem .75rem; border-radius: 4px; font-size: .9rem; }
 #tip b { display: block; }
-.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; margin-top: 2.5rem; align-items: start; }
-.panel { background: var(--surface); border-radius: 6px; padding: 1.25rem; }
+.panel { margin-top: 1.5rem; background: var(--surface); border-radius: 6px; padding: 1.25rem; }
 .bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
 select, input, button { font: inherit; color: inherit; }
 select, input { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; }
 :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
-.types { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
-.types button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
-.types button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.types, .views { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
+.types button, .views button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
+.types button[aria-pressed=true], .views button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+#log { max-height: 26rem; overflow-y: auto; }
 .day { font-weight: 600; margin: 1.1rem 0 .25rem; font-size: 1rem; }
 .log { list-style: none; margin: 0; padding: 0; }
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
@@ -60,26 +63,45 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .empty { padding: 1.25rem 0 .5rem; color: var(--muted); max-width: 48ch; }
 .scroll { overflow-x: auto; margin-top: 1rem; }
 table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: .45rem .6rem .45rem 0; border-top: 1px solid var(--line); }
+th, td { text-align: left; padding: .45rem 1.25rem .45rem 0; border-top: 1px solid var(--line); }
 th { border-top: 0; font-weight: 400; }
 th button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); white-space: nowrap; }
 th[aria-sort=ascending] button, th[aria-sort=descending] button { color: var(--ink); font-weight: 600; }
 th[aria-sort=ascending] button::after { content: " ▲"; font-size: .7em; }
 th[aria-sort=descending] button::after { content: " ▼"; font-size: .7em; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
 td.date { white-space: nowrap; }
+.name button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
+.name button:hover { text-decoration-color: currentColor; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.filters { margin-top: 1rem; display: grid; gap: .5rem; }
+.filters:empty { display: none; }
+.filter { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.filter input { width: 8rem; }
+.filter input[aria-invalid=true] { border-color: var(--bad); }
+.plain { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .4rem .75rem; cursor: pointer; }
+.hint { color: var(--bad); font-size: .9rem; }
+.views { margin: 1rem 0 0; }
+.count { margin-top: .75rem; color: var(--muted); font-size: .9rem; }
+.card { position: sticky; left: 0; max-width: calc(100vw - 4.5rem); display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem 2.5rem; padding: .75rem 0 1.25rem; }
+.card h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.card dl { margin: 0; }
+.card dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.card .about { grid-column: 1 / -1; }
 .stale { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
-@media (max-width: 56rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 34rem) { .date { display: none; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } th, td { padding-right: .9rem; } td.name { min-width: 8rem; } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="head">
     <div><h1 id="title">Alliance roster</h1><p id="summary" class="muted"></p></div>
-    <p id="fresh" class="fresh"></p>
+    <div class="side"><button id="theme" class="plain" type="button">Light mode</button><p id="fresh" class="fresh"></p></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
   <main id="main" hidden>
@@ -88,7 +110,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <p class="muted">Each dot is one member.</p>
       <div id="ladder"></div>
     </section>
-    <div class="cols">
+    <div>
       <section class="panel">
         <div class="bar"><h2>Changes</h2>
           <select id="period" aria-label="Period">
@@ -99,9 +121,17 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div id="log"></div>
       </section>
       <section class="panel">
-        <div class="bar"><h2>Roster</h2><input id="search" type="search" placeholder="Find a member" aria-label="Find a member"></div>
+        <div class="bar"><h2>Roster</h2>
+          <div class="controls">
+            <input id="search" type="search" placeholder="Find a member" aria-label="Find a member">
+            <select id="rank" aria-label="Rank"></select>
+            <button id="add" class="plain" type="button">Add stat filter</button>
+          </div></div>
+        <div id="filters" class="filters"></div>
+        <div class="views" id="views" role="group" aria-label="Stats to show"></div>
+        <p id="count" class="count" role="status"></p>
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
-        <p id="norows" class="empty" hidden>No member matches that name.</p>
+        <p id="norows" class="empty" hidden>No members match. Change or remove a filter.</p>
       </section>
     </div>
   </main>
@@ -113,12 +143,40 @@ const $ = id => document.getElementById(id);
 // Player names come from the game, so they are only ever set as text.
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const svg = (tag, attrs) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
-const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
+const UNITS = [["Qi", 1e18], ["Q", 1e15], ["T", 1e12], ["B", 1e9], ["M", 1e6], ["K", 1e3]];
+const big = n => { for (const [u, v] of UNITS) if (n >= v * .999995) return (n / v).toFixed(2) + u; return n.toLocaleString("en"); };
+const whole = n => n.toLocaleString("en");
+// "1.5B", "200k" and "1,200" all work.
+function parseAmount(text) {
+  const m = text.trim().replace(/[,\s%]/g, "").match(/^(\d*\.?\d+)(qi|q|t|b|m|k)?$/i);
+  return m ? m[1] * (m[2] ? UNITS.find(u => u[0].toLowerCase() === m[2].toLowerCase())[1] : 1) : null;
+}
+// key: [label, format, low is better]
+const STATS = {
+  level: ["Ops", whole], power: ["Power", big], max_power: ["Max power", big],
+  global_rank: ["Global rank", whole, 1], region_rank: ["Regional rank", whole, 1], server_rank: ["Server rank", whole, 1],
+  level_rank: ["Level rank", whole, 1], level_percentile: ["Level percentile", n => n + "%"],
+  arena: ["Arena rating", whole], assessment: ["Assessment", big], missions: ["Missions complete", whole], prestige: ["Prestige", big],
+  kd: ["K/D ratio", n => n.toFixed(2)], ships_destroyed: ["Player ships destroyed", big], player_damage: ["Player damage", big], power_destroyed: ["Player power destroyed", big],
+  hostiles_destroyed: ["Hostiles destroyed", big], hostile_damage: ["Hostile damage", big],
+  mined: ["Resources mined", big], raided: ["Resources raided", big],
+  helps: ["Helps", big], rss_contributed: ["RSS contributed", big], iso_contributed: ["ISO contributed", big], streak: ["Active streak (days)", whole],
+};
+const GROUPS = {
+  Rankings: ["global_rank", "region_rank", "server_rank", "level_rank", "level_percentile"],
+  Power: ["power", "max_power"],
+  Ratings: ["arena", "assessment", "missions", "prestige"],
+  PvP: ["kd", "ships_destroyed", "player_damage", "power_destroyed"],
+  PvE: ["hostiles_destroyed", "hostile_damage"],
+  Resources: ["mined", "raided"],
+  Alliance: ["helps", "rss_contributed", "iso_contributed", "streak"],
+};
+const VIEWS = { Overview: ["rank", "power", "kd", "hostiles_destroyed", "helps", "streak", "joined"], ...GROUPS };
+const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
 const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
-const HEADS = [["name", "Name"], ["level", "Ops", 1], ["rank", "Rank"], ["power", "Power", 1], ["joined", "Joined", 0, "date"]];
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let state, events, kind = "all", sort = { key: "level", dir: -1 };
+let state, events, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -185,28 +243,93 @@ function drawLog() {
   $("log").replaceChildren(...out);
 }
 
+const active = () => filters.filter(f => f.value !== null);
+
+function drawFilters() {
+  $("filters").replaceChildren(...filters.map(f => {
+    const row = el("div", "filter"), stat = el("select"), op = el("select"), input = el("input"), hint = el("span", "hint"), drop = el("button", "plain", "Remove");
+    stat.setAttribute("aria-label", "Stat"); op.setAttribute("aria-label", "Comparison"); input.setAttribute("aria-label", "Value");
+    const basics = el("optgroup"); basics.label = "Basics"; basics.append(new Option(STATS.level[0], "level")); stat.append(basics);
+    for (const g in GROUPS) { const o = el("optgroup"); o.label = g; o.append(...GROUPS[g].map(k => new Option(STATS[k][0], k))); stat.append(o); }
+    op.append(new Option("at least", "min"), new Option("at most", "max"));
+    stat.value = f.stat; op.value = f.op; input.value = f.text; input.placeholder = "e.g. 1.5B"; input.autocomplete = "off"; drop.type = "button";
+    const read = () => {
+      f.text = input.value; f.value = parseAmount(f.text);
+      const bad = f.text.trim() !== "" && f.value === null;
+      input.setAttribute("aria-invalid", bad); hint.textContent = bad ? "Enter a number like 500, 200K or 1.5B" : "";
+      drawRoster();
+    };
+    stat.onchange = () => { f.stat = stat.value; f.op = op.value = STATS[f.stat][2] ? "max" : "min"; read(); };
+    op.onchange = () => { f.op = op.value; read(); };
+    input.oninput = read;
+    drop.onclick = () => { filters = filters.filter(x => x !== f); drawFilters(); drawRoster(); $("add").focus(); };
+    row.append(stat, op, input, drop, hint);
+    return row;
+  }));
+}
+
+function card(m) {
+  const box = el("div", "card"), about = el("p", "about"), a = el("a", "", "View on stfc.pro");
+  a.href = "https://stfc.pro/players/" + encodeURIComponent(m.id);
+  about.append([m.title, m.rank].filter(Boolean).join(", ") + ". ", a); box.append(about);
+  for (const g in GROUPS) {
+    const part = el("div"), dl = el("dl");
+    for (const k of GROUPS[g]) { const d = el("div"); d.append(el("dt", "", STATS[k][0]), el("dd", "", show(m, k))); dl.append(d); }
+    part.append(el("h3", "", g), dl); box.append(part);
+  }
+  return box;
+}
+
 function drawRoster() {
-  $("heads").replaceChildren(...HEADS.map(([key, label, num, cls]) => {
-    const th = el("th", [num ? "num" : "", cls || ""].join(" ").trim()), b = el("button", "", label);
+  // A filtered stat always gets a column, so it's clear why someone is listed.
+  const keys = [...new Set(["name", "level", ...VIEWS[view], ...active().map(f => f.stat)])];
+  if (!keys.includes(sort.key)) sort = { key: "level", dir: -1 };
+  $("views").replaceChildren(...Object.keys(VIEWS).map((v, i) => {
+    const b = el("button", "", v); b.type = "button"; b.setAttribute("aria-pressed", v === view);
+    b.onclick = () => { view = v; if (v !== "Overview") { const k = GROUPS[v][0]; sort = { key: k, dir: STATS[k][2] ? 1 : -1 }; } drawRoster(); $("views").children[i].focus(); };
+    return b;
+  }));
+  const label = { name: "Name", rank: "Rank", joined: "Joined" };
+  $("heads").replaceChildren(...keys.map((key, i) => {
+    const stat = STATS[key], th = el("th", stat ? "num" : ""), b = el("button", "", stat ? stat[0] : label[key]);
     if (sort.key === key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
     b.type = "button";
-    b.onclick = () => { sort = { key, dir: sort.key === key ? -sort.dir : num ? -1 : 1 }; drawRoster(); $("heads").children[HEADS.findIndex(h => h[0] === key)].firstChild.focus(); };
+    b.onclick = () => { sort = { key, dir: sort.key === key ? -sort.dir : stat && !stat[2] ? -1 : 1 }; drawRoster(); $("heads").children[i].firstChild.focus(); };
     th.append(b); return th;
   }));
-  const q = $("search").value.trim().toLowerCase(), rank = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
-  const cmp = (a, b) => sort.key === "rank" ? rank(a.rank) - rank(b.rank)
-    : typeof a[sort.key] === "number" ? a[sort.key] - b[sort.key] : a[sort.key].localeCompare(b[sort.key]);
-  const list = members.filter(m => m.name.toLowerCase().includes(q)).sort((a, b) => sort.dir * cmp(a, b) || b.power - a.power);
-  $("rows").replaceChildren(...list.map(m => {
-    const tr = el("tr"), name = el("td", "name"), a = el("a", "", m.name);
-    a.href = "https://stfc.pro/players/" + encodeURIComponent(m.id); name.append(a);
+  const q = $("search").value.trim().toLowerCase(), wanted = $("rank").value, order = r => { const i = RANKS.indexOf(r); return i < 0 ? 99 : i; };
+  const cmp = (a, b) => {
+    const k = sort.key, x = a[k], y = b[k];
+    if (x == null || y == null) return (x == null) - (y == null); // blanks last either way
+    return sort.dir * (k === "rank" ? order(x) - order(y) : STATS[k] ? x - y : x.localeCompare(y));
+  };
+  const list = members.filter(m => m.name.toLowerCase().includes(q) && (!wanted || m.rank === wanted)
+    && active().every(f => m[f.stat] != null && (f.op === "min" ? m[f.stat] >= f.value : m[f.stat] <= f.value)))
+    .sort((a, b) => cmp(a, b) || b.power - a.power);
+  $("rows").replaceChildren(...list.flatMap(m => {
+    const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
+    b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
+    b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
+    name.append(b);
     if (m.stale) name.append(el("span", "stale", "Missed last refresh, may have left"));
-    const joined = m.joined ? new Date(m.joined + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
-    tr.append(name, el("td", "num", m.level), el("td", "", m.rank), el("td", "num", compact.format(m.power)), el("td", "date", joined));
-    return tr;
+    tr.append(name, ...keys.slice(1).map(k => STATS[k] ? el("td", "num", show(m, k))
+      : k === "joined" ? el("td", "date", m.joined ? new Date(m.joined + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" }) : "–") : el("td", "", m[k])));
+    if (!isOpen) return [tr];
+    const more = el("tr"), td = el("td"); td.colSpan = keys.length; td.append(card(m)); more.append(td);
+    return [tr, more];
   }));
+  $("count").textContent = list.length === members.length ? `All ${members.length} members. Select a name to see every stat.` : `${list.length} of ${members.length} members match.`;
   $("norows").hidden = list.length > 0;
 }
+
+// Dark unless this visitor picked light before.
+const root = document.documentElement, labelTheme = () => { $("theme").textContent = root.dataset.theme === "light" ? "Dark mode" : "Light mode"; };
+$("theme").onclick = () => {
+  if (root.dataset.theme === "light") delete root.dataset.theme; else root.dataset.theme = "light";
+  labelTheme();
+  try { localStorage.setItem("theme", root.dataset.theme || "dark"); } catch {}
+};
+labelTheme();
 
 let members = [];
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
@@ -214,7 +337,8 @@ const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`)
   let status;
   try { [state, events, status] = await Promise.all(["state", "events", "status"].map(get)); }
   catch { $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
-  members = Object.entries(state.members).map(([id, m]) => ({ id, ...m }));
+  members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({ id, ...m, ...stats }));
+  $("rank").append(new Option("All ranks", ""), ...RANKS.filter(r => members.some(m => m.rank === r)).map(r => new Option(r)));
   const a = state.alliance, avg = members.reduce((s, m) => s + m.level, 0) / members.length;
   $("title").textContent = document.title = `${a.tag ? `[${a.tag}] ` : ""}${a.name}`;
   $("summary").textContent = `${plural(members.length, "member", "members")} on server ${a.server}, average ops ${avg.toFixed(1)}`;
@@ -223,7 +347,8 @@ const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`)
   $("source").href = a.url;
   $("main").hidden = false;
   drawLog(); drawRoster(); drawLadder();
-  $("period").onchange = drawLog; $("search").oninput = drawRoster;
+  $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
+  $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   new ResizeObserver(drawLadder).observe($("ladder"));
 })();
 </script>
