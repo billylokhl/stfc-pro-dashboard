@@ -155,6 +155,79 @@ class Tracker(unittest.TestCase):
             with self.assertRaises(track.CheckError):
                 track.record_servers(bad, "2026-01-03T20:00:00Z")
 
+    def test_former_member_is_followed_until_they_return(self):
+        def who(alliance=None, level=50, name="Al", **more):
+            p = player(7, name, level=level, alliance=alliance)
+            p.update({"name": f"Alliance {alliance}", "tag": f"T{alliance}"} if alliance else {"name": None, "tag": None}, **more)
+            return page([p, player(8, "Someone else")])
+        event = {"id": "7", "name": "Al", "level": 50}
+        track.save(track.EVENTS, [{"time": "2026-01-01T00:00:00Z", "type": "left", "power": 5, **event}])
+        asked = []
+
+        def check(now, answer):
+            def get(url):
+                asked.append(url)
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+            return track.record_former(now, get)[0]["players"]["7"]
+        moves = lambda f: [m["type"] for m in f["moves"]]  # noqa: E731
+
+        f = check("2026-01-01T00:01:00Z", who(track.ALLIANCE_ID))  # their page still shows us
+        self.assertEqual((f["status"], moves(f)), ("waiting", ["left"]))
+        f = check("2026-01-01T04:00:00Z", who())
+        self.assertEqual((f["status"], moves(f)), ("none", ["left"]))
+        count = len(asked)
+        check("2026-01-01T05:00:00Z", who())
+        self.assertEqual(len(asked), count)  # too soon to ask again
+        f = check("2026-01-01T08:00:00Z", who(11, level=52))
+        self.assertEqual((f["status"], f["alliance"]["tag"], f["level"], f["left_level"]), ("alliance", "T11", 52, 50))
+        f = check("2026-01-01T12:00:00Z", track.NotFound("gone"))
+        self.assertEqual((f["status"], f["alliance"]["tag"], f["level"]), ("unlisted", "T11", 52))
+        f = check("2026-01-02T12:00:00Z", who(11))  # back in view, same alliance: not a move
+        self.assertEqual(moves(f), ["left", "joined"])
+        check("2026-01-02T16:00:00Z", who())
+        f = check("2026-01-02T20:00:00Z", who(12))
+        self.assertEqual(moves(f), ["left", "joined", "unallied", "joined"])
+        with self.assertRaises(track.CheckError):
+            check("2026-01-03T00:00:00Z", "<html>Just a moment...</html>")
+        self.assertEqual(track.load(track.FORMER, {})["players"]["7"]["alliance"]["tag"], "T12")
+
+        events = track.load(track.EVENTS, [])
+        track.save(track.EVENTS, events + [{"time": "2026-01-04T00:00:00Z", "type": "joined", "returning": True, **event}])
+        count = len(asked)
+        f = check("2026-01-04T00:01:00Z", who())
+        self.assertEqual((f["status"], len(asked)), ("returned", count))
+        track.save(track.EVENTS, track.load(track.EVENTS, []) + [{"time": "2026-01-09T00:00:00Z", "type": "left", **event}])
+        f = check("2026-01-09T00:01:00Z", who())
+        self.assertEqual((f["status"], f["left"]), ("none", "2026-01-09T00:00:00Z"))
+        self.assertEqual(moves(f), ["left", "joined", "unallied", "joined", "returned", "left"])
+
+    def test_deleted_account_keeps_its_details_and_is_checked_less_often(self):
+        track.save(track.EVENTS, [{"time": "2026-01-01T00:00:00Z", "type": "left", "id": "7", "name": "Al", "level": 50, "power": 5}])
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            raise track.NotFound("gone")
+        for now in ("2026-01-01T00:01:00Z", "2026-01-01T12:00:00Z", "2026-01-02T00:00:00Z", "2026-02-05T00:00:00Z",
+                    "2026-02-07T00:00:00Z", "2026-02-13T00:00:00Z"):
+            f = track.record_former(now, get)[0]["players"]["7"]
+        self.assertEqual(len(asked), 4)  # not after 12 hours, and not 2 days later once it's weekly
+        self.assertEqual((f["status"], f["unlisted_since"], f["level"], f["power"]), ("unlisted", "2026-01-01T00:01:00Z", 50, 5))
+        back = page([{**player(7, "Al", alliance=11), "name": "New home", "tag": "NH"}])
+        f = track.record_former("2026-02-21T00:00:00Z", lambda url: back)[0]["players"]["7"]
+        self.assertEqual((f["status"], f["alliance"]["tag"], "unlisted_since" in f), ("alliance", "NH", False))
+
+    def test_rejoining_is_marked_in_the_change_log(self):
+        rows = [{**player(i), "lastmodified": "2026-01-02T12:00:00Z"} for i in range(10)]
+        track.record(page(rows), "2026-01-02T12:10:00Z")
+        for hour in (15, 18):
+            track.record(page([{**p, "lastmodified": f"2026-01-02T{hour}:00:00Z"} for p in rows[1:]]), f"2026-01-02T{hour}:10:00Z")
+        _, ev = track.record(page([{**p, "lastmodified": "2026-01-02T21:00:00Z"} for p in rows]), "2026-01-02T21:10:00Z")
+        self.assertEqual([(e["type"], e.get("returning")) for e in ev], [("joined", True)])
+        self.assertIn("rejoined", track.discord_messages(ev)[0])
+
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
         out = track.discord_messages(ev, "https://example.com")

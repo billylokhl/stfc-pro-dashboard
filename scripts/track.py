@@ -3,6 +3,7 @@
 
   track.py check          fetch the roster, record changes in data/
   track.py servers        refresh the US server comparison, at most once a day
+  track.py former         look up where former members are now
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
@@ -23,7 +24,9 @@ URL = f"https://stfc.pro/alliances/{ALLIANCE_ID}"
 DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
 STATE, EVENTS = DATA / "state.json", DATA / "events.json"
 SERVERS, SERVER_HISTORY = DATA / "servers.json", DATA / "server_history.json"
+FORMER = DATA / "former.json"
 STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
+PLAYER_URL = "https://stfc.pro/players/"
 SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
 USER_AGENT = "stfc-roster-tracker/1.0 (alliance roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
@@ -31,6 +34,7 @@ STALE_AFTER = timedelta(hours=3)
 # Someone missing from the list has left only if a refresh at least this much later agrees.
 CONFIRM_AFTER = timedelta(hours=1)
 RETRY_WAIT = 10  # seconds
+LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
 
 # Our name for each stat -> the site's field.
 STATS = {
@@ -47,6 +51,10 @@ STATS = {
 
 class CheckError(Exception):
     """The page can't be trusted; saved data must be left alone."""
+
+
+class NotFound(CheckError):
+    """stfc.pro has no such page."""
 
 
 def parse_time(value):
@@ -130,7 +138,7 @@ def diff(old, new, now):
             add("level", i, m, **{"from": old[i]["level"]})
     for i, m in old.items():
         if i not in new:
-            add("left", i, m)
+            add("left", i, m, power=m.get("power"))
     return events
 
 
@@ -169,6 +177,10 @@ def record(html, now, allow_big_drop=False):
         if not allow_big_drop:
             keep_unconfirmed(previous, state, now)
         new_events = diff(previous["members"], state["members"], now)
+        gone_before = {e["id"] for e in events if e["type"] == "left"}
+        for e in new_events:
+            if e["type"] == "joined" and e["id"] in gone_before:
+                e["returning"] = True
     state["tracking_since"] = previous["tracking_since"] if previous else now
     save(EVENTS, events + new_events)
     save(STATE, state)
@@ -215,6 +227,92 @@ def servers_due(now):
     return not saved or parse_time(now) - parse_time(saved["fetched_at"]) > timedelta(hours=20)
 
 
+def follow_events(former, events):
+    """Start following people who left, and close the chapter when they come back."""
+    players = former["players"]
+    for e in events:
+        if e["time"] <= former["through"]:
+            continue
+        i = e["id"]
+        if e["type"] == "left":
+            f = players.setdefault(i, {"moves": []})
+            f.update(name=e["name"], left=e["time"], left_level=e["level"], left_power=e.get("power"),
+                     level=e["level"], power=e.get("power"), status="waiting", alliance=None, checked_at=None)
+            f.pop("unlisted_since", None)
+            f["moves"].append({"time": e["time"], "type": "left"})
+        elif e["type"] == "joined" and i in players:
+            players[i].update(name=e["name"], level=e["level"], status="returned", alliance=None)
+            players[i].pop("unlisted_since", None)
+            players[i]["moves"].append({"time": e["time"], "type": "returned"})
+    if events:
+        former["through"] = max(former["through"], max(e["time"] for e in events))
+
+
+def update_former(f, page, player_id, now):
+    """Apply one player's page. `page` is None when stfc.pro has no page for them."""
+    f["checked_at"] = now
+    if page is None:  # maybe a deleted account, maybe a glitch: keep the last known details for good
+        f["status"] = "unlisted"
+        f.setdefault("unlisted_since", now)
+        return
+    p = next((p for p in embedded(page, "playerid") if str(p.get("playerid")) == player_id
+              and isinstance(p.get("owner"), str) and type(p.get("level")) is int), None)
+    if p is None:
+        raise CheckError(f"No player data on the page of {f['name']}.")
+    f.pop("unlisted_since", None)
+    if p.get("allianceid") == ALLIANCE_ID:
+        if f["status"] == "unlisted":
+            f["status"] = "waiting"
+        return  # their page hasn't caught up; the roster decides who is a member
+    f.update(name=p["owner"].removeprefix("$") if p["owner"].startswith("$$") else p["owner"],
+             level=p["level"], power=number(p.get("power")), server=p.get("server"), as_of=p.get("lastmodified"))
+    before = f["alliance"]
+    if p.get("allianceid") and (p.get("name") or p.get("tag")):
+        after = {"id": p["allianceid"], "tag": p.get("tag") or "", "name": p.get("name") or "", "server": p.get("server")}
+        if not before or before["id"] != after["id"]:
+            f["moves"].append({"time": now, "type": "joined", "alliance": after})
+        f.update(status="alliance", alliance=after)
+    else:
+        if before:
+            f["moves"].append({"time": now, "type": "unallied", "alliance": before})
+        f.update(status="none", alliance=None)
+
+
+def lookup_due(f, now):
+    if f["status"] == "returned":
+        return False
+    wait = timedelta(hours=2.5)
+    if f["status"] == "unlisted":  # daily at first, then weekly: a deleted account won't be back
+        gone = parse_time(now) - parse_time(f["unlisted_since"])
+        wait = timedelta(hours=20) if gone < timedelta(days=30) else timedelta(days=7)
+    return not f["checked_at"] or parse_time(now) - parse_time(f["checked_at"]) > wait
+
+
+def record_former(now, get=None):
+    former = load(FORMER, {"through": "", "players": {}})
+    follow_events(former, load(EVENTS, []))
+    due = sorted((i for i, f in former["players"].items() if lookup_due(f, now)),
+                 key=lambda i: former["players"][i]["checked_at"] or "")[:LOOKUP_LIMIT]
+    problem = None
+    for n, i in enumerate(due):
+        if n:
+            time.sleep(LOOKUP_PAUSE)
+        try:
+            try:
+                page = (get or fetch)(PLAYER_URL + i)
+                page = None if "Player Not Found" in page and '\\"playerid\\":' + i not in page else page
+            except NotFound:
+                page = None
+            update_former(former["players"][i], page, i, now)
+        except CheckError as e:  # stop rather than keep knocking; the rest are tried next time
+            problem = e
+            break
+    save(FORMER, former)
+    if problem:
+        raise problem
+    return former, len(due)
+
+
 def fetch(url=URL):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     for attempt in range(3):
@@ -222,6 +320,8 @@ def fetch(url=URL):
             with urllib.request.urlopen(request, timeout=45) as r:
                 return r.read().decode("utf-8")
         except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise NotFound("stfc.pro has no such page.") from e
             if e.code < 500:  # refused, not a hiccup: don't hammer the site
                 raise CheckError(f"stfc.pro answered HTTP {e.code}.") from e
             error = e
@@ -240,7 +340,7 @@ def discord_messages(events, link=""):
     for kind in ("joined", "left", "level"):
         for e in (e for e in events if e["type"] == kind):
             name = f"**{clean(e['name'])}**"
-            lines.append({"joined": f"🟢 {name} joined (ops {e['level']})",
+            lines.append({"joined": f"🟢 {name} {'rejoined' if e.get('returning') else 'joined'} (ops {e['level']})",
                           "left": f"🔴 {name} left (ops {e['level']})",
                           "level": f"🔷 {name} ops {e.get('from')} → {e['level']}"}[kind])
     if lines and link:
@@ -298,6 +398,12 @@ def main(command):
             print("Server data is less than a day old; nothing to do.")
             return
         print(f"{len(record_servers(fetch(SERVERS_URL), now)['servers'])} servers saved")
+        return
+    if command == "former":
+        former, looked_up = record_former(iso(datetime.now(timezone.utc)))
+        print(f"{len(former['players'])} former member(s), {looked_up} looked up")
+        for f in former["players"].values():
+            print(" ", f["name"], f["status"], (f["alliance"] or {}).get("tag", ""))
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

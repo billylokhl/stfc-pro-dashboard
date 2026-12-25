@@ -29,6 +29,10 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 - The roster can be filtered by name, rank and any stat. Filters combine, each can be a minimum, a maximum or a range, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
 - Stats come from the same page as the roster, so they can trail a player's own stfc.pro page by a few hours.
 
+## Former members
+
+Everyone who leaves is looked up on their own stfc.pro page every few hours, so the dashboard can show their current alliance and progress. `data/former.json` keeps each person's moves. Someone who rejoins stays on the list, marked as back, and is followed again if they leave a second time. "Not on stfc.pro" means the site has no page for them, which can mean the account was deleted. Their last known details are kept, and they are tried again daily for a month, then weekly.
+
 ## Server view
 
 The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. It refreshes at most once a day, during a roster check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.

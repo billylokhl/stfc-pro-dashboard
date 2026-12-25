@@ -86,6 +86,11 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { margin-top: 1rem; }
+#formertable th { color: var(--muted); }
+#formertable td { vertical-align: top; overflow-wrap: anywhere; }
+.small { display: block; font-size: .85rem; color: var(--muted); }
+.moves { list-style: none; margin: 0; padding: .25rem 0 1rem; max-width: 44rem; }
+.moves li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
 .empty { padding: 1.25rem 0 .5rem; color: var(--muted); max-width: 48ch; }
 .scroll { overflow-x: auto; margin-top: 1rem; }
 td.name, th.first { position: sticky; left: 0; z-index: 1; background: var(--surface); }
@@ -126,7 +131,7 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #log { max-height: none; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -166,6 +171,11 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p id="count" class="count" role="status"></p>
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
         <p id="norows" class="empty" hidden>No members match. Change or remove a filter.</p>
+      </section>
+      <section class="panel" id="formerpanel">
+        <h2>Former members</h2>
+        <p id="formernote" class="muted"></p>
+        <div class="scroll" id="formertable"><table><thead><tr><th class="first">Name</th><th>Now</th><th class="num">Ops</th><th class="num wide">Power</th><th class="wide">Left</th></tr></thead><tbody id="frows"></tbody></table></div>
       </section>
     </div>
     </div>
@@ -245,7 +255,7 @@ const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
 const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
+let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -369,7 +379,7 @@ function drawLog() {
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
     ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : ICON[e.type] }));
-    text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.type} at ops ${e.level}`);
+    text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
     const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
     li.append(ic, text, time); list.append(li);
   }
@@ -670,13 +680,67 @@ $("theme").onclick = () => {
 };
 labelTheme();
 
+// ---- Former members ----
+const allianceLink = a => {
+  const link = el("a", "", (a.tag ? `[${a.tag}] ` : "") + a.name);
+  link.href = "https://stfc.pro/alliances/" + encodeURIComponent(a.id); return link;
+};
+const shortDate = t => new Date(t).toLocaleDateString(undefined, { dateStyle: "medium" });
+function whereNow(f) {
+  const us = state.alliance.name, last = f.moves[f.moves.length - 1], td = el("td"), note = t => td.append(el("span", "small", t));
+  if (f.status === "alliance") {
+    td.append(allianceLink(f.alliance));
+    if (f.alliance.server && f.alliance.server !== state.alliance.server) note(`Server ${f.alliance.server}`);
+  } else if (f.status === "none") td.append("No alliance");
+  else if (f.status === "returned") { td.append(`Back in ${us}`); note(`Since ${shortDate(last.time)}`); }
+  else if (f.status === "unlisted") { td.append("Not on stfc.pro"); note(`Since ${shortDate(f.unlisted_since)}, account may be deleted`); if (f.alliance) { const n = el("span", "small", "Last seen in "); n.append(allianceLink(f.alliance)); td.append(n); } }
+  else { td.append("Not known yet"); note("Waiting for stfc.pro to update"); }
+  return td;
+}
+function moveText(m) {
+  const span = el("span");
+  if (m.type === "joined") span.append("Joined ", allianceLink(m.alliance));
+  else if (m.type === "unallied") span.append("Left ", allianceLink(m.alliance), ", no new alliance");
+  else span.append(`${m.type === "returned" ? "Rejoined" : "Left"} ${state.alliance.name}`);
+  return span;
+}
+function change(now, then, format) {
+  if (now == null || then == null || now === then) return null;
+  return el("span", "small", `${now > then ? "Up" : "Down"} ${format(Math.abs(now - then))}`);
+}
+function drawFormer() {
+  $("formerpanel").hidden = !former;
+  if (!former) return;
+  const list = Object.entries(former.players).map(([id, f]) => ({ id, ...f })).sort((a, b) => (a.status === "returned") - (b.status === "returned") || b.left.localeCompare(a.left));
+  $("formertable").hidden = !list.length;
+  $("formernote").textContent = list.length ? "Ops and power changes are since they left. Select a name to see their moves." : "Nobody has left since tracking started.";
+  $("frows").replaceChildren(...list.flatMap(f => {
+    // Someone who came back has fresher numbers on the roster.
+    const live = f.status === "returned" && members.find(m => m.id === f.id) || f, isOpen = openFormer.has(f.id);
+    const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), b = el("button", "", live.name), ops = el("td", "num", live.level), power = el("td", "num wide", live.power == null ? "–" : big(live.power));
+    b.type = "button"; b.dataset.former = f.id; b.setAttribute("aria-expanded", isOpen);
+    b.onclick = () => { isOpen ? openFormer.delete(f.id) : openFormer.add(f.id); drawFormer(); document.querySelector(`#frows button[data-former="${f.id}"]`).focus(); };
+    who.append(planetImg(f.id, 36), b); name.append(who);
+    const up = change(live.level, f.left_level, whole), more = change(live.power, f.left_power, big);
+    if (up) ops.append(up); if (more) power.append(more);
+    tr.append(name, whereNow(f), ops, power, el("td", "date wide", shortDate(f.left)));
+    if (!isOpen) return [tr];
+    const row = el("tr"), td = el("td"), moves = el("ul", "moves"); td.colSpan = 5;
+    moves.append(...[...f.moves].reverse().map(m => { const li = el("li"), t = el("time", "", shortDate(m.time)); t.dateTime = m.time; li.append(moveText(m), t); return li; }));
+    if (f.status === "unlisted") { const li = el("li"), t = el("time", "", shortDate(f.unlisted_since)); t.dateTime = f.unlisted_since; li.append(el("span", "", "No longer found on stfc.pro. Ops and power are the last known."), t); moves.prepend(li); }
+    td.append(moves);
+    if (f.status !== "unlisted") { const a = el("a", "", "View on stfc.pro"); a.href = "https://stfc.pro/players/" + encodeURIComponent(f.id); td.append(a); }
+    row.append(td); return [tr, row];
+  }));
+}
+
 let members = [];
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
-  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history"].map(f => get(f).catch(() => null))]);
+  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history", "former"].map(f => get(f).catch(() => null))]);
   const focused = document.activeElement?.dataset?.id;
-  [state, events, status, serverData, serverHistory] = all;
+  [state, events, status, serverData, serverHistory, former] = all;
   logMissing = !events; events ||= [];
   members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({
     id, ...m, ...stats, power_per_kill: stats?.ships_destroyed ? stats.power_destroyed / stats.ships_destroyed : null,
@@ -687,7 +751,7 @@ async function load() {
   $("main").hidden = false;
   serverList = readServers();
   $("switch").hidden = !serverList.length;
-  drawPage(); drawLog(); drawRoster(); drawLadder();
+  drawPage(); drawLog(); drawRoster(); drawFormer(); drawLadder();
   if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
 // Keeps the times current and picks up new checks without a reload.

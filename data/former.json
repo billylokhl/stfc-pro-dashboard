@@ -1,0 +1,22 @@
+{
+ "through": "2026-12-25T09:59:21Z",
+ "players": {
+  "2967326280": {
+   "moves": [
+    {
+     "time": "2026-12-24T10:35:10Z",
+     "type": "left"
+    }
+   ],
+   "name": "UP4hiking",
+   "left": "2026-12-24T10:35:10Z",
+   "left_level": 56,
+   "left_power": 347892032,
+   "level": 56,
+   "power": 347892032,
+   "status": "waiting",
+   "alliance": null,
+   "checked_at": null
+  }
+ }
+}
