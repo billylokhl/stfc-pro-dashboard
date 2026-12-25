@@ -14,9 +14,10 @@
    "left_power": 347892032,
    "level": 56,
    "power": 347892032,
-   "status": "waiting",
+   "status": "unlisted",
    "alliance": null,
-   "checked_at": null
+   "checked_at": "2026-12-25T10:40:17Z",
+   "unlisted_since": "2026-12-25T10:40:17Z"
   }
  }
 }
