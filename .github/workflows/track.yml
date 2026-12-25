@@ -2,7 +2,8 @@ name: Track roster
 
 on:
   schedule:
-    - cron: "17 * * * *"   # hourly; GitHub may start it a few minutes late
+    # Three tries an hour, because GitHub skips many scheduled runs. Expect a check every few hours.
+    - cron: "7,27,47 * * * *"
   push:
     branches: [main]
     paths: ["site/**", "scripts/**", ".github/workflows/track.yml"]

@@ -218,13 +218,14 @@ function parseAmount(text) {
 // "billy" finds Bılly and "dude" finds Ðude.
 const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
 const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]);
-// key: [label, format, low is better]
+// key: [label, format, low is better, explanation]
 const STATS = {
   level: ["Ops", whole], power: ["Power", big], max_power: ["Max power", big],
   global_rank: ["Global rank", whole, 1], region_rank: ["Regional rank", whole, 1], server_rank: ["Server rank", whole, 1],
   level_rank: ["Level rank", whole, 1], level_percentile: ["Level percentile", n => n + "%"],
   arena: ["Arena rating", whole], assessment: ["Assessment", big], missions: ["Missions complete", whole], prestige: ["Prestige", big],
   kd: ["K/D ratio", n => n.toFixed(2)], ships_destroyed: ["Player ships destroyed", big], player_damage: ["Player damage", big], power_destroyed: ["Player power destroyed", big],
+  power_per_kill: ["Power per kill", big, 0, "Player power destroyed divided by player ships destroyed"],
   hostiles_destroyed: ["Hostiles destroyed", big], hostile_damage: ["Hostile damage", big],
   mined: ["Resources mined", big], raided: ["Resources raided", big],
   helps: ["Helps", big], rss_contributed: ["RSS contributed", big], iso_contributed: ["ISO contributed", big], streak: ["Active streak (days)", whole],
@@ -233,7 +234,7 @@ const GROUPS = {
   Rankings: ["global_rank", "region_rank", "server_rank", "level_rank", "level_percentile"],
   Power: ["power", "max_power"],
   Ratings: ["arena", "assessment", "missions", "prestige"],
-  PvP: ["kd", "ships_destroyed", "player_damage", "power_destroyed"],
+  PvP: ["kd", "ships_destroyed", "player_damage", "power_destroyed", "power_per_kill"],
   PvE: ["hostiles_destroyed", "hostile_damage"],
   Resources: ["mined", "raided"],
   Alliance: ["helps", "rss_contributed", "iso_contributed", "streak"],
@@ -252,13 +253,8 @@ function ago(t) {
   const h = Math.round(m / 60);
   return h < 48 ? h + (h === 1 ? " hour ago" : " hours ago") : Math.round(h / 24) + " days ago";
 }
-// Keep in step with the cron line in .github/workflows/track.yml (UTC).
-const SCHEDULE = { minute: 17, everyHours: 1 };
-function nextCheck(after) {
-  const t = new Date(after); t.setUTCMinutes(SCHEDULE.minute, 0, 0);
-  while (t <= new Date(after) || t.getUTCHours() % SCHEDULE.everyHours) t.setUTCHours(t.getUTCHours() + 1);
-  return t;
-}
+// GitHub skips many scheduled runs, so gaps of several hours are normal.
+const STOPPED_AFTER = 12 * 36e5;
 function clock(t) {
   const d = new Date(t), today = d.toDateString() === new Date().toDateString();
   return d.toLocaleString(undefined, { ...(today ? {} : { month: "short", day: "numeric" }), hour: "numeric", minute: "2-digit" });
@@ -272,17 +268,14 @@ function drawFresh() {
     return;
   }
   if (!status) { $("fresh").replaceChildren(el("div", "", "Last check time didn't load")); $("notice").hidden = true; return; }
-  const next = nextCheck(status.checked_at), mins = Math.ceil((next - Date.now()) / 6e4);
-  const until = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
-  const lines = [`Last checked: ${clock(status.checked_at)} (${ago(status.checked_at)})`,
-    mins > 0 ? `Next check: about ${clock(next)} (in ${until})` : `Next check: due since ${clock(next)}`];
+  const lines = [`Last checked: ${clock(status.checked_at)} (${ago(status.checked_at)})`, "Checks run every few hours"];
   if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} (${ago(state.data_as_of)})`);
   $("fresh").replaceChildren(...lines.map(l => el("div", "", l)));
-  const stopped = Date.now() - new Date(status.checked_at) > (SCHEDULE.everyHours + 3) * 36e5;
+  const stopped = Date.now() - new Date(status.checked_at) > STOPPED_AFTER;
   const old = state.data_as_of && Date.now() - new Date(state.data_as_of) > 864e5;
   $("notice").hidden = !stopped && !old;
   if (old) $("notice").textContent = `stfc.pro hasn't updated this alliance for ${Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) < 2 ? "over a day" : Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) + " days"}, so recent changes may be missing.`;
-  if (stopped) $("notice").textContent = "Checks have stopped running, so this roster may be out of date. See the Actions tab in the repository.";
+  if (stopped) $("notice").textContent = `The last check was ${ago(status.checked_at)}, so this roster may be out of date. See the Actions tab in the repository.`;
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
@@ -636,6 +629,7 @@ function drawRoster() {
   const label = { name: "Name", rank: "Rank", joined: "Joined" };
   $("heads").replaceChildren(...keys.map((key, i) => {
     const stat = STATS[key], th = el("th", stat ? "num" : key === "name" ? "first" : ""), b = el("button", "", stat ? stat[0] : label[key]);
+    if (stat?.[3]) b.title = stat[3];
     if (sort.key === key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
     b.type = "button";
     b.onclick = () => { sort = { key, dir: sort.key === key ? -sort.dir : stat && !stat[2] ? -1 : 1 }; drawRoster(); $("heads").children[i].firstChild.focus(); };
@@ -684,7 +678,9 @@ async function load() {
   const focused = document.activeElement?.dataset?.id;
   [state, events, status, serverData, serverHistory] = all;
   logMissing = !events; events ||= [];
-  members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({ id, ...m, ...stats }));
+  members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({
+    id, ...m, ...stats, power_per_kill: stats?.ships_destroyed ? stats.power_destroyed / stats.ships_destroyed : null,
+  }));
   const picked = $("rank").value;
   $("rank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === picked || members.some(m => m.rank === r)).map(r => new Option(r)));
   $("rank").value = picked;
@@ -694,11 +690,12 @@ async function load() {
   drawPage(); drawLog(); drawRoster(); drawLadder();
   if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
-// Keeps the times current and, once a check is due, picks up its result without a reload.
+// Keeps the times current and picks up new checks without a reload.
+let minutes = 0;
 async function tick() {
   if (document.hidden) return;
   drawFresh();
-  if (status && Date.now() < nextCheck(status.checked_at)) return;
+  if (minutes++ % 5) return; // look for a new check every 5 minutes
   try { if ((await get("status")).checked_at !== status?.checked_at) await load(); } catch {} // offline: try again next time
 }
 (async () => {

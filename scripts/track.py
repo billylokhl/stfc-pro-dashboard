@@ -25,7 +25,7 @@ STATE, EVENTS = DATA / "state.json", DATA / "events.json"
 SERVERS, SERVER_HISTORY = DATA / "servers.json", DATA / "server_history.json"
 STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
 SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
-USER_AGENT = "stfc-roster-tracker/1.0 (hourly roster check)"
+USER_AGENT = "stfc-roster-tracker/1.0 (alliance roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
 STALE_AFTER = timedelta(hours=3)
 # Someone missing from the list has left only if a refresh at least this much later agrees.

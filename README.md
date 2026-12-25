@@ -1,6 +1,6 @@
 # STFC roster tracker
 
-Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every hour, records who joined, who left and whose ops level changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
+Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every few hours, records who joined, who left and whose ops level changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
 
 ## Set up
 
@@ -31,10 +31,10 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 ## Server view
 
-The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. It refreshes at most once a day, during an hourly check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.
+The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. It refreshes at most once a day, during a roster check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.
 
 ## Change things
 
 - **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.
-- **How often it checks:** edit `cron` in `.github/workflows/track.yml`. Then update `SCHEDULE` in `site/index.html`, which the dashboard uses to show the next check.
+- **How often it checks:** edit `cron` in `.github/workflows/track.yml`. GitHub skips many scheduled runs, so it asks for three an hour; expect one every few hours. For reliable timing, start the workflow from another scheduler.
 - **Run the tests:** `python -m unittest discover tests`
