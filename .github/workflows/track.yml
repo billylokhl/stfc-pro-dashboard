@@ -30,10 +30,10 @@ concurrency:
 jobs:
   track:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,10 +79,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - id: deploy
+      # GitHub sometimes can't find the upload it has just made, so a failed first try is
+      # repeated after a pause. The run only fails if the second try does too.
+      - name: Publish
+        id: deploy
+        continue-on-error: true
         uses: actions/deploy-pages@v5
         with:
-          timeout: 300000  # 5 minutes; must stay under the job limit so Discord still gets its turn
+          timeout: 300000  # 5 minutes; two tries must fit in the job limit so Discord still gets its turn
+      - name: Wait before retrying
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 20
+      - name: Publish again
+        id: deploy_again
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          timeout: 300000
 
       # Runs once the history is saved, even if publishing the page failed.
       - name: Post to Discord
@@ -92,5 +105,5 @@ jobs:
           if [ "$TEST_DISCORD" = "true" ]; then python scripts/track.py test-discord; fi
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          DASHBOARD_URL: ${{ steps.deploy.outputs.page_url }}
+          DASHBOARD_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
           TEST_DISCORD: ${{ inputs.test_discord }}
