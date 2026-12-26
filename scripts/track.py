@@ -509,7 +509,7 @@ def record_alliances(now, get=None):
             problems.append(f"{OTHERS[i]}: {e}")
     ours = load(STATE, None)
     if ours:
-        index[str(ALLIANCE_ID)] = {"checked_at": now, **summary(ours)}
+        index[str(ALLIANCE_ID)] = {"ours": True, "checked_at": now, **summary(ours)}
     save(ALLIANCES, index)
     log = record_moves(now)
     try:

@@ -85,6 +85,7 @@ jobs:
           mkdir -p _site/data
           cp -r site/. _site/
           cp data/state.json data/events.json data/status.json data/servers.json data/server_history.json data/former.json data/history.json data/past_power.json _site/data/
+          cp -r data/alliances.json data/alliances _site/data/ || true  # the page copes without them
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

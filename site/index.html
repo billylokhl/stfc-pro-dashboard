@@ -29,6 +29,13 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 S
 h1, h2 { font-stretch: 80%; font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 h2 { font-size: 1.5rem; }
+/* The title is the alliance picker: a real menu lies invisibly over the text, so it works as usual on every device. */
+.titlebar { position: relative; display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; border-radius: 6px; margin-bottom: .4rem; }
+.titlebar select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.titlebar option { background: var(--surface); color: var(--ink); }
+.caret { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.caret::before { content: ""; width: .55rem; height: .55rem; margin-top: -.3rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.titlebar:hover .caret { border-color: var(--muted); } .titlebar:focus-within { outline: 2px solid var(--mark); outline-offset: 4px; }
 p { margin: 0; }
 a { color: inherit; text-underline-offset: .2em; }
 .muted { color: var(--muted); }
@@ -194,7 +201,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 <div class="wrap">
   <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="servers">Servers</button></nav>
   <header class="head">
-    <div><h1 id="title">Alliance roster</h1><p id="summary" class="muted"></p></div>
+    <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
@@ -215,6 +222,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="types" id="types" role="group" aria-label="Type of change"></div>
         <div id="log"></div>
       </section>
+      <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
       <section class="panel" id="progress">
         <div class="bar"><h2>Progress</h2>
           <div class="controls">
@@ -388,6 +396,8 @@ function drawFresh() {
   const old = state.data_as_of && Date.now() - new Date(state.data_as_of) > 864e5;
   $("notice").hidden = !stopped && !old;
   if (old) $("notice").textContent = `stfc.pro hasn't updated this alliance for ${Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) < 2 ? "over a day" : Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) + " days"}, so recent changes may be missing.`;
+  const doubt = chosen && alliances[chosen].doubt_since;
+  if (doubt) { $("notice").hidden = false; $("notice").textContent = `stfc.pro's list for this alliance shrank suddenly ${ago(doubt)}. That may be a fault or a real change, so this is the last full roster until it has lasted 12 hours.`; }
   if (stopped) $("notice").textContent = `The last check was ${ago(status.checked_at)}, so this roster may be out of date. See the Actions tab in the repository.`;
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
@@ -582,13 +592,13 @@ const SETTINGS = {
 // Some apps turn the ? into %3F when they pass a link on.
 const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
 function shareLink(id) {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams(chosen && !$(id).closest("#servers") ? { a: chosen } : {});
   for (const [name, [read]] of Object.entries(SETTINGS[id] || {})) for (const v of [read()].flat()) if (v) q.append(name, v);
   return `${location.origin}${location.pathname}#${id}${q.size ? "?" + q : ""}`;
 }
 // Settings the link doesn't mention go back to off or empty where that is a choice.
 function useLink() {
-  const { id, settings } = linked(), known = SETTINGS[id]; if (!known || !settings.size) return;
+  const { id, settings } = linked(), known = SETTINGS[id]; settings.delete("a"); if (!known || !settings.size) return;
   for (const [name, [, set]] of Object.entries(known)) {
     if (name === "filter") set(settings.getAll(name));
     else if (settings.has(name)) set(settings.get(name));
@@ -601,7 +611,7 @@ function showSection() {
   if (s?.matches("section") && s.offsetParent) s.scrollIntoView();
 }
 function addShare() {
-  for (const s of document.querySelectorAll("section[id]")) {
+  for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
     const h = s.querySelector("h2"), box = el("div", "heading"), b = el("button", "link"), icon = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }), said = el("span", "small");
     icon.append(svg("path", { d: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" }));
     said.setAttribute("role", "status"); b.type = "button"; b.append(icon, "Share");
@@ -618,10 +628,15 @@ function addShare() {
   }
 }
 
+function drawPicker() {
+  const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power);
+  $("pickalliance").replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}: ${plural(a.members, "member", "members")}, ${big(a.power)} power`, id)));
+  $("pickalliance").value = chosen || ours || "";
+}
 function drawPage() {
   const target = document.getElementById(linked().id);
   page = serverList.length && target?.closest("#servers") ? "servers" : "alliance";
-  $("footnote").hidden = page === "servers";
+  $("footnote").hidden = page === "servers"; $("caret").hidden = $("pickalliance").hidden = page === "servers" || !(alliances && Object.keys(alliances).length > 1);
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
   if (page === "alliance") {
@@ -661,7 +676,7 @@ function drawHome() {
   $("homename").textContent = `Server ${s.id}, ${s.name}`;
   const h = earlier(), raw = h?.servers[s.id];
   const was = raw && derive({ players: raw[0], avg_level: raw[1], total_power: raw[2], wins: raw[3], losses: raw[4], opened: s.opened }, h.date);
-  $("homesince").textContent = `Home of ${state.alliance.name}.` + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
+  $("homesince").textContent = `Home of ${alliances?.[ours]?.name || state.alliance.name}.` + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
   $("hometiles").replaceChildren(...Object.keys(SERVER_STATS).map(k => {
     const tile = el("div"), list = ranked(k), { rank, tied } = place(list, k, s[k]), fmt = SERVER_STATS[k][1];
     tile.append(el("span", "", SERVER_STATS[k][0]), el("b", "", s[k] == null ? "–" : fmt(s[k])));
@@ -1070,13 +1085,19 @@ function drawActivity() {
   else { const label = el("label", "", "or"); label.htmlFor = "adays"; const tail = el("span", "check"); tail.append(label, box, " days"); $("aquiet").replaceChildren(el("span", "check", "Quiet for at least"), ...buttons, tail); }
   $("ahint").textContent = valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.`;
 
-  const q = plain($("asearch").value.trim()), rank = $("arank").value, filtered = !!(q || rank || active("activity").length);
+  // For other alliances the page gives totals, never names, and never for a handful of people.
+  const totals = !!chosen, few5 = list => totals && list.length < 5, soon = tracked < 1;
+  $("asearch").hidden = totals; for (const id of ["aonly", "asort"]) $(id).closest(id === "aonly" ? "label" : "select").hidden = totals;
+  const q = totals ? "" : plain($("asearch").value.trim()), rank = $("arank").value, filtered = !!(q || rank || active("activity").length);
   $("aclear").hidden = !filtered && !FILTERS.activity.list.length;
   // Everything below describes the members who match the filters.
   const all = members.filter(m => plain(m.name).includes(q) && (!rank || m.rank === rank) && matches(m, "activity")).map(activity), isQuiet = a => valid && a.sure && a.quiet >= limit, quiet = all.filter(isQuiet), unsure = all.filter(a => !a.sure).length;
   const playing = all.filter(a => a.sure && a.seen && a.quiet < limit).length, fresh = all.length - playing - quiet.length - unsure;
   const power = list => list.reduce((n, m) => n + m.power, 0), share = power(members) ? power(quiet.map(a => a.m)) / power(members) * 100 : 0, some = (n, one, many) => ` ${n} ${n === 1 ? one : many}`;
-  $("alead").replaceChildren(...(!all.length ? ["No members match these filters."] : valid ? [
+  $("aquiet").hidden = soon; if (soon) $("ahint").textContent = "";
+  $("alead").replaceChildren(...(!all.length ? ["No members match these filters."] : few5(all) ? ["Fewer than 5 members match, so totals aren't shown."] : soon ? [
+    el("b", "", `${all.filter(a => a.seen).length} of ${all.length} ${filtered ? "matching " : ""}members`), ` have been active since tracking began on ${monthDay(at[0])}. Quiet totals start after a full day.`,
+  ] : valid ? [
     ...(filtered ? [`Of the ${all.length} matching member${all.length === 1 ? "" : "s"}, `, el("b", "", playing)] : [el("b", "", `${playing} of ${all.length} members`)]), ` ${playing === 1 ? "has" : "have"} been active in the last ${limit === 1 ? "day" : daysText(limit)}. `,
     quiet.length ? el("b", "", `${quiet.length} quiet`) : "Nobody has been quiet that long", quiet.length ? ` for ${daysText(limit)} or more, with ${share.toFixed(1)}% of the alliance's power.` : ".",
     (fresh ? some(fresh, "joined too recently to say.", "joined too recently to say.") : "") + (unsure ? some(unsure, "can't be judged because stfc.pro's data is out of date.", "can't be judged because stfc.pro's data is out of date.") : ""),
@@ -1102,7 +1123,7 @@ function drawActivity() {
   const orders = { ...up, active: flip(up.days), quiet: flip(up.recent), power: flip(up["power-low"]), ops: flip(up["ops-low"]), "rank-low": flip(up.rank), "name-z": flip(up.name) };
   const only = $("aonly").checked, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
   const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
-  $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
+  $("alist").textContent = totals ? "Totals only: names are shown for our own alliance." : !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
   const every = few && (!phone.matches || days.length <= 7);
 
   // Selecting a heading sorts by it, and again turns it round. The menu does the same on phones.
@@ -1136,8 +1157,9 @@ function drawActivity() {
     if (any) { const i = el("i"); i.style.height = p + "%"; bar.append(i); if (few) td.append(el("span", "pct wide", p + "%" + more)); }
     td.append(bar); return td;
   }));
-  $("ahead").replaceChildren(head, bars);
-  $("arows").replaceChildren(...shown.map(a => {
+  if (totals) { head.replaceChildren(head.firstChild, ...[...head.children].slice(columns.length)); head.firstChild.textContent = ""; bars.replaceChildren(bars.firstChild, ...[...bars.children].slice(columns.length)); }
+  $("ahead").replaceChildren(head, ...(few5(all) ? [] : [bars]));
+  $("arows").replaceChildren(...(totals ? [] : shown).map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
     words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).toLowerCase() : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
     who.append(planetImg(a.m.id, 24), words); name.append(who);
@@ -1148,9 +1170,9 @@ function drawActivity() {
     }));
     return tr;
   }));
-  if (!shown.length) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
+  if (!shown.length && !totals) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
   fitTable();
-  $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
+  $("amore").hidden = totals || list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
 }
 
 // ---- Former members ----
@@ -1209,12 +1231,27 @@ function drawFormer() {
 
 let members = [], linkUsed = false;
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
+// The other alliances on our server. `chosen` is the ID of the one shown, or null for ours.
+let alliances = null, ours = null, chosen = null, lastCheck, loading = 0;
+const wanted = () => { const a = linked().settings.get("a"); return alliances && Object.hasOwn(alliances, a) && a !== ours ? a : null; };
+const hashFor = (id, a = chosen) => `#${id}${a ? `?a=${a}` : ""}`;
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
-  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history", "former", "history", "past_power"].map(f => get(f).catch(() => null))]);
+  const turn = ++loading, may = f => f ? get(f).catch(() => null) : null;
+  const [index, check] = await Promise.all([may("alliances"), may("status")]);
+  if (turn !== loading) return; // another alliance was picked meanwhile
+  alliances = index; ours = index && Object.keys(index).find(a => index[a].ours) || null; if (!ours) alliances = null;
+  const showing = wanted(), at = showing ? `alliances/${showing}/` : "";
+  const all = await Promise.all([get(at + "state"), ...[at + "events", "servers", "server_history", !showing && "former", at + "history", !showing && "past_power"].map(may)]);
+  if (turn !== loading) return;
   const focused = document.activeElement?.dataset?.id; let past;
-  [state, events, status, serverData, serverHistory, former, history, past] = all;
+  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); }
+  chosen = showing; lastCheck = check?.checked_at;
+  [state, events, serverData, serverHistory, former, history, past] = all;
+  status = showing ? { checked_at: alliances[showing].checked_at } : check;
   if (history) history.at = history.times.map(t => +new Date(t));
+  $("soon").hidden = !chosen || history?.at.length >= 2;
+  $("soon").querySelector(".count").textContent = `We began tracking ${state.alliance.name} on ${shortDate(state.tracking_since)}. These sections appear after the next check or two.`;
   if (history && history.at.length < 2) history = null;
   if (history) history.past = Object.fromEntries(Object.entries(past || {}).map(([id, p]) =>
     [id, [90, 30, 7].map((d, n) => [new Date(p.at) - d * 864e5, p.max_power[n]]).filter(x => x[1] !== null && x[0] < history.at[0])]));
@@ -1235,7 +1272,7 @@ async function load() {
   serverList = readServers();
   $("switch").hidden = !serverList.length;
   if (!linkUsed) { linkUsed = true; useLink(); }
-  drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
+  drawPicker(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
   if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
 // Keeps the times current and picks up new checks without a reload.
@@ -1244,7 +1281,7 @@ async function tick() {
   if (document.hidden) return;
   drawFresh();
   if (minutes++ % 5) return; // look for a new check every 5 minutes
-  try { if ((await get("status")).checked_at !== status?.checked_at) await load(); } catch {} // offline: try again next time
+  try { if ((await get("status")).checked_at !== lastCheck) await load(); } catch {} // offline: try again next time
 }
 (async () => {
   for (const k of ["hostiles_destroyed", "mined", "helps", "missions", "max_power", "power", "level", "prestige", "player_damage", "ships_destroyed", "power_destroyed", "hostile_damage", "raided", "rss_contributed", "iso_contributed", "assessment", "arena"]) $("pstat").append(new Option(STATS[k][0], k));
@@ -1269,9 +1306,13 @@ async function tick() {
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
-  for (const b of $("switch").children) b.onclick = () => { location.hash = b.dataset.view === "servers" ? "servers" : "alliance"; };
+  for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
+  $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
-  addEventListener("hashchange", () => { hideTip(); useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
+  addEventListener("hashchange", async () => {
+    hideTip();
+    if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } requestAnimationFrame(showSection); return; }
+    useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
   if (location.hash) {
     let moved = false; for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { moved = true; }, { once: true, passive: true });

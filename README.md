@@ -47,7 +47,7 @@ Everyone who leaves is looked up on their own stfc.pro page every few hours, so 
 
 ## Other alliances and moves
 
-The tracker also records the 11 other server 63 alliances that had 50 or more members in December 2026 (`OTHERS` in `scripts/track.py`). The page doesn't show them yet.
+The tracker also records the 11 other server 63 alliances that had 50 or more members in December 2026 (`OTHERS` in `scripts/track.py`). Choose one from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. For other alliances, Activity gives totals without names, and none at all when fewer than 5 members match.
 
 - `data/alliances.json` summarises all 12. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
 - `data/moves.json` logs who moved between alliances. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't read. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.
