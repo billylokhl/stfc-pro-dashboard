@@ -239,7 +239,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </section>
     </div>
   </main>
-  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. <span id="footnote">Change times show when the tracker noticed, in your time zone.</span></footer>
+  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span></footer>
 </div>
 <div id="tip" hidden></div>
 <script>
@@ -299,17 +299,19 @@ function clock(t) {
   const d = new Date(t), today = d.toDateString() === new Date().toDateString();
   return d.toLocaleString(undefined, { ...(today ? {} : { month: "short", day: "numeric" }), hour: "numeric", minute: "2-digit" });
 }
+// The reader's own time zone, such as "PST" or "GMT+1".
+const zone = t => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date(t)).find(p => p.type === "timeZoneName").value;
 function drawFresh() {
   if (page === "servers") {
     const old = Date.now() - new Date(serverData.data_as_of) > 3 * 864e5;
-    $("fresh").replaceChildren(el("div", "", `stfc.pro data from: ${clock(serverData.data_as_of)} (${ago(serverData.data_as_of)})`), el("div", "", "Refreshed once a day"));
+    $("fresh").replaceChildren(el("div", "", `stfc.pro data from: ${clock(serverData.data_as_of)} ${zone(serverData.data_as_of)} (${ago(serverData.data_as_of)})`), el("div", "", "Refreshed once a day"));
     $("notice").hidden = !old;
     if (old) $("notice").textContent = "Server data hasn't refreshed for several days, so these numbers are out of date. See the Actions tab in the repository.";
     return;
   }
   if (!status) { $("fresh").replaceChildren(el("div", "", "Last check time didn't load")); $("notice").hidden = true; return; }
-  const lines = [`Last checked: ${clock(status.checked_at)} (${ago(status.checked_at)})`, "Checks run every few hours"];
-  if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} (${ago(state.data_as_of)})`);
+  const lines = [`Last checked: ${clock(status.checked_at)} ${zone(status.checked_at)} (${ago(status.checked_at)})`, "Checks run every few hours"];
+  if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} ${zone(state.data_as_of)} (${ago(state.data_as_of)})`);
   $("fresh").replaceChildren(...lines.map(l => el("div", "", l)));
   const stopped = Date.now() - new Date(status.checked_at) > STOPPED_AFTER;
   const old = state.data_as_of && Date.now() - new Date(state.data_as_of) > 864e5;

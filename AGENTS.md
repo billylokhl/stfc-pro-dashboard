@@ -1,0 +1,49 @@
+# Instructions for coding agents
+
+A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a comparison of US servers. GitHub Actions reads stfc.pro, saves JSON in `data/`, and publishes `site/` to GitHub Pages. `README.md` explains the data files and behaviour; read it first.
+
+## Ask first
+
+- **Pushing to `main` updates the public site.** Show Billy the change and get his OK before pushing.
+- The site and repo are public. Never commit secrets or anything private. The Discord webhook lives only in the `DISCORD_WEBHOOK_URL` secret and must never be printed.
+
+## Requirements for every dashboard change
+
+- **Works on phone, tablet and desktop.** Nothing runs off the page or gets clipped from 360px to 1920px wide, including with rows opened. Wide tables scroll inside their panel with the name column fixed. Everything works by touch; nothing depends on hover.
+- **Dark by default,** with a light option that is remembered. Check both.
+- **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
+- **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
+- **One page.** Alliance and Servers are a switch (`#servers`), not separate pages.
+- **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
+- **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
+- **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
+- **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.
+
+## Rules the tracker must keep
+
+- **Match players by ID, never by name.** A rename is not a departure.
+- **Someone has left only when a later stfc.pro refresh agrees.** A bad, partial or blocked page must never change saved history; fail the run instead.
+- **History is permanent.** Don't rewrite or drop past events except to correct a proven mistake.
+- **Former members** can join another alliance, move again, have no alliance, rejoin, or vanish from stfc.pro when an account is deleted. Handle all five and keep their last known details.
+- **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
+
+## Respect stfc.pro
+
+- Read the public pages only, a few requests per run, with a pause between player lookups. Don't use `/api/`, which its robots.txt disallows.
+- Don't get around a block. It blocks other sites from showing its images, so members get generated planets instead of game avatars.
+
+## Keep it simple
+
+- Python standard library only; one HTML file with no build step or framework.
+- GitHub skips many scheduled runs. Gaps of several hours are normal, so never promise hourly checks.
+- The workflow commits to `main` too: run `git pull --rebase` before pushing.
+- Update the README when behaviour changes, and this file when a requirement does.
+
+## Before calling a change done
+
+```bash
+python -m unittest discover tests     # tracker logic; also runs in GitHub Actions
+python tests/check_layout.py          # page at 10 screen sizes; needs: pip install playwright && playwright install chromium
+```
+
+Add a test for every tracker bug you fix. Look at the page as well: passing checks don't prove it reads well.

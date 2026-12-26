@@ -1,0 +1,78 @@
+"""Open the page at many screen sizes and report anything that runs off the page or is clipped.
+
+Not part of the automatic tests, because it needs a browser:
+  pip install playwright && playwright install chromium
+"""
+import functools
+import http.server
+import json
+import shutil
+import sys
+import tempfile
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+SIZES = [(360, 740), (390, 844), (430, 932), (600, 960), (820, 1180), (844, 390), (1024, 768), (1280, 720), (1440, 900), (1920, 1080)]
+PROBLEMS = """() => {
+  const seen = e => e.offsetParent !== null, W = document.documentElement.clientWidth, out = [];
+  if (document.documentElement.scrollWidth > W) out.push("the page scrolls sideways");
+  for (const e of document.querySelectorAll("button, select, input, h1, h2, p, .gain, .mini")) {
+    const r = e.getBoundingClientRect();
+    if (seen(e) && !e.closest(".scroll") && (r.right > W + 1 || r.left < -1)) out.push("off the page: " + (e.id || e.textContent.slice(0, 30)));
+  }
+  for (const c of document.querySelectorAll(".card, .moves")) {
+    if (seen(c) && c.getBoundingClientRect().right > c.closest(".scroll").getBoundingClientRect().right + 1) out.push("clipped details: " + c.className);
+  }
+  for (const b of document.querySelectorAll(".name button, .name a, .gain button")) {
+    if (seen(b) && b.offsetHeight > 90) out.push("squashed name: " + b.textContent);
+  }
+  return [...new Set(out)];
+}"""
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    folder = Path(tempfile.mkdtemp())
+    shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
+    shutil.copytree(ROOT / "data", folder / "data")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    (folder / "data" / "status.json").write_text(json.dumps({"checked_at": now}))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    failed = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for width, height in SIZES:
+            for view in ("alliance", "servers"):
+                page = browser.new_page(viewport={"width": width, "height": height})
+                problems = []
+                page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
+                page.route("**/*fonts.g*/**", lambda route: route.abort())  # same result with or without a network
+                page.goto(f"http://127.0.0.1:{server.server_port}/#{view}")
+                page.wait_for_selector("#main:not([hidden])")
+                page.wait_for_timeout(200)
+                if view == "alliance":  # open one of everything
+                    page.click("#pspan button:last-child")
+                    page.click("#add")
+                    for part in ("#gains", "#rows", "#frows"):
+                        if page.locator(f"{part} button").count():
+                            page.locator(f"{part} button").first.click()
+                problems += page.evaluate(PROBLEMS)
+                failed += bool(problems)
+                print(f"{'FAIL' if problems else 'ok  '} {width}x{height} {view} {'; '.join(problems)}")
+                page.close()
+        browser.close()
+    shutil.rmtree(folder)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
