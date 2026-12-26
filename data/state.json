@@ -6,7 +6,7 @@
   "server": 63,
   "url": "https://stfc.pro/alliances/1057081481"
  },
- "data_as_of": "2026-12-26T07:03:40Z",
+ "data_as_of": "2026-12-26T07:48:48Z",
  "members": {
   "13902944": {
    "name": "LezriDax",
@@ -631,7 +631,7 @@
     "raided": 1474129681186816,
     "helps": 701899,
     "rss_contributed": 39000,
-    "iso_contributed": 6405422980,
+    "iso_contributed": 6409022980,
     "streak": 74
    }
   },
@@ -1587,7 +1587,7 @@
     "mined": 4362103808,
     "raided": 51401539452928,
     "helps": 347015,
-    "rss_contributed": 200400,
+    "rss_contributed": 213000,
     "iso_contributed": 0,
     "streak": 665
    }
