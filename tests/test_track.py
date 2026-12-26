@@ -263,6 +263,24 @@ class Tracker(unittest.TestCase):
         h = track.extend_history(h, state("2026-01-21T06:00:00Z", 1, missing_at="x"))
         self.assertEqual(h["members"]["1"]["mined"][-1][1], 2018)  # someone missing gets no new points
 
+    def test_earlier_max_power_is_read_once_per_member(self):
+        track.save(track.STATE, {"members": {"1": {}, "2": {}, "3": {"missing_at": "x"}}})
+        def get(url):
+            asked.append(url)
+            i = url.rsplit("/", 1)[1]
+            if i == "2":
+                raise track.NotFound("gone")
+            old = {"playerid": 1, "cur_max_power": "90", "7d_hist_max_power": "80", "30d_hist_max_power": "70", "90d_hist_max_power": None}
+            return page([player(1)]) + page([old])
+        asked, wait, track.LOOKUP_PAUSE = [], track.LOOKUP_PAUSE, 0
+        self.addCleanup(setattr, track, "LOOKUP_PAUSE", wait)
+        track.record_past("2026-01-01T00:00:00Z", get)
+        track.record_past("2026-01-02T00:00:00Z", get)
+        self.assertEqual(len(asked), 2)
+        saved = json.loads(track.PAST.read_text())
+        self.assertEqual(saved["1"], {"at": "2026-01-01T00:00:00Z", "max_power": [None, 70, 80]})
+        self.assertEqual(saved["2"]["max_power"], [None] * 3)
+
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
         out = track.discord_messages(ev, "https://example.com")

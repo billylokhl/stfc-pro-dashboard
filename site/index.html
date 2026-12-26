@@ -733,38 +733,51 @@ $("theme").onclick = () => {
 labelTheme();
 
 // ---- Progress ----
-const SPANS = { 1: "24 hours", 7: "7 days", 30: "30 days", 0: "All time", custom: "Pick dates" };
+const SPANS = { 1: "24 hours", 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
 const amount = n => n < 1e6 ? whole(+n.toFixed(2)) : big(n);
 const signed = (n, f) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + f(Math.abs(n));
 let history, span = "7", allGains = false, unit = "amount", openGains = new Set();
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
+// stfc.pro gives each member's max power 90, 30 and 7 days before we first looked them up.
+// Those points come before our own history, for that one stat.
+const pastPower = (id, key) => key === "max_power" && history.past[id] || [];
+const firstKnown = key => Math.min(history.at[0], ...(key === "max_power" ? members.flatMap(m => pastPower(m.id, key).slice(0, 1).map(p => p[0])) : []));
+
 // The period to show, trimmed to the history we have.
-function period() {
-  const first = history.at[0], last = history.at[history.at.length - 1];
+function period(key) {
+  const first = firstKnown(key), last = history.at[history.at.length - 1];
   let from = first, to = last;
   if (span === "custom") {
     from = +new Date($("pfrom").value + "T00:00"); to = +new Date($("pto").value + "T23:59:59");
     if (!(from <= to)) return null;
   } else if (+span) from = last - span * 864e5;
-  return to < first || from > last ? null : { from: Math.max(from, first), to: Math.min(to, last), cut: from < first };
+  return to < first || from > last ? null : { from: Math.max(from, first), to: Math.min(to, last), cut: from < first - 864e5 };
 }
 // One member's values over the period. Values hold until the next change.
 function series(id, key, { from, to }) {
-  const all = (history.members[id]?.[key] || []).map(([n, v]) => [history.at[n], v]), before = all.filter(p => p[0] <= from).pop();
+  const past = pastPower(id, key), all = [...past, ...(history.members[id]?.[key] || []).map(([n, v]) => [history.at[n], v])], before = all.filter(p => p[0] <= from).pop();
   const inside = all.filter(p => p[0] > from && p[0] <= to);
   if (!before && !inside.length) return null;
   const start = before ? [from, before[1]] : inside[0], points = [start];
   // Plot every check, changed or not, so quiet spells show as flat.
   let n = 0, value = start[1];
-  for (const t of history.at) {
+  for (const t of past.length ? [...past.map(p => p[0]), ...history.at] : history.at) {
     if (t <= start[0] || t > to) continue;
     while (n < inside.length && inside[n][0] <= t) value = inside[n++][1];
     points.push([t, value]);
   }
   const end = value;
   points.push([to, end]);
-  return { points, start: start[1], end, gain: end - start[1], late: !before && start[0] > from + 36e5 };
+  return { points, start: start[1], end, gain: end - start[1], late: !before && start[0] > from + (past.length ? 864e5 : 36e5) };
+}
+const monthDay = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+// The dates most members' earlier max power is for.
+function knownDays() {
+  const tally = {};
+  for (const m of members) for (const [t] of pastPower(m.id, "max_power")) tally[monthDay(t)] = { t, n: (tally[monthDay(t)]?.n || 0) + 1 };
+  const days = Object.entries(tally).sort((a, b) => b[1].n - a[1].n).slice(0, 3).sort((a, b) => a[1].t - b[1].t).map(d => d[0]);
+  return new Intl.ListFormat(undefined, { type: "conjunction" }).format(days);
 }
 function spark(points, { from, to }, lo, hi, height, text) {
   const wide = to - from || 1, tall = hi - lo || 1, X = t => (t - from) / wide * 100, Y = v => height - 2 - (v - lo) / tall * (height - 4);
@@ -773,13 +786,15 @@ function spark(points, { from, to }, lo, hi, height, text) {
   s.append(svg("polygon", { class: "under", points: `${X(points[0][0])},${base} ${line} 100,${base}` }), svg("polyline", { class: "spark", points: line }));
   return s;
 }
-function minis(id, when) {
+function minis(id, chosen) {
   const box = el("div", "minis"), same = [];
   for (const k of Object.keys(history.members[id] || {})) {
+    // Each chart covers only the days we have for its stat.
+    const short = firstKnown(k) > chosen.from + 864e5, when = short ? { ...chosen, from: firstKnown(k) } : chosen;
     const d = series(id, k, when); if (!d) continue;
     const v = d.points.map(p => p[1]), f = STATS[k][1], cell = el("div", "mini"), flat = Math.max(...v) === Math.min(...v);
     if (flat) { same.push(STATS[k][0].toLowerCase()); continue; }
-    cell.append(el("b", "", STATS[k][0]), el("span", "small", d.gain ? `${signed(d.gain, amount)}, now ${f(d.end)}` : `Back to ${f(d.end)}`));
+    cell.append(el("b", "", STATS[k][0]), el("span", "small", (d.gain ? `${signed(d.gain, amount)}, now ${f(d.end)}` : `Back to ${f(d.end)}`) + (short ? ` (since ${monthDay(when.from)})` : "")));
     cell.append(spark(d.points, when, Math.min(...v), Math.max(...v), 40, `${STATS[k][0]} from ${f(d.start)} to ${f(d.end)}`));
     box.append(cell);
   }
@@ -788,14 +803,15 @@ function minis(id, when) {
 }
 function drawProgress() {
   $("progress").hidden = !history; if (!history) return;
-  $("pspan").replaceChildren(...["1", "7", "30", "0", "custom"].map((k, i) => {
+  $("pspan").replaceChildren(...["1", "7", "30", "90", "0", "custom"].map((k, i) => {
     const b = el("button", "", SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === span);
     b.onclick = () => { span = k; drawProgress(); $("pspan").children[i].focus(); };
     return b;
   }));
   for (const b of $("punit").children) b.setAttribute("aria-pressed", b.dataset.unit === unit);
   $("pdates").hidden = span !== "custom";
-  const when = period(), key = $("pstat").value, percent = unit === "percent", first = day(history.at[0]), last = day(history.at[history.at.length - 1]);
+  const key = $("pstat").value, when = period(key), percent = unit === "percent", first = day(firstKnown(key)), last = day(history.at[history.at.length - 1]);
+  $("pfrom").min = $("pto").min = first;
   $("phint").textContent = span !== "custom" || when ? "" : $("pfrom").value > $("pto").value ? "The first date must be before the second." : `Choose dates from ${shortDate(first + "T12:00")} to ${shortDate(last + "T12:00")}.`;
   $("gains").hidden = $("pmore").hidden = $("pnote").hidden = !when; if (!when) return;
   const rows = members.map(m => ({ m, d: series(m.id, key, when) })).filter(x => x.d).map(x => {
@@ -805,7 +821,7 @@ function drawProgress() {
   const moved = rows.filter(x => x.d.gain !== 0).length, shown = allGains ? rows : rows.slice(0, 10);
   // One scale for every line, so a steeper line always means more.
   const values = rows.flatMap(x => x.points ? x.points.map(p => p[1]) : []), lo = Math.min(0, ...values), hi = Math.max(0, ...values);
-  $("pnote").textContent = `${moved} of ${rows.length} members changed. ${when.cut ? `Tracking began ${shortDate(when.from)}, so this covers less than ${SPANS[span] || "you asked for"}. ` : ""}Select a name to see every stat.`;
+  $("pnote").textContent = `${moved} of ${rows.length} members changed. ${when.cut ? `Tracking began ${shortDate(when.from)}, so this covers less than ${SPANS[span] || "you asked for"}. ` : ""}${when.from < history.at[0] - 864e5 ? `Before tracking began on ${monthDay(history.at[0])}, stfc.pro only gives max power for ${knownDays()}. ` : ""}Select a name to see every stat.`;
   const f = n => percent ? signed(n, v => v.toFixed(v < 10 ? 2 : 1) + "%") : signed(n, amount);
   const stamp = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(phone.matches || when.to - when.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
   const head = el("div", "gainhead"), ends = el("span", "ends"); ends.append(el("span", "", stamp(when.from)), el("span", "", stamp(when.to)));
@@ -881,11 +897,13 @@ let members = [];
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
-  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history", "former", "history"].map(f => get(f).catch(() => null))]);
-  const focused = document.activeElement?.dataset?.id;
-  [state, events, status, serverData, serverHistory, former, history] = all;
+  const all = await Promise.all([get("state"), ...["events", "status", "servers", "server_history", "former", "history", "past_power"].map(f => get(f).catch(() => null))]);
+  const focused = document.activeElement?.dataset?.id; let past;
+  [state, events, status, serverData, serverHistory, former, history, past] = all;
   if (history) history.at = history.times.map(t => +new Date(t));
   if (history && history.at.length < 2) history = null;
+  if (history) history.past = Object.fromEntries(Object.entries(past || {}).map(([id, p]) =>
+    [id, [90, 30, 7].map((d, n) => [new Date(p.at) - d * 864e5, p.max_power[n]]).filter(x => x[1] !== null && x[0] < history.at[0])]));
   if (history) for (const [id, n] of [["pfrom", 0], ["pto", history.at.length - 1]]) {
     $(id).min = day(history.at[0]); $(id).max = day(history.at[history.at.length - 1]);
     if (!$(id).value) $(id).value = day(history.at[n]);

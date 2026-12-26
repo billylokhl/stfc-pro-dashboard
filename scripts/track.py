@@ -25,6 +25,7 @@ DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent
 STATE, EVENTS = DATA / "state.json", DATA / "events.json"
 SERVERS, SERVER_HISTORY = DATA / "servers.json", DATA / "server_history.json"
 FORMER, HISTORY = DATA / "former.json", DATA / "history.json"
+PAST = DATA / "past_power.json"
 STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
 PLAYER_URL = "https://stfc.pro/players/"
 SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
@@ -41,6 +42,7 @@ TRACKED = ("level", "power", "max_power", "arena", "assessment", "missions", "pr
 KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
 RETRY_WAIT = 10  # seconds
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
+PAST_LIMIT = 5  # new members per run whose earlier max power is read
 
 # Our name for each stat -> the site's field.
 STATS = {
@@ -388,6 +390,33 @@ def fetch(url=URL):
     raise CheckError(f"Could not reach stfc.pro: {error}")
 
 
+def past_power(html, player_id):
+    """Max power 90, 30 and 7 days ago, from a player's own page. None if the page doesn't say."""
+    for p in embedded(html, "playerid"):
+        if str(p["playerid"]) == player_id and "cur_max_power" in p:
+            values = [str(p.get(f"{days}d_hist_max_power")) for days in (90, 30, 7)]  # sent as text
+            return [int(v) or None if v.isdecimal() else None for v in values]  # 0: no record then
+    return None
+
+
+def record_past(now, get=None):
+    """Read the earlier max power of members we haven't looked up yet, once each."""
+    past, members = load(PAST, {}), load(STATE, {"members": {}})["members"]
+    due = [i for i, m in members.items() if i not in past and not m.get("missing_at")][:PAST_LIMIT]
+    try:
+        for n, i in enumerate(due):
+            if n:
+                time.sleep(LOOKUP_PAUSE)
+            try:
+                values = past_power((get or fetch)(PLAYER_URL + i), i)
+            except NotFound:
+                values = None
+            past[i] = {"at": now, "max_power": values or [None] * 3}
+    finally:  # keep what was read before any problem
+        save(PAST, past, compact=True)
+    return len(due)
+
+
 def rank_change(e):
     if e["from"] in RANKS and e["to"] in RANKS:
         verb = "promoted" if RANKS.index(e["to"]) > RANKS.index(e["from"]) else "demoted"
@@ -470,6 +499,9 @@ def main(command):
         print(f"{len(former['players'])} former member(s), {looked_up} looked up")
         for f in former["players"].values():
             print(" ", f["name"], f["status"], (f["alliance"] or {}).get("tag", ""))
+        return
+    if command == "past":
+        print(f"{record_past(iso(datetime.now(timezone.utc)))} member(s) looked up for earlier max power")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

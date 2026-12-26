@@ -33,6 +33,8 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 `data/history.json` records how each member's stats change, for the Progress section. It keeps every stfc.pro refresh for 14 days, then one a day. Each stat is a list of `[index into times, value]`, written only when the value changes.
 
+`data/past_power.json` holds each member's max power from 90, 30 and 7 days before we first looked them up, read once from their own stfc.pro page. It is the only stat stfc.pro shows any history for, so the 90-day view is only complete for max power until we have tracked for that long.
+
 ## Former members
 
 Everyone who leaves is looked up on their own stfc.pro page every few hours, so the dashboard can show their current alliance and progress. `data/former.json` keeps each person's moves. Someone who rejoins stays on the list, marked as back, and is followed again if they leave a second time. "Not on stfc.pro" means the site has no page for them, which can mean the account was deleted. Their last known details are kept, and they are tried again daily for a month, then weekly.
