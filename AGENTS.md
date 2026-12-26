@@ -13,7 +13,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Dark by default,** with a light option that is remembered. Check both.
 - **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
-- **One page.** Alliance and Servers are a switch (`#servers`), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared.
+- **One page.** Alliance and Servers are a switch (`#servers`), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
 - **No data is never shown as quiet.** Activity counts only days we fully watched, and only stats a player has to raise themselves. It is a sign, not proof, and the page must say so.
 - **Activity days are in UTC,** the one exception to the reader's time zone, so everyone in a discussion sees the same counts.

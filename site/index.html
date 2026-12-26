@@ -130,9 +130,10 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .narrow { display: none; }
 section[id] { scroll-margin-top: 1rem; }
 .heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
-.link { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem; border-radius: 4px; color: var(--muted); font-size: .85rem; text-decoration: none; }
+.link { background: none; border: 1px solid var(--line); cursor: pointer; margin-left: .5rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 4px; color: var(--muted); font-size: .85rem; }
 .link:hover { color: var(--ink); }
-.link svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.link + .small { margin-left: .35rem; }
+.link svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 2rem; padding: .75rem 0 1.25rem; }
 .same { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); }
 .mini b, .mini span { display: block; }
@@ -526,34 +527,82 @@ const readServers = () => serverData ? Object.entries(serverData.servers).map(([
 const homeId = () => state.alliance.server, isHome = s => s.id === homeId();
 const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[key] - a[key] || a.id - b.id);
 
-// ---- Links to sections ----
-// The link in the address bar may name a section, on either view. The page is drawn after it
-// opens, so the browser can't jump there by itself.
+// ---- Share links ----
+// A link names a section and can carry its settings: #activity?quiet=7&days=14
+// Each setting has a short name, how to read it (blank means leave it out), and how to put
+// it back. Links can be edited by anyone, so putting back ignores whatever isn't a real choice.
+const pick = id => [() => $(id).value, v => { if ([...$(id).options].some(o => o.value === v)) $(id).value = v; }];
+const oneOf = (get, set, choices) => [get, v => { if (choices().includes(v)) set(v); }];
+const flag = (get, set) => [() => get() ? "1" : "", v => set(v === "1")];
+const date = (id, on) => [() => on() ? $(id).value : "", v => { if (/^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v))) $(id).value = v; }];
+const sorting = (get, set, known) => [() => `${get().key}.${get().dir > 0 ? "up" : "down"}`, v => { const [key, way] = v.split("."); if (Object.hasOwn(known, key)) set({ key, dir: way === "up" ? 1 : -1 }); }];
+const words = id => [() => $(id).value.trim(), v => { $(id).value = v.slice(0, 60); }];
+const SETTINGS = {
+  changes: { period: pick("period"), type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
+  progress: {
+    stat: pick("pstat"), as: oneOf(() => unit, v => { unit = v; }, () => ["amount", "percent"]), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
+    from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
+  },
+  activity: {
+    quiet: [() => /^[1-9]\d*$/.test($("adays")?.value) ? $("adays").value : "", v => { if (/^[1-9]\d{0,3}$/.test(v)) quietFor = +v; }],
+    days: oneOf(() => gridDays, v => { gridDays = v; }, () => ["7", "14", "30", "custom"]), from: date("afrom", () => gridDays === "custom"), to: date("ato", () => gridDays === "custom"),
+    show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), all: flag(() => allSquares, v => { allSquares = v; }),
+  },
+  roster: {
+    view: oneOf(() => view, v => { view = v; }, () => Object.keys(VIEWS)), sort: sorting(() => sort, v => { sort = v; }, { ...STATS, name: 1, rank: 1, joined: 1 }), rank: oneOf(() => $("rank").value, v => { if (![...$("rank").options].some(o => o.value === v)) $("rank").append(new Option(v)); $("rank").value = v; }, () => RANKS),
+    find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
+    filter: [() => filters.filter(f => f.value !== null || f.op === "range" && f.value2 !== null).map(f => [f.stat, f.op, f.text.trim(), ...(f.op === "range" ? [f.text2.trim()] : [])].join(":")), list => {
+      filters = list.slice(0, 10).map(x => x.split(":")).filter(([stat, op]) => Object.hasOwn(STATS, stat) && ["min", "max", "range"].includes(op))
+        .map(([stat, op, a = "", b = ""]) => ({ stat, op, text: a.slice(0, 20), value: parseAmount(a.slice(0, 20)), text2: b.slice(0, 20), value2: parseAmount(b.slice(0, 20)) }));
+      drawFilters();
+    }],
+  },
+  "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
+  "compare-servers": { up: pick("sy"), across: pick("sx") },
+  "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch") },
+};
+// Some apps turn the ? into %3F when they pass a link on.
+const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
+function shareLink(id) {
+  const q = new URLSearchParams();
+  for (const [name, [read]] of Object.entries(SETTINGS[id] || {})) for (const v of [read()].flat()) if (v) q.append(name, v);
+  return `${location.origin}${location.pathname}#${id}${q.size ? "?" + q : ""}`;
+}
+// Settings the link doesn't mention go back to off or empty where that is a choice.
+function useLink() {
+  const { id, settings } = linked(), known = SETTINGS[id]; if (!known || !settings.size) return;
+  for (const [name, [, set]] of Object.entries(known)) {
+    if (name === "filter") set(settings.getAll(name));
+    else if (settings.has(name)) set(settings.get(name));
+    else if (["all", "oldnames", "find"].includes(name)) set("");
+  }
+  if (id === "roster" && !settings.has("rank")) $("rank").value = "";
+}
+// The page is drawn after it opens, so the browser can't jump to a section by itself.
 function showSection() {
-  const s = document.getElementById(location.hash.slice(1));
+  const s = document.getElementById(linked().id);
   if (s?.matches("section") && s.offsetParent) s.scrollIntoView();
 }
-function addLinks() {
+function addShare() {
   for (const s of document.querySelectorAll("section[id]")) {
-    const h = s.querySelector("h2"), box = el("div", "heading"), a = el("a", "link"), icon = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }), said = el("span");
+    const h = s.querySelector("h2"), box = el("div", "heading"), b = el("button", "link"), icon = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }), said = el("span", "small");
     icon.append(svg("path", { d: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" }));
-    said.setAttribute("role", "status"); a.href = "#" + s.id; a.title = "Copy a link to this section"; a.append(icon);
-    // Read when needed, because one heading is filled in later.
-    const name = () => a.setAttribute("aria-label", `Copy a link to ${h.textContent || "this section"}`);
-    name(); a.onfocus = name;
+    said.setAttribute("role", "status"); b.type = "button"; b.append(icon, "Share");
+    b.title = SETTINGS[s.id] ? "Copy a link to this section with the settings you've chosen" : "Copy a link to this section";
     let timer;
-    a.onclick = async () => {
-      let ok = true;
-      try { await navigator.clipboard.writeText(a.href); } catch { ok = false; } // the address bar still has it
-      said.className = "small"; said.textContent = ok ? "Link copied" : "Link is in the address bar";
+    b.onclick = async () => {
+      const link = shareLink(s.id); let ok = true;
+      window.history.replaceState(null, "", link); // so the address bar matches, without jumping
+      try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+      said.textContent = ok ? "Link copied" : "Copy it from the address bar";
       clearTimeout(timer); timer = setTimeout(() => { said.textContent = ""; }, 2500);
     };
-    h.replaceWith(box); box.append(h, a, said);
+    h.replaceWith(box); box.append(h, b, said);
   }
 }
 
 function drawPage() {
-  const target = document.getElementById(location.hash.slice(1));
+  const target = document.getElementById(linked().id);
   page = serverList.length && target?.closest("#servers") ? "servers" : "alliance";
   $("footnote").hidden = page === "servers";
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers";
@@ -1078,7 +1127,7 @@ function drawFormer() {
   }));
 }
 
-let members = [];
+let members = [], linkUsed = false;
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
@@ -1103,6 +1152,7 @@ async function load() {
   $("main").hidden = false;
   serverList = readServers();
   $("switch").hidden = !serverList.length;
+  if (!linkUsed) { linkUsed = true; useLink(); }
   drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
   if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
@@ -1119,7 +1169,7 @@ async function tick() {
   for (const [id, first] of [["sx", "players"], ["sy", "avg_level"]]) {
     $(id).append(...Object.keys(SERVER_STATS).map(k => new Option(SERVER_STATS[k][0], k))); $(id).value = first; $(id).onchange = drawScatter;
   }
-  addLinks();
+  addShare();
   try { await load(); }
   catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
@@ -1132,7 +1182,7 @@ async function tick() {
   $("ssearch").oninput = drawServerTable;
   for (const b of $("switch").children) b.onclick = () => { location.hash = b.dataset.view === "servers" ? "servers" : "alliance"; };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
-  addEventListener("hashchange", () => { hideTip(); drawPage(); requestAnimationFrame(showSection); });
+  addEventListener("hashchange", () => { hideTip(); useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
   if (location.hash) {
     let moved = false; for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { moved = true; }, { once: true, passive: true });
