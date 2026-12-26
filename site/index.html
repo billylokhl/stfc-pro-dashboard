@@ -107,6 +107,7 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .moves li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
 .empty { padding: 1.25rem 0 .5rem; color: var(--muted); max-width: 48ch; }
 .scroll { overflow-x: auto; margin-top: 1rem; }
+td.name { min-width: 13rem; } /* or it shrinks to one letter per line */
 td.name, th.first { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .45rem 1.25rem .45rem 0; border-top: 1px solid var(--line); }
@@ -134,7 +135,7 @@ td.date { white-space: nowrap; }
 .hint { color: var(--bad); font-size: .9rem; }
 .views { margin: 1rem 0 0; }
 .count { margin-top: .75rem; color: var(--muted); font-size: .9rem; }
-.card { position: sticky; left: 0; max-width: calc(100vw - 4.5rem); display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem 2.5rem; padding: .75rem 0 1.25rem; }
+.card { position: sticky; left: 0; max-width: min(calc(100vw - 5rem - var(--scrollbar, 0px)), 71rem); /* the panel at its widest */ display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem 2.5rem; padding: .75rem 0 1.25rem; }
 .card h3 { margin: 0 0 .25rem; font-size: 1rem; }
 .card dl { margin: 0; }
 .card dl div { display: flex; justify-content: space-between; gap: 1rem; }
@@ -145,7 +146,7 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet { display: none; } .gain button { font-size: .95rem; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet { display: none; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -657,6 +658,7 @@ function card(m) {
 }
 
 function drawRoster() {
+  document.documentElement.style.setProperty("--scrollbar", innerWidth - document.documentElement.clientWidth + "px"); // 100vw includes it
   // A filtered stat always gets a column, so it's clear why someone is listed.
   const keys = [...new Set(["name", "level", ...(phone.matches && view === "Overview" ? PHONE_OVERVIEW : VIEWS[view]), ...active().map(f => f.stat)])];
   if (!keys.includes(sort.key)) sort = { key: "level", dir: -1 };
