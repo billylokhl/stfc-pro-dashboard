@@ -40,11 +40,11 @@ class Tracker(unittest.TestCase):
         after = [player(i) for i in range(1, 10)] + [player(99, "New")]
         after[0]["level"], after[1]["owner"] = 51, "Renamed"
         _, ev = track.record(page(after), "t2")
-        self.assertEqual({(e["type"], e["id"]) for e in ev}, {("joined", "99"), ("level", "1")})
+        self.assertEqual({(e["type"], e["id"]) for e in ev}, {("joined", "99"), ("level", "1"), ("name", "2")})
         self.assertEqual(next(e for e in ev if e["type"] == "level")["from"], 50)
         _, ev = track.record(page(after), "t3")
         self.assertEqual(ev, [])
-        self.assertEqual(len(track.load(track.EVENTS, [])), 2)
+        self.assertEqual(len(track.load(track.EVENTS, [])), 3)
         self.assertEqual(track.load(track.STATE, {})["tracking_since"], "t1")
 
     def test_bad_pages_never_touch_saved_data(self):
@@ -218,6 +218,22 @@ class Tracker(unittest.TestCase):
         back = page([{**player(7, "Al", alliance=11), "name": "New home", "tag": "NH"}])
         f = track.record_former("2026-02-21T00:00:00Z", lambda url: back)[0]["players"]["7"]
         self.assertEqual((f["status"], f["alliance"]["tag"], "unlisted_since" in f), ("alliance", "NH", False))
+
+    def test_rank_and_name_changes(self):
+        rows = [player(i) for i in range(10)]
+        track.record(page(rows), "t1")
+        rows[0]["rankdesc"], rows[1]["rankdesc"], rows[2]["rankdesc"] = "Admiral", None, "Cadet"
+        rows[0]["owner"], rows[0]["level"] = "New_name", 51
+        _, ev = track.record(page(rows), "t2")
+        self.assertEqual([(e["type"], e["id"], e["from"]) for e in ev],
+                         [("name", "0", "P0"), ("rank", "0", "Agent"), ("level", "0", 50), ("rank", "2", "Agent")])
+        text = track.discord_messages(ev)[0]
+        self.assertIn(r"**New\_name** promoted from Agent to Admiral", text)
+        self.assertIn("**P2** moved from Agent to Cadet", text)
+        self.assertIn(r"P0 is now **New\_name**", text)
+        rows[1]["rankdesc"], rows[0]["rankdesc"] = "Agent", "Premier"  # a blank rank coming back is not a change
+        _, ev = track.record(page(rows), "t3")
+        self.assertEqual([(e["type"], track.rank_change(e)) for e in ev], [("rank", "demoted from Admiral to Premier")])
 
     def test_rejoining_is_marked_in_the_change_log(self):
         rows = [{**player(i), "lastmodified": "2026-01-02T12:00:00Z"} for i in range(10)]

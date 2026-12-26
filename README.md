@@ -1,6 +1,6 @@
 # STFC roster tracker
 
-Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every few hours, records who joined, who left and whose ops level changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
+Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every few hours, records who joined, who left, and whose rank, ops level or name changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
 
 ## Set up
 

@@ -85,7 +85,7 @@ select, input { background: var(--bg); border: 1px solid var(--line); border-rad
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 .log b, td.name { overflow-wrap: anywhere; font-weight: 600; }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); }
+.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: var(--home); } .name svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { margin-top: 1rem; }
 #formertable th { color: var(--muted); }
@@ -282,8 +282,8 @@ const GROUPS = {
 const PHONE_OVERVIEW = ["power"];
 const VIEWS = { Overview: ["rank", "power", "kd", "hostiles_destroyed", "helps", "streak", "joined"], ...GROUPS };
 const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
-const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5" };
-const KIND = { all: "All", joined: "Joined", left: "Left", level: "Ops changes" };
+const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
+const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
 let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
 
@@ -402,7 +402,7 @@ function drawLog() {
   }));
   const shown = inPeriod.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
   if (!shown.length) out.push(el("p", "empty", events.length ? "No changes match. Try a longer period or another type."
-    : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures and ops changes will be listed here.`));
+    : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures, and changes of rank, ops level or name will be listed here.`));
   if (logMissing) out[0] = el("p", "empty", "The change log didn't load. Reload the page to try again.");
   const brief = phone.matches && !allChanges ? shown.slice(0, 5) : shown;
   let day, list;
@@ -410,8 +410,12 @@ function drawLog() {
     const t = new Date(e.time), label = t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
-    ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : ICON[e.type] }));
-    text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
+    const demoted = e.type === "rank" && RANKS.indexOf(e.to) > RANKS.indexOf(e.from) && RANKS.includes(e.from);
+    ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : demoted ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] }));
+    const known = RANKS.includes(e.from) && RANKS.includes(e.to);
+    if (e.type === "name") text.append(planetImg(e.id, 24), `${e.from} is now `, el("b", "", e.name));
+    else if (e.type === "rank") text.append(planetImg(e.id, 24), el("b", "", e.name), ` ${known ? demoted ? "demoted" : "promoted" : "moved"} from ${e.from} to ${e.to}`);
+    else text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
     const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
     li.append(ic, text, time); list.append(li);
   }

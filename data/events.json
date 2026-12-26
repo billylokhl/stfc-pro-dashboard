@@ -1,5 +1,13 @@
 [
  {
+  "time": "2026-12-24T02:42:43Z",
+  "type": "name",
+  "id": "4167311871",
+  "name": "GootloblinGrinch",
+  "level": 70,
+  "from": "gootloblinGrinch"
+ },
+ {
   "time": "2026-12-24T10:35:10Z",
   "type": "left",
   "id": "2967326280",
@@ -14,5 +22,21 @@
   "name": "o00oGUTo00o",
   "level": 73,
   "from": 72
+ },
+ {
+  "time": "2026-12-25T22:03:28Z",
+  "type": "name",
+  "id": "4167311871",
+  "name": "Eragonelda",
+  "level": 70,
+  "from": "GootloblinGrinch"
+ },
+ {
+  "time": "2026-12-26T02:18:11Z",
+  "type": "name",
+  "id": "1303353315",
+  "name": "Maplebutter",
+  "level": 74,
+  "from": "MerryButtermas"
  }
 ]

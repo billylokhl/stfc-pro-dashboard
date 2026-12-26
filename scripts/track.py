@@ -31,6 +31,7 @@ SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
 USER_AGENT = "stfc-roster-tracker/1.0 (alliance roster check)"
 # A record this far behind the others was skipped by the site's latest refresh.
 STALE_AFTER = timedelta(hours=3)
+RANKS = ("Agent", "Operative", "Premier", "Commodore", "Admiral")  # lowest first
 # Someone missing from the list has left only if a refresh at least this much later agrees.
 CONFIRM_AFTER = timedelta(hours=1)
 # Stats worth following over time. Rankings are left out: they move when other people do.
@@ -139,8 +140,14 @@ def diff(old, new, now):
     for i, m in new.items():
         if i not in old:
             add("joined", i, m)
-        elif m["level"] != old[i]["level"]:
-            add("level", i, m, **{"from": old[i]["level"]})
+            continue
+        before = old[i]
+        if m["name"] != before["name"]:
+            add("name", i, m, **{"from": before["name"]})
+        if m["rank"] != before["rank"] and m["rank"] and before["rank"]:  # blank means the site didn't say
+            add("rank", i, m, **{"from": before["rank"], "to": m["rank"]})
+        if m["level"] != before["level"]:
+            add("level", i, m, **{"from": before["level"]})
     for i, m in old.items():
         if i not in new:
             add("left", i, m, power=m.get("power"))
@@ -381,16 +388,26 @@ def fetch(url=URL):
     raise CheckError(f"Could not reach stfc.pro: {error}")
 
 
+def rank_change(e):
+    if e["from"] in RANKS and e["to"] in RANKS:
+        verb = "promoted" if RANKS.index(e["to"]) > RANKS.index(e["from"]) else "demoted"
+    else:
+        verb = "moved"
+    return f"{verb} from {e['from']} to {e['to']}"
+
+
 def discord_messages(events, link=""):
     def clean(name):
         return re.sub(r"([\\*_~`|>\[\]()#<:@-])", r"\\\1", name)
 
     lines = []
-    for kind in ("joined", "left", "level"):
+    for kind in ("joined", "left", "rank", "level", "name"):
         for e in (e for e in events if e["type"] == kind):
             name = f"**{clean(e['name'])}**"
             lines.append({"joined": f"🟢 {name} {'rejoined' if e.get('returning') else 'joined'} (ops {e['level']})",
                           "left": f"🔴 {name} left (ops {e['level']})",
+                          "rank": f"🎖️ {name} {rank_change(e)}" if kind == "rank" else "",
+                          "name": f"✏️ {clean(str(e.get('from')))} is now {name}",
                           "level": f"🔷 {name} ops {e.get('from')} → {e['level']}"}[kind])
     if lines and link:
         lines.append(f"<{link}>")
@@ -464,7 +481,7 @@ def main(command):
     elif command == "test-discord":
         if not webhook:
             raise CheckError("Set the DISCORD_WEBHOOK_URL secret first.")
-        post_discord(webhook, "Roster tracker is connected. Joins, departures and ops changes will appear here.")
+        post_discord(webhook, "Roster tracker is connected. Joins, departures, and changes of rank, ops level or name will appear here.")
     else:
         raise CheckError(__doc__)
 
