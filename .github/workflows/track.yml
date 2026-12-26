@@ -64,6 +64,11 @@ jobs:
         continue-on-error: true
         run: python scripts/track.py past
 
+      # Eleven pages, five seconds apart. Our own roster is already saved by now.
+      - name: Record other alliances
+        continue-on-error: true
+        run: python scripts/track.py alliances
+
       - name: Save changes
         id: save
         run: |

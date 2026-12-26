@@ -45,6 +45,15 @@ Only days watched from start to finish are counted: the first day, today, days w
 
 Everyone who leaves is looked up on their own stfc.pro page every few hours, so the dashboard can show their current alliance and progress. `data/former.json` keeps each person's moves. Someone who rejoins stays on the list, marked as back, and is followed again if they leave a second time. "Not on stfc.pro" means the site has no page for them, which can mean the account was deleted. Their last known details are kept, and they are tried again daily for a month, then weekly.
 
+## Other alliances and moves
+
+The tracker also records the 11 other server 63 alliances that had 50 or more members in December 2026 (`OTHERS` in `scripts/track.py`). The page doesn't show them yet.
+
+- `data/alliances.json` summarises all 12. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
+- `data/moves.json` logs who moved between alliances. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't read. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.
+- A list that suddenly shrinks by 30% or disappears is believed only after 12 hours, so a real merger is recorded and a site fault isn't. People who turn up in another alliance are logged straight away.
+- Quick hops between two checks can't be seen, and move times are when the tracker noticed.
+
 ## Server view
 
 The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. Every section on both views has a Share button that copies a link to it with the settings chosen there, such as `#activity?quiet=7&days=14`. Links carry settings, not data: "last 7 days" always means the latest 7 days, so use Pick dates to share a fixed period. It refreshes at most once a day, during a roster check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.

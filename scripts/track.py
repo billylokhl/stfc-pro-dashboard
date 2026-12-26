@@ -4,6 +4,8 @@
   track.py check          fetch the roster, record changes in data/
   track.py servers        refresh the US server comparison, at most once a day
   track.py former         look up where former members are now
+  track.py past           read new members' earlier max power, once each
+  track.py alliances      record the other alliances on our server, and who moves between them
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
@@ -42,6 +44,19 @@ TRACKED = ("level", "power", "max_power", "arena", "assessment", "missions", "pr
 KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
 RETRY_WAIT = 10  # seconds
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
+# The other alliances on server 63 with 50 or more members in December 2026. Keep listing one that
+# shrinks or merges away: that is when its history matters most.
+OTHERS = {
+    2056120703: "TNG", 512403193: "EGH", 1882289855: "QC", 3073575872: "XFWD", 1800252084: "AMP", 1179286229: "DMN",
+    1101238762: "FAZE", 4011314167: "AVJ", 606443120: "RGNT", 1543009273: "TRA", 2892370856: "TOG",
+}
+ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
+ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
+# A list that suddenly shrinks or vanishes may be a site fault or a real merger. It is believed once
+# it has lasted this long; until then the last good roster stands.
+BELIEVE_AFTER = timedelta(hours=12)
+MOVE_LIMIT, MOVE_EVERY = 15, timedelta(hours=2.5)  # leavers looked up per run, and how often each
+SETTLED_AFTER = timedelta(days=3)  # people often spend a while between alliances
 PAST_LIMIT = 5  # new members per run whose earlier max power is read
 
 # Our name for each stat -> the site's field.
@@ -127,7 +142,7 @@ def build_state(players, trust_count=False):
         }
     return {
         "alliance": {"id": first["allianceid"], "name": first.get("name"), "tag": first.get("tag"),
-                     "server": first.get("server"), "url": URL},
+                     "server": first.get("server"), "url": f"https://stfc.pro/alliances/{first['allianceid']}"},
         "data_as_of": iso(typical) if typical else None,
         "members": members,
     }
@@ -314,7 +329,7 @@ def follow_events(former, events):
         former["through"] = max(former["through"], max(e["time"] for e in events))
 
 
-def update_former(f, page, player_id, now):
+def update_former(f, page, player_id, now, came_from=ALLIANCE_ID):
     """Apply one player's page. `page` is None when stfc.pro has no page for them."""
     f["checked_at"] = now
     if page is None:  # maybe a deleted account, maybe a glitch: keep the last known details for good
@@ -326,7 +341,7 @@ def update_former(f, page, player_id, now):
     if p is None:
         raise CheckError(f"No player data on the page of {f['name']}.")
     f.pop("unlisted_since", None)
-    if p.get("allianceid") == ALLIANCE_ID:
+    if p.get("allianceid") == came_from:
         if f["status"] == "unlisted":
             f["status"] = "waiting"
         return  # their page hasn't caught up; the roster decides who is a member
@@ -425,6 +440,181 @@ def record_past(now, get=None):
     return len(due)
 
 
+def folder(alliance_id):
+    return DATA / "alliances" / str(alliance_id)
+
+
+def record_other(html, alliance_id, known, now):
+    """Save another alliance's roster. Returns its entry for alliances.json."""
+    where = folder(alliance_id)
+    previous, events = load(where / "state.json", None), load(where / "events.json", [])
+    players = parse_players(html, alliance_id)
+    if not players and "Alliance Not Found" not in html:
+        raise CheckError("no players on the page")
+    if not players and not previous:
+        raise CheckError("stfc.pro has no such alliance")
+    if players:
+        state = build_state(players, trust_count=True)
+        counts = [number(p.get("alliance_totalplayers")) or 0 for p in players.values()]
+        reported = statistics.mode(counts)
+    else:  # disbanded, if it lasts
+        state, reported = {**previous, "members": {}, "data_as_of": now}, 0
+    had, has = len(previous["members"]) if previous else 0, len(state["members"])
+    entry = {**known, "checked_at": now}
+    if has < had * 0.7 or has < reported * 0.9 and has < had or not previous and has < reported * 0.8:
+        since = entry.setdefault("doubt_since", now)
+        if parse_time(now) - parse_time(since) < BELIEVE_AFTER:
+            return entry
+    entry.pop("doubt_since", None)
+    new_events = []
+    if previous:
+        if players:
+            keep_unconfirmed(previous, state, now)
+        new_events = diff(previous["members"], state["members"], now)
+    state["tracking_since"] = previous["tracking_since"] if previous else now
+    save(where / "events.json", events + new_events, compact=True)
+    if players:
+        save(where / "history.json", extend_history(load(where / "history.json", {"times": [], "members": {}}), state), compact=True)
+    save(where / "state.json", state, compact=True)
+    return {**entry, **summary(state)}
+
+
+def summary(state):
+    a, present = state["alliance"], state["members"].values()
+    return {"tag": a["tag"], "name": a["name"], "server": a["server"], "members": len(present),
+            "power": sum(m["power"] for m in present), "tracking_since": state["tracking_since"], "data_as_of": state["data_as_of"]}
+
+
+def record_alliances(now, get=None):
+    """Read the other alliances, then work out who moved. One bad page doesn't hold up the rest."""
+    index, problems, read = load(ALLIANCES, {}), [], 0
+    due = [i for i in OTHERS if parse_time(now) - parse_time(index.get(str(i), {}).get("checked_at") or "2000-01-01T00:00:00Z") > ALLIANCE_EVERY]
+    for i in sorted(due, key=lambda i: index.get(str(i), {}).get("checked_at", "")):
+        if read:
+            time.sleep(ALLIANCE_PAUSE)
+        read += 1
+        try:
+            html = (get or fetch)(f"https://stfc.pro/alliances/{i}")
+        except NotFound:
+            html = "Alliance Not Found"
+        except CheckError as e:  # the site is down or refusing: stop rather than keep knocking
+            problems.append(str(e))
+            break
+        try:
+            index[str(i)] = record_other(html, i, index.get(str(i), {}), now)
+        except CheckError as e:
+            problems.append(f"{OTHERS[i]}: {e}")
+    ours = load(STATE, None)
+    if ours:
+        index[str(ALLIANCE_ID)] = {"checked_at": now, **summary(ours)}
+    save(ALLIANCES, index)
+    log = record_moves(now)
+    try:
+        follow_moves(log, now, get)
+    except CheckError as e:
+        problems.append(str(e))
+    save(MOVES, log, compact=True)
+    return index, log, problems
+
+
+def record_moves(now):
+    """Compare where everyone is now with where they were, across all the alliances we read.
+
+    `places` is each player's last known alliance: 0 for none, null while we are finding out. In a
+    move, `from` is null when they came from somewhere we don't read.
+    """
+    first_time = not MOVES.exists()
+    log = load(MOVES, {"alliances": {}, "places": {}, "moves": []})
+    places, moves, started = log["places"], log["moves"], set(log.setdefault("started", []))
+    if first_time:  # people who left us before this log began
+        for i, f in load(FORMER, {"players": {}})["players"].items():
+            if f["status"] != "returned":
+                places[i] = None
+                moves.append({"time": f["left"], "player": i, "name": f["name"], "level": f["left_level"], "power": f["left_power"],
+                              "from": ALLIANCE_ID, "to": None, "status": "waiting"})
+    seen, unsure = {}, set()
+    for a in (ALLIANCE_ID, *OTHERS):
+        state = load(STATE if a == ALLIANCE_ID else folder(a) / "state.json", None)
+        if not state:
+            continue
+        log["alliances"][str(a)] = {k: state["alliance"][k] for k in ("tag", "name", "server")}
+        for i, m in state["members"].items():
+            if "missing_at" in m:
+                unsure.add(i)
+            else:
+                seen.setdefault(i, []).append((m["joined"], places.get(i) == a, a, m))
+    waiting = {m["player"]: m for m in moves if m.get("status")}
+    for i, options in seen.items():
+        # Two pages can both list someone while one is behind: the newer joining date wins, or where they were.
+        _, _, a, m = max(options, key=lambda o: o[:2])
+        if i in places and places[i] == a:
+            continue
+        if i in waiting:
+            finish(waiting[i], a)
+        elif i in places or a in started:
+            moves.append({"time": now, "player": i, "name": m["name"], "level": m["level"], "power": m["power"], "from": places.get(i), "to": a})
+        places[i] = a
+    ours, latest = {ALLIANCE_ID, *OTHERS}, {m["player"]: m["time"] for m in moves}
+    for i, a in list(places.items()):
+        if a in ours and i not in seen and i not in unsure:
+            m = last_seen(i, a)
+            if not m or m["time"] <= latest.get(i, ""):  # their own page got there before the alliance's list
+                continue
+            places[i] = None
+            moves.append({"time": now, "player": i, "name": m.get("name", ""), "level": m.get("level"), "power": m.get("power"),
+                          "from": a, "to": None, "status": "waiting"})
+    log["started"] = sorted({a for options in seen.values() for _, _, a, _ in options} | started)
+    return log
+
+
+def last_seen(player_id, alliance_id):
+    events = load(EVENTS if alliance_id == ALLIANCE_ID else folder(alliance_id) / "events.json", [])
+    return next((e for e in reversed(events) if e["id"] == player_id and e["type"] == "left"), {})
+
+
+def finish(move, alliance_id):
+    move["to"] = alliance_id
+    move.pop("status", None), move.pop("checked_at", None)
+
+
+def follow_moves(log, now, get=None):
+    """Look up people who left and haven't turned up in an alliance we read.
+
+    `status` says a move is still open; `to` stays null with an `end` when we never found out.
+    """
+    places, former = log["places"], load(FORMER, {"players": {}})["players"]
+    due = [m for m in log["moves"] if m.get("status") and (not m.get("checked_at") or parse_time(now) - parse_time(m["checked_at"]) > MOVE_EVERY)]
+    looked = 0
+    for m in sorted(due, key=lambda m: m.get("checked_at", "")):
+        i, f = m["player"], former.get(m["player"])
+        if f and f["status"] == "returned":
+            f = None
+        if not f:
+            if looked == MOVE_LIMIT:
+                break
+            if looked:
+                time.sleep(LOOKUP_PAUSE)
+            looked += 1
+            f = {"name": m["name"], "status": "waiting", "alliance": None, "moves": []}
+            try:
+                page = (get or fetch)(PLAYER_URL + i)
+                page = None if "Player Not Found" in page and '\\"playerid\\":' + i not in page else page
+            except NotFound:
+                page = None
+            update_former(f, page, i, now, came_from=m["from"])
+        m["checked_at"] = now
+        if f["status"] == "alliance":
+            a = f["alliance"]
+            log["alliances"].setdefault(str(a["id"]), {k: a[k] for k in ("tag", "name", "server")})
+            finish(m, a["id"])
+            places[i] = a["id"]
+        elif parse_time(now) - parse_time(m["time"]) > SETTLED_AFTER:
+            finish(m, 0 if f["status"] == "none" else None)
+            places[i] = m["to"]
+            if m["to"] is None:
+                m["end"] = "unlisted" if f["status"] == "unlisted" else "unknown"
+
+
 def rank_change(e):
     if e["from"] in RANKS and e["to"] in RANKS:
         verb = "promoted" if RANKS.index(e["to"]) > RANKS.index(e["from"]) else "demoted"
@@ -510,6 +700,14 @@ def main(command):
         return
     if command == "past":
         print(f"{record_past(iso(datetime.now(timezone.utc)))} member(s) looked up for earlier max power")
+        return
+    if command == "alliances":
+        index, log, problems = record_alliances(iso(datetime.now(timezone.utc)))
+        for a in index.values():
+            print(f"  {a.get('tag')}: {a.get('members')} members, data as of {a.get('data_as_of')}" + (", list in doubt" if "doubt_since" in a else ""))
+        print(f"{len(log['places'])} players, {len(log['moves'])} move(s), {sum('status' in m for m in log['moves'])} being followed")
+        if problems:
+            raise CheckError("; ".join(problems))
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

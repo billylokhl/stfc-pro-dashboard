@@ -27,11 +27,14 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Someone has left only when a later stfc.pro refresh agrees.** A bad, partial or blocked page must never change saved history; fail the run instead.
 - **History is permanent.** Don't rewrite or drop past events except to correct a proven mistake.
 - **Former members** can join another alliance, move again, have no alliance, rejoin, or vanish from stfc.pro when an account is deleted. Handle all five and keep their last known details.
+- **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
+- **Don't stop tracking an alliance that shrinks or merges.** Its history is what a merger discussion needs.
+- **Don't publish names of other alliances' quiet members** without Billy's say-so; totals are fine.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
 
-- Read the public pages only, a few requests per run, with a pause between player lookups. Don't use `/api/`, which its robots.txt disallows.
+- Read the public pages only: one page per tracked alliance, at most every two hours and five seconds apart, plus a limited number of player lookups with a pause between them. Stop at the first refusal. Don't use `/api/`, which its robots.txt disallows.
 - Don't get around a block. It blocks other sites from showing its images, so members get generated planets instead of game avatars.
 
 ## Keep it simple

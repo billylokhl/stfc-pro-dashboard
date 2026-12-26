@@ -5,6 +5,8 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 from pathlib import Path
 
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
@@ -27,7 +29,7 @@ def page(players):
 
 class Tracker(unittest.TestCase):
     def setUp(self):
-        for f in track.DATA.glob("*.json"):
+        for f in track.DATA.rglob("*.json"):
             f.unlink()
 
     def test_parses_awkward_names_and_ignores_other_alliances(self):
@@ -283,6 +285,98 @@ class Tracker(unittest.TestCase):
         saved = json.loads(track.PAST.read_text())
         self.assertEqual(saved["1"], {"at": "2026-01-01T00:00:00Z", "max_power": [None, 70, 80]})
         self.assertEqual(saved["2"]["max_power"], [None] * 3)
+
+    def alliances(self, hours, rosters, players=None, broken=(), down=False):
+        """Run one check `hours` after the start. Rosters: {alliance: [(player, joined), ...]}."""
+        now = track.iso(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=hours))
+        def listing(a):
+            return page([{**player(i, seen=now, total=len(rosters[a]), alliance=a), "ajoined": f"{joined}T00:00:00"} for i, joined in rosters[a]])
+        def get(url):
+            self.asked.append(url)
+            kind, i = url.rsplit("/", 2)[1:]
+            if down:
+                raise track.CheckError("down")
+            if kind == "players":
+                a = (players or {}).get(int(i), "gone")
+                if a == "gone":
+                    return "Player Not Found"
+                return page([{**player(int(i), alliance=a or None), "name": "X" if a else None, "tag": "X" if a else None}])
+            if int(i) in broken:
+                return "oops"
+            return listing(int(i)) if rosters.get(int(i)) else "Alliance Not Found"
+        self.asked = []
+        if rosters.get(track.ALLIANCE_ID):
+            track.record(listing(track.ALLIANCE_ID), now, allow_big_drop=True)
+        with patch.object(track, "ALLIANCE_PAUSE", 0), patch.object(track, "LOOKUP_PAUSE", 0), patch.object(track, "OTHERS", {7: "A", 8: "B"}):
+            index, log, problems = track.record_alliances(now, get)
+        return index, [(m["player"], m["from"], m["to"], m.get("status"), m.get("end")) for m in log["moves"]], problems
+
+    def test_moves_between_alliances(self):
+        us, old = track.ALLIANCE_ID, "2025-01-01"
+        base = {us: [(i, old) for i in range(1, 11)], 7: [(i, old) for i in range(11, 21)], 8: [(i, old) for i in range(21, 31)]}
+        def change(drop=(), add=None):
+            return {a: [x for x in r if x[0] not in drop] + (add or {}).get(a, []) for a, r in base.items()}
+        self.assertEqual(self.alliances(0, base)[1:], ([], []))  # the first look is a silent baseline
+        self.assertEqual(self.alliances(1, base)[1], [])
+        self.assertEqual(self.asked, [])  # read less than two hours ago
+        # 11 moves A to us. A's page is behind and still lists them: one move, not two.
+        both = change(add={us: [(11, "2026-01-01")]})
+        self.assertEqual(self.alliances(5, both)[1], [("11", 7, us, None, None)])
+        self.assertEqual(self.alliances(10, both)[1], [("11", 7, us, None, None)])
+        moved = change(drop=[11], add={us: [(11, "2026-01-01")]})
+        for h in (15, 20, 25):
+            self.assertEqual(self.alliances(h, moved)[1], [("11", 7, us, None, None)])
+        # 21 leaves B for an alliance we don't read, 22 for none, 23's account goes. 99 arrives from elsewhere.
+        base = moved
+        gone, where = change(drop=[21, 22, 23], add={7: [(99, "2026-01-02")]}), {21: 555, 22: 0}
+        self.assertEqual(self.alliances(30, gone, where)[1][1:], [("99", None, 7, None, None)])  # not confirmed yet
+        after = self.alliances(35, gone, where)[1][2:]
+        self.assertEqual(after, [("21", 8, 555, None, None), ("22", 8, None, "waiting", None), ("23", 8, None, "waiting", None)])
+        self.alliances(38, gone, {21: 555, 22: 0})
+        end = self.alliances(120, gone, {22: 0})[1][2:]
+        self.assertEqual(end, [("21", 8, 555, None, None), ("22", 8, 0, None, None), ("23", 8, None, None, "unlisted")])
+        # 22 turns up in A after having none, and 21 comes back to B.
+        base = gone
+        last = self.alliances(125, change(add={7: [(22, "2026-01-06")], 8: [(21, "2026-01-06")]}))[1][5:]
+        self.assertEqual(sorted(last), [("21", 555, 8, None, None), ("22", 0, 7, None, None)])
+
+    def test_player_page_ahead_of_the_alliance_list(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
+        rest = {us: [(1, old)], 7: a[1:], 8: b}
+        self.alliances(0, {**rest, 7: a})
+        self.alliances(5, rest, {11: 8})
+        for h in (10, 15, 20):  # their page says B; B's list takes a while to agree
+            self.assertEqual(self.alliances(h, rest, {11: 8})[1], [("11", 7, 8, None, None)])
+        self.assertEqual(self.alliances(25, {**rest, 8: b + [(11, "2026-01-01")]})[1], [("11", 7, 8, None, None)])
+
+    def test_a_merger_is_believed_and_a_glitch_is_not(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
+        start = {us: [(1, old)], 7: a, 8: b}
+        self.alliances(0, start)
+        index, moves, problems = self.alliances(3, {**start, 7: a[:2]})  # a short list, then back to normal
+        self.assertIn("doubt_since", index["7"])
+        self.assertEqual((moves, index["7"]["members"]), ([], 10))
+        index, moves, _ = self.alliances(6, start)
+        self.assertNotIn("doubt_since", index["7"])
+        merged = {us: [(1, old)], 8: b + [(i, "2026-01-02") for i, _ in a]}  # A disbands into B
+        moves = self.alliances(10, merged)[1]
+        self.assertEqual(sorted(moves), [(str(i), 7, 8, None, None) for i, _ in a])
+        for h in (15, 23, 28, 33):
+            index, moves, problems = self.alliances(h, merged)
+        self.assertEqual((len(moves), index["7"]["members"], index["8"]["members"], problems), (10, 0, 20, []))
+        self.assertTrue(json.loads((track.folder(7) / "history.json").read_text())["members"])  # kept for good
+
+    def test_one_bad_alliance_does_not_stop_the_rest(self):
+        us, old = track.ALLIANCE_ID, "2025-01-01"
+        rosters = {us: [(1, old)], 7: [(11, old)], 8: [(21, old)]}
+        index, _, problems = self.alliances(0, rosters, broken=[7])
+        self.assertEqual((len(problems), sorted(index)), (1, sorted([str(us), "8"])))
+        self.assertEqual(self.alliances(5, rosters)[1:], ([], []))  # A's first look is still silent
+        self.assertEqual(len(self.alliances(10, rosters, down=True)[2]), 1)
+        self.assertEqual(len(self.asked), 1)  # stops at the first refusal
+        self.assertEqual(json.loads(track.PENDING.read_text()), [])  # nothing about others reaches Discord
 
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
