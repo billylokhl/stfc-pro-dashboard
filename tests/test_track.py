@@ -258,10 +258,10 @@ class Tracker(unittest.TestCase):
         self.assertEqual(json.dumps(track.extend_history(h, state(h["times"][-1], 9))), again)  # same refresh twice
         self.assertEqual(h["members"]["1"]["level"], [[0, 5]])
         self.assertNotIn("kd", h["members"]["1"])
-        old = [t for t in h["times"] if t < "2026-01-06"]
-        self.assertEqual(old, ["2026-01-01T06:00:00Z"] + [f"2026-01-{d:02}T18:00:00Z" for d in range(1, 6)])
+        old = [t for t in h["times"] if t < "2026-01-06"]  # 06:00 UTC is still the evening before in the US
+        self.assertEqual(old, [f"2026-01-{d:02}T06:00:00Z" for d in range(1, 6)])
         seen = {h["times"][n]: v for n, v in h["members"]["1"]["mined"]}
-        self.assertEqual((seen["2026-01-01T06:00:00Z"], seen["2026-01-03T18:00:00Z"], seen["2026-01-20T18:00:00Z"]), (106, 318, 2018))
+        self.assertEqual((seen["2026-01-01T06:00:00Z"], seen["2026-01-03T06:00:00Z"], seen["2026-01-20T18:00:00Z"]), (106, 306, 2018))
         h = track.extend_history(h, state("2026-01-21T06:00:00Z", 1, missing_at="x"))
         self.assertEqual(h["members"]["1"]["mined"][-1][1], 2018)  # someone missing gets no new points
         self.assertEqual(h["members"]["1"]["fresh"], [[len(h["times"]) - 1, 0]])

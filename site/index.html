@@ -116,7 +116,7 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .sq span { display: block; height: 1.15rem; border-radius: 2px; border: 1px solid transparent; }
 .sq .on, .states .on { background: var(--mark); }
 .sq .off, .states .off { border-color: light-dark(#8fa3b1, #5a7386); }
-.sq .none, .states .none { background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 6px); }
+.sq .none, .states .none { background: repeating-linear-gradient(135deg, light-dark(#dfe7ec, #1f3442) 0 1px, transparent 1px 6px); }
 .sq .bar { height: 2.75rem; display: flex; align-items: end; border-radius: 0; }
 .sq .bar i { display: block; width: 100%; background: var(--mark); opacity: .55; }
 .pct { display: block; text-align: center; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -231,17 +231,18 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar" style="margin-top: 1.5rem">
           <div class="views" id="aspan" role="group" aria-label="Days to show" style="margin: 0"></div>
           <div class="controls">
-            <label class="check"><input id="aonly" type="checkbox" checked> Quiet members only</label>
-            <select id="asort" aria-label="Order"><option value="quiet">Quiet longest first</option><option value="days">Fewest active days first</option><option value="name">By name</option></select>
+            <label class="check"><input id="aonly" type="checkbox"> Quiet members only</label>
+            <select id="asort" aria-label="Order"><option value="active">Most active first</option><option value="quiet">Quiet longest first</option><option value="days">Fewest active days first</option><option value="name">By name</option></select>
           </div></div>
         <div class="controls range" id="adates" hidden>
           <label for="afrom">From</label><input id="afrom" type="date"><label for="ato">to</label><input id="ato" type="date">
           <span class="hint" id="adhint" role="status"></span>
         </div>
-        <div class="states"><span><i class="on"></i>Active</span><span><i class="off"></i>Quiet</span><span><i class="none"></i>No data, or day not finished</span></div>
+        <div class="states"><span><i class="on"></i>Active</span><span><i class="off"></i>Quiet</span><span><i class="none"></i>No data, or nothing yet today</span></div>
+        <p class="count" id="alist" role="status"></p>
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
         <button id="amore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. Days are in UTC so everyone sees the same counts.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. A percentage with a + is a minimum, because we haven't seen that whole day. Days run midnight to midnight Pacific, so everyone sees the same boxes.</p>
       </section>
       <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
@@ -971,14 +972,23 @@ function drawProgress() {
 // Stats that only move when the player does something. Power, rankings and player power destroyed
 // are left out because they can change while someone is away.
 const DOES = ["hostiles_destroyed", "hostile_damage", "mined", "helps", "missions", "raided", "rss_contributed", "iso_contributed", "ships_destroyed", "player_damage", "arena", "assessment", "prestige", "level"];
-const DAY = 864e5, utcDay = t => Math.floor(t / DAY), dayName = d => new Date(d * DAY).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
+// A day runs from midnight to midnight Pacific for every reader, so everyone sees the same boxes and
+// an evening's play in the US stays on its own date. Days are numbered from 1970.
+const DAY = 864e5, PACIFIC = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", hourCycle: "h23" }), hours = new Map();
+function pacific(t) {
+  const h = Math.floor(t / 36e5);
+  if (!hours.has(h)) { const p = Object.fromEntries(PACIFIC.formatToParts(h * 36e5).map(x => [x.type, +x.value])); hours.set(h, { day: Date.UTC(p.year, p.month - 1, p.day) / DAY, hour: p.hour }); }
+  return hours.get(h);
+}
+const dayOf = t => pacific(t).day, dateDay = text => Math.floor(new Date(text) / DAY), dayName = d => new Date(d * DAY).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
 const isoDay = d => new Date(d * DAY).toISOString().slice(0, 10);
 let quietFor = null, gridDays = "14", allSquares = false;
 
-// Days we watched from start to finish: not the first or the latest, and with a check in their second half.
+// Seeing someone active settles a day at once. Calling a day quiet needs all of it: not the first
+// or the latest, and with a check in its second half.
 function watchedDays() {
-  const first = utcDay(history.at[0]), latest = utcDay(history.at[history.at.length - 1]), out = new Set();
-  for (const t of history.at) if (utcDay(t) > first && utcDay(t) < latest && t % DAY >= DAY / 2) out.add(utcDay(t));
+  const first = dayOf(history.at[0]), latest = dayOf(history.at[history.at.length - 1]), out = new Set();
+  for (const t of history.at) { const { day, hour } = pacific(t); if (day > first && day < latest && hour >= 12) out.add(day); }
   return out;
 }
 function activity(m) {
@@ -989,16 +999,16 @@ function activity(m) {
   // Whether their record was up to date at the last check of a day.
   const fresh = d => {
     const p = h.fresh; if (!p) return true;
-    const n = history.at.findLastIndex(t => utcDay(t) <= d), at = p.filter(x => x[0] <= n).pop();
+    const n = history.at.findLastIndex(t => dayOf(t) <= d), at = p.filter(x => x[0] <= n).pop();
     return !at || at[1] === 1;
   };
-  return { m, days: new Set(times.filter(t => t >= since).map(utcDay)), from: utcDay(since), last, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(utcDay(latest)) };
+  return { m, days: new Set(times.filter(t => t >= since).map(dayOf)), from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
 }
 const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a.from && a.fresh(d) ? "off" : "none";
 const daysText = n => `${n} day${n === 1 ? "" : "s"}`;
 function drawActivity() {
   $("activity").hidden = !history; if (!history) return;
-  const at = history.at, latest = at[at.length - 1], tracked = (latest - at[0]) / DAY, most = Math.floor(tracked), today = utcDay(latest), firstDay = utcDay(at[0]);
+  const at = history.at, latest = at[at.length - 1], tracked = (latest - at[0]) / DAY, most = Math.floor(tracked), today = dayOf(latest), firstDay = dayOf(at[0]);
   // How long counts as quiet. Lengths we haven't tracked for yet can't be chosen.
   const presets = [3, 7, 14, 30], limit = quietFor ?? ([7, 3].find(n => n <= tracked) || Math.max(1, most)), valid = Number.isInteger(limit) && limit >= 1 && limit <= Math.max(1, most);
   const box = $("adays") || el("input"), typing = document.activeElement === box;
@@ -1016,8 +1026,13 @@ function drawActivity() {
   $("ahint").textContent = valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.`;
 
   const all = members.map(activity), isQuiet = a => valid && a.sure && a.quiet >= limit, quiet = all.filter(isQuiet), unsure = all.filter(a => !a.sure).length;
-  const power = list => list.reduce((n, a) => n + a.m.power, 0), share = power(all) ? power(quiet) / power(all) * 100 : 0;
-  $("alead").replaceChildren(...(valid ? [el("b", "", `${quiet.length} of ${all.length} members`), ` ${quiet.length === 1 ? "has" : "have"} been quiet for ${daysText(limit)} or more.${quiet.length ? ` Together they hold ${share.toFixed(1)}% of the alliance's power.` : ""}${unsure ? ` ${unsure} can't be judged because stfc.pro's data for them is out of date.` : ""}`] : ["Choose how long counts as quiet."]));
+  const active = all.filter(a => a.sure && a.seen && a.quiet < limit).length, fresh = all.length - active - quiet.length - unsure;
+  const power = list => list.reduce((n, a) => n + a.m.power, 0), share = power(all) ? power(quiet) / power(all) * 100 : 0, some = (n, one, many) => ` ${n} ${n === 1 ? one : many}`;
+  $("alead").replaceChildren(...(valid ? [
+    el("b", "", `${active} of ${all.length} members`), ` ${active === 1 ? "has" : "have"} been active in the last ${limit === 1 ? "day" : daysText(limit)}. `,
+    quiet.length ? el("b", "", `${quiet.length} quiet`) : "Nobody has been quiet that long", quiet.length ? ` for ${daysText(limit)} or more, with ${share.toFixed(1)}% of the alliance's power.` : ".",
+    (fresh ? some(fresh, "joined too recently to say.", "joined too recently to say.") : "") + (unsure ? some(unsure, "can't be judged because stfc.pro's data is out of date.", "can't be judged because stfc.pro's data is out of date.") : ""),
+  ] : ["Choose how long counts as quiet."]));
 
   $("aspan").replaceChildren(el("span", "check", "Show the last"), ...["7", "14", "30", "custom"].map((k, i) => {
     const b = el("button", "", k === "custom" ? "Pick dates" : daysText(+k)); b.type = "button"; b.setAttribute("aria-pressed", k === gridDays);
@@ -1026,44 +1041,46 @@ function drawActivity() {
   $("adates").hidden = gridDays !== "custom";
   for (const [id, d] of [["afrom", firstDay], ["ato", today]]) { $(id).min = isoDay(firstDay); $(id).max = isoDay(today); if (!$(id).value) $(id).value = isoDay(d); }
   let from = today - gridDays + 1, to = today;
-  if (gridDays === "custom") { from = Math.max(firstDay, utcDay(+new Date($("afrom").value))); to = Math.min(today, utcDay(+new Date($("ato").value))); }
+  if (gridDays === "custom") { from = Math.max(firstDay, dateDay($("afrom").value)); to = Math.min(today, dateDay($("ato").value)); }
   const ok = from <= to; // false for blank or reversed dates
   $("adhint").textContent = ok ? "" : "The first date must be before the second.";
-  $("ascroll").hidden = !ok; if (!ok) { $("amore").hidden = true; return; }
-  const days = Array.from({ length: to - from + 1 }, (_, i) => from + i), watched = watchedDays(), counted = days.filter(d => watched.has(d));
-  for (const a of all) {
-    const s = counted.map(d => square(a, d, watched)).filter((x, i) => x !== "none" && counted[i] > a.from);
-    a.on = s.filter(x => x === "on").length; a.of = s.length;
-  }
-  const orders = { quiet: (a, b) => b.quiet - a.quiet, days: (a, b) => !a.of - !b.of || a.on / a.of - b.on / b.of, name: (a, b) => a.m.name.localeCompare(b.m.name) };
-  const only = $("aonly").checked, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || a.on - b.on || b.m.power - a.m.power);
-  const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, every = few && (!phone.matches || days.length <= 7);
+  $("ascroll").hidden = $("alist").hidden = !ok; if (!ok) { $("amore").hidden = true; return; }
+  const days = Array.from({ length: to - from + 1 }, (_, i) => from + i), watched = watchedDays();
+  for (const a of all) a.on = days.filter(d => a.days.has(d)).length;
+  const orders = { active: (a, b) => b.on - a.on || a.quiet - b.quiet, quiet: (a, b) => b.quiet - a.quiet, days: (a, b) => a.on - b.on || b.quiet - a.quiet, name: (a, b) => a.m.name.localeCompare(b.m.name) };
+  const only = $("aonly").checked, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
+  const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
+  $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} members`}, ${order.replace("by name", "sorted by name")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
+  const every = few && (!phone.matches || days.length <= 7);
 
   const head = el("tr"), th = (text, cls) => { const n = el("th", cls, text); n.scope = "col"; return n; };
-  head.append(th("Member", "first"), th("Last active", "wide"), th("Active days", "wide"), ...days.map((d, i) => {
+  head.append(th("Member", "first"), th("Last active", "wide"), ...(few ? [] : [th("Active days", "wide")]), ...days.map((d, i) => {
     const n = th("", "dayhead" + (every ? "" : " sparse"));
     n.append(el("span", "", every ? new Date(d * DAY).getUTCDate() : (to - d) % 7 === 0 && (i > 3 || days.length < 4) ? dayName(d) : ""));
     n.style.width = 60 / days.length + "%"; n.title = dayName(d); n.setAttribute("aria-label", dayName(d)); return n;
   }));
   const bars = el("tr", "share"), label = el("td", "first name", "Whole alliance"); label.append(el("span", "small", "Active each day"));
-  bars.append(label, el("td", "wide"), el("td", "wide"), ...days.map(d => {
-    const td = el("td", "sq"), known = all.filter(a => square(a, d, watched) !== "none" && d > a.from), on = known.filter(a => a.days.has(d)).length, p = known.length ? Math.round(on / known.length * 100) : 0;
-    const good = watched.has(d) && known.length, bar = el("span", good ? "bar" : "bar none"), text = good ? `${dayName(d)}: ${on} of ${known.length} members active (${p}%)` : `${dayName(d)}: ${d === today ? "not finished yet" : "no full day of data"}`;
+  bars.append(label, el("td", "wide"), ...(few ? [] : [el("td", "wide")]), ...days.map(d => {
+    // On a day we only partly saw, the share is a minimum: more people may have played.
+    const td = el("td", "sq"), whole = watched.has(d), partly = !whole && at.some(t => dayOf(t) === d);
+    const known = all.filter(a => whole ? square(a, d, watched) !== "none" : a.from <= d), on = known.filter(a => a.days.has(d)).length, p = known.length ? Math.round(on / known.length * 100) : 0;
+    const any = (whole || partly && on) && known.length, bar = el("span", whole ? "bar" : "bar none"), more = whole ? "" : "+";
+    const text = any ? `${dayName(d)}: ${whole ? "" : "at least "}${on} of ${known.length} members active (${p}%${more})${whole ? "" : d === today ? ", day not finished" : ", only partly tracked"}` : `${dayName(d)}: ${d === today ? "not finished yet" : "no data"}`;
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", text); td.title = text;
-    if (good) { const i = el("i"); i.style.height = p + "%"; bar.append(i); if (few) td.append(el("span", "pct wide", p + "%")); }
+    if (any) { const i = el("i"); i.style.height = p + "%"; bar.append(i); if (few) td.append(el("span", "pct wide", p + "%" + more)); }
     td.append(bar); return td;
   }));
   $("ahead").replaceChildren(head, bars);
   $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    const lastText = !a.sure ? "Not sure" : a.seen ? ago(a.last) : `Over ${daysText(Math.floor(a.quiet))} ago`, count = a.of ? `${a.on} of ${a.of}` : "Not yet";
-    const ops = el("span", "small", `Ops ${a.m.level}`); ops.append(el("span", "wide", `, ${a.m.rank}`)); if (a.of) ops.append(el("span", "narrow phoneonly", `, ${a.on}/${a.of} days`));
+    const lastText = !a.sure ? "Not sure" : a.seen ? ago(a.last) : `Over ${daysText(Math.floor(a.quiet))} ago`;
+    const ops = el("span", "small", `Ops ${a.m.level}`); ops.append(el("span", "wide", `, ${a.m.rank}`)); if (!few) ops.append(el("span", "narrow phoneonly", `, ${a.on} active`));
     words.append(ops, el("span", "small narrow", lastText));
     who.append(planetImg(a.m.id, 28), words); name.append(who);
     const last = el("td", "wide date", lastText); if (!a.seen && a.sure) last.append(el("span", "small", "Not seen active yet"));
-    tr.append(name, last, el("td", "wide date", count), ...days.map(d => {
+    tr.append(name, last, ...(few ? [] : [el("td", "wide num", a.on)]), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
-      const text = `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "not finished yet" : "no data"}`;
+      const text = `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "nothing yet" : "no data"}`;
       box.setAttribute("role", "img"); box.setAttribute("aria-label", text); td.title = text; td.append(box); return td;
     }));
     return tr;
@@ -1176,7 +1193,12 @@ async function tick() {
   $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   for (const b of $("punit").children) b.onclick = () => { unit = b.dataset.unit; drawProgress(); };
   $("pstat").onchange = $("pfrom").oninput = $("pto").oninput = drawProgress;
-  $("aonly").onchange = $("asort").onchange = $("afrom").oninput = $("ato").oninput = drawActivity;
+  $("aonly").onchange = () => {
+    // Start each list from its own point of interest, unless another order was chosen.
+    if (["active", "quiet"].includes($("asort").value)) $("asort").value = $("aonly").checked ? "quiet" : "active";
+    drawActivity();
+  };
+  $("asort").onchange = $("afrom").oninput = $("ato").oninput = drawActivity;
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;

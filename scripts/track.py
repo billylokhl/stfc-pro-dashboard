@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ALLIANCE_ID = int(os.environ.get("ALLIANCE_ID") or 1057081481)
 URL = f"https://stfc.pro/alliances/{ALLIANCE_ID}"
@@ -42,6 +43,7 @@ TRACKED = ("level", "power", "max_power", "arena", "assessment", "missions", "pr
            "player_damage", "power_destroyed", "hostiles_destroyed", "hostile_damage", "mined", "raided",
            "helps", "rss_contributed", "iso_contributed")
 KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
+DAY_ZONE = ZoneInfo("America/Los_Angeles")  # must match the days on the page's Activity section
 RETRY_WAIT = 10  # seconds
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
 # The other alliances on server 63 with 50 or more members in December 2026. Keep listing one that
@@ -249,9 +251,10 @@ def extend_history(history, state):
 
 def thin_history(history):
     times = history["times"]
+    days = [parse_time(t).astimezone(DAY_ZONE).date() for t in times]
     cutoff = parse_time(times[-1]) - KEEP_ALL
-    last_of_day = {t[:10]: n for n, t in enumerate(times)}
-    keep = [n for n, t in enumerate(times) if n == 0 or parse_time(t) >= cutoff or last_of_day[t[:10]] == n]
+    last_of_day = {day: n for n, day in enumerate(days)}
+    keep = [n for n, t in enumerate(times) if n == 0 or parse_time(t) >= cutoff or last_of_day[days[n]] == n]
     if len(keep) == len(times):
         return history
     # A dropped point's value moves to the next kept time, unless a later value replaces it there.
