@@ -16,6 +16,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **One page.** Alliance and Servers are a switch (`#servers`), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
 - **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so.
+- **Show stfc.pro's numbers as reported,** errors included; don't smooth or correct them. Only Activity, which draws a conclusion about a person, ignores rises that are taken back.
 - **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.

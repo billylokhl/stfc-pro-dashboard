@@ -229,6 +229,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p id="pnote" class="count" role="status"></p>
         <div class="gains" id="gains"></div>
         <button id="pmore" class="plain more" type="button"></button>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them. A brief dip or spike that reverses is usually an error in its data.</p>
       </section>
       <section class="panel" id="activity">
         <h2>Activity</h2>
@@ -1014,9 +1015,23 @@ function watchedDays() {
   for (const t of history.at) { const { day, hour } = pacific(t); if (day > first && day < latest && hour >= 12) out.add(day); }
   return out;
 }
+// When a stat went up. All but arena rating are running totals, so a jump that is taken back, or a
+// climb back from a dip, is stfc.pro correcting itself and not someone playing.
+function rises(points, canFall) {
+  const out = []; let best = points[0]?.[1];
+  points.forEach(([n, v], i) => {
+    if (!i) return;
+    // A lower number next takes this one back, unless that one is the dip and the total returns.
+    const next = points[i + 1]?.[1], back = next < v && !(points[i + 2]?.[1] >= v);
+    if (canFall) { if (v > best) out.push(n); best = v; }
+    else if (v > best) { if (!back) { out.push(n); best = v; } }
+    else if (next < best) best = v; // the lower number stuck
+  });
+  return out;
+}
 function activity(m) {
   const h = history.members[m.id] || {}, times = [], latest = history.at[history.at.length - 1];
-  for (const k of DOES) (h[k] || []).forEach(([n, v], i, all) => { if (i && v > all[i - 1][1]) times.push(history.at[n]); });
+  for (const k of DOES) rises(h[k] || [], k === "arena").forEach(n => times.push(history.at[n]));
   const start = Math.min(...Object.values(h).map(p => history.at[p[0][0]])), joined = m.joined ? +new Date(m.joined + "T00:00Z") : 0;
   const since = Math.max(start, joined), last = Math.max(0, ...times.filter(t => t >= since));
   // Whether their record was up to date at the last check of a day.
