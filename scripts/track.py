@@ -24,7 +24,7 @@ URL = f"https://stfc.pro/alliances/{ALLIANCE_ID}"
 DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
 STATE, EVENTS = DATA / "state.json", DATA / "events.json"
 SERVERS, SERVER_HISTORY = DATA / "servers.json", DATA / "server_history.json"
-FORMER = DATA / "former.json"
+FORMER, HISTORY = DATA / "former.json", DATA / "history.json"
 STATUS, PENDING = DATA / "status.json", DATA / "pending.json"  # both git-ignored
 PLAYER_URL = "https://stfc.pro/players/"
 SERVERS_URL, REGION = "https://stfc.pro/servers", "US"
@@ -33,6 +33,11 @@ USER_AGENT = "stfc-roster-tracker/1.0 (alliance roster check)"
 STALE_AFTER = timedelta(hours=3)
 # Someone missing from the list has left only if a refresh at least this much later agrees.
 CONFIRM_AFTER = timedelta(hours=1)
+# Stats worth following over time. Rankings are left out: they move when other people do.
+TRACKED = ("level", "power", "max_power", "arena", "assessment", "missions", "prestige", "ships_destroyed",
+           "player_damage", "power_destroyed", "hostiles_destroyed", "hostile_damage", "mined", "raided",
+           "helps", "rss_contributed", "iso_contributed")
+KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
 RETRY_WAIT = 10  # seconds
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
 
@@ -183,10 +188,54 @@ def record(html, now, allow_big_drop=False):
                 e["returning"] = True
     state["tracking_since"] = previous["tracking_since"] if previous else now
     save(EVENTS, events + new_events)
+    save(HISTORY, extend_history(load(HISTORY, {"times": [], "members": {}}), state), compact=True)
     save(STATE, state)
     save(STATUS, {"checked_at": now})
     save(PENDING, new_events)
     return state, new_events
+
+
+def extend_history(history, state):
+    """Add this refresh. Each stat is stored as [time index, value] pairs, only when it changes."""
+    times, members, now = history["times"], history["members"], state["data_as_of"]
+    if not now or (times and now <= times[-1]):
+        return history
+    times.append(now)
+    for i, m in state["members"].items():
+        if "missing_at" in m:
+            continue
+        for key in TRACKED:
+            value = m[key] if key in m else m["stats"].get(key)
+            if value is None:
+                continue
+            value = float(f"{value:.9g}") if abs(value) >= 1e9 else value  # plenty of precision, less space
+            points = members.setdefault(i, {}).setdefault(key, [])
+            if not points or points[-1][1] != value:
+                points.append([len(times) - 1, value])
+    return thin_history(history)
+
+
+def thin_history(history):
+    times = history["times"]
+    cutoff = parse_time(times[-1]) - KEEP_ALL
+    last_of_day = {t[:10]: n for n, t in enumerate(times)}
+    keep = [n for n, t in enumerate(times) if n == 0 or parse_time(t) >= cutoff or last_of_day[t[:10]] == n]
+    if len(keep) == len(times):
+        return history
+    # A dropped point's value moves to the next kept time, unless a later value replaces it there.
+    moved = {old: next(new for new, k in enumerate(keep) if k >= old) for old in range(len(times))}
+    for stats in history["members"].values():
+        for key, points in stats.items():
+            merged = {}
+            for n, value in points:
+                merged[moved[n]] = value
+            out = []
+            for n, value in sorted(merged.items()):
+                if not out or out[-1][1] != value:
+                    out.append([n, value])
+            stats[key] = out
+    history["times"] = [times[k] for k in keep]
+    return history
 
 
 def build_servers(html, now):

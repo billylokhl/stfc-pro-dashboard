@@ -228,6 +228,25 @@ class Tracker(unittest.TestCase):
         self.assertEqual([(e["type"], e.get("returning")) for e in ev], [("joined", True)])
         self.assertIn("rejoined", track.discord_messages(ev)[0])
 
+    def test_history_keeps_changes_and_thins_to_one_a_day(self):
+        def state(when, mined, **extra):
+            stats = {k: None for k in track.STATS} | {"mined": mined}
+            return {"data_as_of": when, "members": {"1": {"level": 5, "power": 7, "stats": stats, **extra}}}
+        h = {"times": [], "members": {}}
+        for day in range(1, 21):
+            for hour in (6, 18):
+                h = track.extend_history(h, state(f"2026-01-{day:02}T{hour:02}:00:00Z", day * 100 + hour))
+        again = json.dumps(h)
+        self.assertEqual(json.dumps(track.extend_history(h, state(h["times"][-1], 9))), again)  # same refresh twice
+        self.assertEqual(h["members"]["1"]["level"], [[0, 5]])
+        self.assertNotIn("kd", h["members"]["1"])
+        old = [t for t in h["times"] if t < "2026-01-06"]
+        self.assertEqual(old, ["2026-01-01T06:00:00Z"] + [f"2026-01-{d:02}T18:00:00Z" for d in range(1, 6)])
+        seen = {h["times"][n]: v for n, v in h["members"]["1"]["mined"]}
+        self.assertEqual((seen["2026-01-01T06:00:00Z"], seen["2026-01-03T18:00:00Z"], seen["2026-01-20T18:00:00Z"]), (106, 318, 2018))
+        h = track.extend_history(h, state("2026-01-21T06:00:00Z", 1, missing_at="x"))
+        self.assertEqual(h["members"]["1"]["mined"][-1][1], 2018)  # someone missing gets no new points
+
     def test_discord_messages_are_split_and_escaped(self):
         ev = [{"type": "level", "name": "_x_*" * 5, "from": 1, "level": 2}] * 120
         out = track.discord_messages(ev, "https://example.com")
