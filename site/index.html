@@ -128,6 +128,11 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .views button:disabled { opacity: 1; color: var(--muted); border-style: dashed; cursor: default; }
 .views .check { cursor: default; } .views #adays { width: 5rem; height: auto; }
 .narrow { display: none; }
+section[id] { scroll-margin-top: 1rem; }
+.heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
+.link { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem; border-radius: 4px; color: var(--muted); font-size: .85rem; text-decoration: none; }
+.link:hover { color: var(--ink); }
+.link svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 2rem; padding: .75rem 0 1.25rem; }
 .same { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); }
 .mini b, .mini span { display: block; }
@@ -187,13 +192,13 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
   <p id="notice" class="notice" role="status" hidden></p>
   <main id="main" hidden>
     <div id="alliance">
-    <section class="ladder">
+    <section class="ladder" id="ops-levels">
       <h2>Members by ops level</h2>
       <p class="muted">Every member has their own planet.</p>
       <div id="ladder"></div>
     </section>
     <div>
-      <section class="panel">
+      <section class="panel" id="changes">
         <div class="bar"><h2>Changes</h2>
           <select id="period" aria-label="Period">
             <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
@@ -237,7 +242,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <button id="amore" class="plain more" type="button"></button>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. Days are in UTC so everyone sees the same counts.</p>
       </section>
-      <section class="panel">
+      <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
           <div class="controls">
             <input id="search" type="search" placeholder="Find a member" aria-label="Find a member">
@@ -251,7 +256,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
         <div id="norows" class="empty" hidden></div>
       </section>
-      <section class="panel" id="formerpanel">
+      <section class="panel" id="former-members">
         <h2>Former members</h2>
         <p id="formernote" class="muted"></p>
         <div class="scroll" id="formertable"><table><thead><tr><th class="first">Name</th><th>Now</th><th class="num">Ops</th><th class="num wide">Power</th><th class="wide">Left</th></tr></thead><tbody id="frows"></tbody></table></div>
@@ -259,29 +264,29 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </div>
     </div>
     <div id="servers" hidden>
-      <section class="panel homepanel">
+      <section class="panel homepanel" id="our-server">
         <h2 id="homename"></h2><p id="homesince" class="muted"></p>
         <div id="hometiles" class="home"></div>
       </section>
-      <section class="panel chart">
+      <section class="panel chart" id="server-ranking">
         <div class="bar"><h2>Server ranking</h2></div>
         <div class="views" id="rankby" role="group" aria-label="Rank servers by"></div>
         <div id="ranking"></div>
         <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span></p>
       </section>
       <div class="pair">
-        <section class="panel chart">
+        <section class="panel chart" id="compare-servers">
           <div class="bar"><h2>Compare two stats</h2><div class="controls"><select id="sy" aria-label="Vertical stat"></select><label for="sx">against</label><select id="sx" aria-label="Horizontal stat"></select></div></div>
           <div id="scatter"></div>
           <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span><span>Dashed lines are medians</span></p>
         </section>
-        <section class="panel chart">
+        <section class="panel chart" id="servers-opened">
           <h2>When servers opened</h2>
           <div id="opened"></div>
           <p class="key"><span><i></i>Servers opened</span><span><i class="h"></i>Year of <span class="homelabel"></span></span></p>
         </section>
       </div>
-      <section class="panel">
+      <section class="panel" id="all-servers">
         <div class="bar"><h2>All servers</h2><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
         <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
         <p id="snorows" class="empty" hidden>No server matches. Try a number or a name.</p>
@@ -521,8 +526,35 @@ const readServers = () => serverData ? Object.entries(serverData.servers).map(([
 const homeId = () => state.alliance.server, isHome = s => s.id === homeId();
 const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[key] - a[key] || a.id - b.id);
 
+// ---- Links to sections ----
+// The link in the address bar may name a section, on either view. The page is drawn after it
+// opens, so the browser can't jump there by itself.
+function showSection() {
+  const s = document.getElementById(location.hash.slice(1));
+  if (s?.matches("section") && s.offsetParent) s.scrollIntoView();
+}
+function addLinks() {
+  for (const s of document.querySelectorAll("section[id]")) {
+    const h = s.querySelector("h2"), box = el("div", "heading"), a = el("a", "link"), icon = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }), said = el("span");
+    icon.append(svg("path", { d: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" }));
+    said.setAttribute("role", "status"); a.href = "#" + s.id; a.title = "Copy a link to this section"; a.append(icon);
+    // Read when needed, because one heading is filled in later.
+    const name = () => a.setAttribute("aria-label", `Copy a link to ${h.textContent || "this section"}`);
+    name(); a.onfocus = name;
+    let timer;
+    a.onclick = async () => {
+      let ok = true;
+      try { await navigator.clipboard.writeText(a.href); } catch { ok = false; } // the address bar still has it
+      said.className = "small"; said.textContent = ok ? "Link copied" : "Link is in the address bar";
+      clearTimeout(timer); timer = setTimeout(() => { said.textContent = ""; }, 2500);
+    };
+    h.replaceWith(box); box.append(h, a, said);
+  }
+}
+
 function drawPage() {
-  if (!serverList.length || location.hash !== "#servers") page = "alliance"; else page = "servers";
+  const target = document.getElementById(location.hash.slice(1));
+  page = serverList.length && target?.closest("#servers") ? "servers" : "alliance";
   $("footnote").hidden = page === "servers";
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
@@ -1021,7 +1053,7 @@ function change(now, then, format) {
   return el("span", "small", `${now > then ? "Up" : "Down"} ${format(Math.abs(now - then))}`);
 }
 function drawFormer() {
-  $("formerpanel").hidden = !former;
+  $("former-members").hidden = !former;
   if (!former) return;
   const list = Object.entries(former.players).map(([id, f]) => ({ id, ...f })).sort((a, b) => (a.status === "returned") - (b.status === "returned") || b.left.localeCompare(a.left));
   $("formertable").hidden = !list.length;
@@ -1087,6 +1119,7 @@ async function tick() {
   for (const [id, first] of [["sx", "players"], ["sy", "avg_level"]]) {
     $(id).append(...Object.keys(SERVER_STATS).map(k => new Option(SERVER_STATS[k][0], k))); $(id).value = first; $(id).onchange = drawScatter;
   }
+  addLinks();
   try { await load(); }
   catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
@@ -1099,7 +1132,12 @@ async function tick() {
   $("ssearch").oninput = drawServerTable;
   for (const b of $("switch").children) b.onclick = () => { location.hash = b.dataset.view === "servers" ? "servers" : "alliance"; };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
-  addEventListener("hashchange", () => { hideTip(); drawPage(); });
+  addEventListener("hashchange", () => { hideTip(); drawPage(); requestAnimationFrame(showSection); });
+  // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
+  if (location.hash) {
+    let moved = false; for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { moved = true; }, { once: true, passive: true });
+    showSection(); requestAnimationFrame(() => requestAnimationFrame(() => moved || showSection())); document.fonts.ready.then(() => moved || showSection());
+  }
   new ResizeObserver(drawLadder).observe($("ladder"));
   new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);

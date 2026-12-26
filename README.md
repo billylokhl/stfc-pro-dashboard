@@ -47,7 +47,7 @@ Everyone who leaves is looked up on their own stfc.pro page every few hours, so 
 
 ## Server view
 
-The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. It refreshes at most once a day, during a roster check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.
+The **Servers** switch compares every US server on [stfc.pro/servers](https://stfc.pro/servers) and highlights the alliance's own. Add `#servers` to the address to link straight to it. Every section on both views has a link icon beside its heading that copies a link to it, such as `#activity`. It refreshes at most once a day, during a roster check. `data/server_history.json` keeps one snapshot a day as `[players, average level, total power, incursion wins, losses]`; the June 2026 entry came from stfc-pro-dashboard.
 
 ## Change things
 
