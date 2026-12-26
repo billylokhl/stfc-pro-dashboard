@@ -24,6 +24,11 @@ PROBLEMS = """() => {
     const r = e.getBoundingClientRect();
     if (seen(e) && !e.closest(".scroll") && (r.right > W + 1 || r.left < -1)) out.push("off the page: " + (e.id || e.textContent.slice(0, 30)));
   }
+  for (const l of document.querySelectorAll(".link")) {
+    if (!seen(l)) continue;
+    const i = l.querySelector("svg").getBoundingClientRect(), b = l.getBoundingClientRect();
+    if (Math.abs(i.top + i.bottom - b.top - b.bottom) > 2) out.push("Share icon off centre in " + l.closest("section").id);
+  }
   for (const c of document.querySelectorAll(".card, .moves")) {
     if (seen(c) && c.getBoundingClientRect().right > c.closest(".scroll").getBoundingClientRect().right + 1) out.push("clipped details: " + c.className);
   }

@@ -44,7 +44,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .home b { display: block; font-size: 1.7rem; font-stretch: 80%; line-height: 1.2; }
 .home span { display: block; font-size: .9rem; color: var(--muted); }
 .homepanel { margin-top: 2.25rem; border-left: 5px solid var(--home); }
-.chart svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
+.chart svg:not(.link svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .chart text { fill: var(--muted); font-size: 13px; }
 .chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .chart .bar1 { fill: var(--mark); } .chart .homemark { fill: var(--home); }
@@ -60,11 +60,11 @@ tr.homerow td { background: color-mix(in srgb, var(--home) 18%, var(--surface));
 tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .6rem; }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
 .ladder { margin: 2.25rem 0 2.5rem; }
-.ladder svg { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
+.ladder svg:not(.link svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
 .col, .pt { outline: none; }
 .pt:focus-visible .dot, .pt.on .dot { stroke: var(--ink); }
-#ladder svg, .chart svg { touch-action: pan-y; }
+#ladder svg, .chart svg:not(.link svg) { touch-action: pan-y; }
 #ladder circle { stroke: light-dark(rgb(0 0 0 / .45), transparent); stroke-width: 1; }
 .col .hit { fill: transparent; }
 .col.on .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
@@ -111,7 +111,14 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .squares .dayhead span { display: flex; justify-content: center; width: 100%; }
 .squares .sparse span { justify-content: flex-end; width: 11px; margin-left: auto; }
 .squares .small { font-weight: 400; }
-.squares td.name { min-width: 14.5rem; }
+.pickers { margin-top: 1rem; }
+#afilters:not(:empty) { margin-top: .75rem; }
+.squares td.name { min-width: 13.5rem; }
+.squares .who { white-space: nowrap; }
+/* fitTable() drops columns only when they don't fit: first rank, power and filtered stats, then the rest. */
+.tight .roomy, .tighter .meta { display: none; }
+.squares .instead { display: none; } .squares.tighter .instead { display: block; }
+.squares tbody td { white-space: nowrap; } .squares td.empty, .squares td.name { white-space: normal; }
 .squares .share td { border-top: 0; vertical-align: bottom; }
 .sq span { display: block; height: 1.15rem; border-radius: 2px; border: 1px solid transparent; }
 .sq .on, .states .on { background: var(--mark); }
@@ -180,7 +187,7 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } .phoneonly { display: inline; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9rem; max-width: 9rem; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -228,11 +235,18 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="lead" id="alead" role="status"></p>
         <div class="views" id="aquiet" role="group" aria-label="Quiet for at least"></div>
         <p class="hint" id="ahint" role="status"></p>
-        <div class="bar" style="margin-top: 1.5rem">
+        <div class="controls pickers">
+          <input id="asearch" type="search" placeholder="Find a member" aria-label="Find a member in Activity">
+          <select id="arank" aria-label="Rank in Activity"></select>
+          <button id="aadd" class="plain" type="button">Add stat filter</button>
+          <button id="aclear" class="plain" type="button" hidden>Clear filters</button>
+        </div>
+        <div id="afilters" class="filters"></div>
+        <div class="bar" style="margin-top: 1rem">
           <div class="views" id="aspan" role="group" aria-label="Days to show" style="margin: 0"></div>
           <div class="controls">
             <label class="check"><input id="aonly" type="checkbox"> Quiet members only</label>
-            <select id="asort" aria-label="Order"><option value="active">Most active first</option><option value="quiet">Quiet longest first</option><option value="days">Fewest active days first</option><option value="name">By name</option></select>
+            <select id="asort" aria-label="Order"><option value="active">Most active first</option><option value="quiet">Quiet longest first</option><option value="recent">Most recently active first</option><option value="days">Fewest active days first</option><option value="power">Highest power first</option><option value="power-low">Lowest power first</option><option value="ops">Highest ops first</option><option value="ops-low">Lowest ops first</option><option value="rank">Highest rank first</option><option value="rank-low">Lowest rank first</option><option value="name">Name A to Z</option><option value="name-z">Name Z to A</option></select>
           </div></div>
         <div class="controls range" id="adates" hidden>
           <label for="afrom">From</label><input id="afrom" type="date"><label for="ato">to</label><input id="ato" type="date">
@@ -242,7 +256,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" id="alist" role="status"></p>
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
         <button id="amore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. A percentage with a + is a minimum, because we haven't seen that whole day. Days run midnight to midnight Pacific, so everyone sees the same boxes.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. A percentage with a + is a minimum, because we haven't seen that whole day. Days run midnight to midnight Pacific, so everyone sees the same boxes. "Over" beside a time means not seen active since we began tracking them.</p>
       </section>
       <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
@@ -341,7 +355,7 @@ const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
 const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", filters = [], open = new Set();
+let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -538,6 +552,12 @@ const flag = (get, set) => [() => get() ? "1" : "", v => set(v === "1")];
 const date = (id, on) => [() => on() ? $(id).value : "", v => { if (/^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v))) $(id).value = v; }];
 const sorting = (get, set, known) => [() => `${get().key}.${get().dir > 0 ? "up" : "down"}`, v => { const [key, way] = v.split("."); if (Object.hasOwn(known, key)) set({ key, dir: way === "up" ? 1 : -1 }); }];
 const words = id => [() => $(id).value.trim(), v => { $(id).value = v.slice(0, 60); }];
+const filterSetting = where => [() => FILTERS[where].list.filter(f => f.value !== null || f.op === "range" && f.value2 !== null).map(f => [f.stat, f.op, f.text.trim(), ...(f.op === "range" ? [f.text2.trim()] : [])].join(":")), list => {
+  FILTERS[where].list = list.slice(0, 10).map(x => x.split(":")).filter(([stat, op]) => Object.hasOwn(STATS, stat) && ["min", "max", "range"].includes(op))
+    .map(([stat, op, a = "", b = ""]) => ({ stat, op, text: a.slice(0, 20), value: parseAmount(a.slice(0, 20)), text2: b.slice(0, 20), value2: parseAmount(b.slice(0, 20)) }));
+  drawFilters(where);
+}];
+const rankSetting = id => oneOf(() => $(id).value, v => { if (![...$(id).options].some(o => o.value === v)) $(id).append(new Option(v)); $(id).value = v; }, () => ["", ...RANKS]);
 const SETTINGS = {
   changes: { period: pick("period"), type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
   progress: {
@@ -547,16 +567,12 @@ const SETTINGS = {
   activity: {
     quiet: [() => /^[1-9]\d*$/.test($("adays")?.value) ? $("adays").value : "", v => { if (/^[1-9]\d{0,3}$/.test(v)) quietFor = +v; }],
     days: oneOf(() => gridDays, v => { gridDays = v; }, () => ["7", "14", "30", "custom"]), from: date("afrom", () => gridDays === "custom"), to: date("ato", () => gridDays === "custom"),
-    show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), all: flag(() => allSquares, v => { allSquares = v; }),
+    show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), rank: rankSetting("arank"), find: words("asearch"), filter: filterSetting("activity"), all: flag(() => allSquares, v => { allSquares = v; }),
   },
   roster: {
-    view: oneOf(() => view, v => { view = v; }, () => Object.keys(VIEWS)), sort: sorting(() => sort, v => { sort = v; }, { ...STATS, name: 1, rank: 1, joined: 1 }), rank: oneOf(() => $("rank").value, v => { if (![...$("rank").options].some(o => o.value === v)) $("rank").append(new Option(v)); $("rank").value = v; }, () => RANKS),
+    view: oneOf(() => view, v => { view = v; }, () => Object.keys(VIEWS)), sort: sorting(() => sort, v => { sort = v; }, { ...STATS, name: 1, rank: 1, joined: 1 }), rank: rankSetting("rank"),
     find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
-    filter: [() => filters.filter(f => f.value !== null || f.op === "range" && f.value2 !== null).map(f => [f.stat, f.op, f.text.trim(), ...(f.op === "range" ? [f.text2.trim()] : [])].join(":")), list => {
-      filters = list.slice(0, 10).map(x => x.split(":")).filter(([stat, op]) => Object.hasOwn(STATS, stat) && ["min", "max", "range"].includes(op))
-        .map(([stat, op, a = "", b = ""]) => ({ stat, op, text: a.slice(0, 20), value: parseAmount(a.slice(0, 20)), text2: b.slice(0, 20), value2: parseAmount(b.slice(0, 20)) }));
-      drawFilters();
-    }],
+    filter: filterSetting("roster"),
   },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
@@ -575,9 +591,8 @@ function useLink() {
   for (const [name, [, set]] of Object.entries(known)) {
     if (name === "filter") set(settings.getAll(name));
     else if (settings.has(name)) set(settings.get(name));
-    else if (["all", "oldnames", "find"].includes(name)) set("");
+    else if (["all", "oldnames", "find", "rank"].includes(name)) set("");
   }
-  if (id === "roster" && !settings.has("rank")) $("rank").value = "";
 }
 // The page is drawn after it opens, so the browser can't jump to a section by itself.
 function showSection() {
@@ -752,11 +767,19 @@ function drawServerTable() {
   $("snorows").hidden = list.length > 0;
 }
 
-const active = () => filters.filter(f => bounds(f).some(v => v !== null));
+// Roster and Activity each have their own stat filters, so neither quietly hides people in the other.
+const FILTERS = { roster: { list: [], box: "filters", add: "add", draw: () => drawRoster() }, activity: { list: [], box: "afilters", add: "aadd", draw: () => drawActivity() } };
+const active = (where = "roster") => FILTERS[where].list.filter(f => bounds(f).some(v => v !== null));
+const matches = (m, where) => active(where).every(f => within(m[f.stat], bounds(f)));
+function addFilter(where) {
+  FILTERS[where].list.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null });
+  drawFilters(where); $(FILTERS[where].box).lastChild.querySelector("select").focus();
+}
 const within = (n, [lo, hi]) => n != null && (lo === null || n >= lo) && (hi === null || n <= hi);
 
-function drawFilters() {
-  $("filters").replaceChildren(...filters.map(f => {
+function drawFilters(where = "roster") {
+  const set = FILTERS[where];
+  $(set.box).replaceChildren(...set.list.map(f => {
     const row = el("div", "filter"), stat = el("select"), op = el("select"), input = el("input"), and = el("span", "", "and"), input2 = el("input"), hint = el("span", "hint"), drop = el("button", "plain", "Remove");
     stat.setAttribute("aria-label", "Stat"); op.setAttribute("aria-label", "Comparison"); 
     const basics = el("optgroup"); basics.label = "Basics"; basics.append(new Option(STATS.level[0], "level")); stat.append(basics);
@@ -771,12 +794,12 @@ function drawFilters() {
       f.text = input.value; f.value = parseAmount(f.text); f.text2 = input2.value; f.value2 = parseAmount(f.text2);
       const wrong = [input, range ? input2 : null].filter(i => i && i.value.trim() !== "" && parseAmount(i.value) === null), bad = wrong.length > 0;
       input.setAttribute("aria-invalid", wrong.includes(input)); input2.setAttribute("aria-invalid", wrong.includes(input2)); hint.textContent = bad ? "Enter a number like 500, 200K or 1.5B" : "";
-      drawRoster();
+      set.draw();
     };
     stat.onchange = () => { f.stat = stat.value; if (f.op !== "range") f.op = op.value = STATS[f.stat][2] ? "max" : "min"; read(); };
     op.onchange = () => { f.op = op.value; read(); };
     input.oninput = input2.oninput = read;
-    drop.onclick = () => { filters = filters.filter(x => x !== f); drawFilters(); drawRoster(); $("add").focus(); };
+    drop.onclick = () => { set.list = set.list.filter(x => x !== f); drawFilters(where); set.draw(); $(set.add).focus(); };
     row.append(stat, op, input, and, input2, drop, hint); read();
     return row;
   }));
@@ -825,7 +848,7 @@ function drawRoster() {
   };
   const useOld = $("oldnames").checked, formerly = m => q && !plain(m.name).includes(q) ? oldNames(m).filter(n => plain(n).includes(q)) : [];
   const list = members.filter(m => (plain(m.name).includes(q) || useOld && formerly(m).length) && (!wanted || m.rank === wanted)
-    && active().every(f => within(m[f.stat], bounds(f))))
+    && matches(m, "roster"))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
   $("rows").replaceChildren(...list.flatMap(m => {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
@@ -1006,6 +1029,13 @@ function activity(m) {
 }
 const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a.from && a.fresh(d) ? "off" : "none";
 const daysText = n => `${n} day${n === 1 ? "" : "s"}`;
+function fitTable() {
+  const box = $("ascroll"), table = box.firstChild, over = () => box.scrollWidth > box.clientWidth + 1;
+  table.classList.remove("tight", "tighter");
+  if (over()) table.classList.add("tight");
+  if (over()) table.classList.add("tighter");
+  box.scrollLeft = box.scrollWidth; // newest days first in view
+}
 function drawActivity() {
   $("activity").hidden = !history; if (!history) return;
   const at = history.at, latest = at[at.length - 1], tracked = (latest - at[0]) / DAY, most = Math.floor(tracked), today = dayOf(latest), firstDay = dayOf(at[0]);
@@ -1025,11 +1055,14 @@ function drawActivity() {
   else { const label = el("label", "", "or"); label.htmlFor = "adays"; const tail = el("span", "check"); tail.append(label, box, " days"); $("aquiet").replaceChildren(el("span", "check", "Quiet for at least"), ...buttons, tail); }
   $("ahint").textContent = valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.`;
 
-  const all = members.map(activity), isQuiet = a => valid && a.sure && a.quiet >= limit, quiet = all.filter(isQuiet), unsure = all.filter(a => !a.sure).length;
-  const active = all.filter(a => a.sure && a.seen && a.quiet < limit).length, fresh = all.length - active - quiet.length - unsure;
-  const power = list => list.reduce((n, a) => n + a.m.power, 0), share = power(all) ? power(quiet) / power(all) * 100 : 0, some = (n, one, many) => ` ${n} ${n === 1 ? one : many}`;
-  $("alead").replaceChildren(...(valid ? [
-    el("b", "", `${active} of ${all.length} members`), ` ${active === 1 ? "has" : "have"} been active in the last ${limit === 1 ? "day" : daysText(limit)}. `,
+  const q = plain($("asearch").value.trim()), rank = $("arank").value, filtered = !!(q || rank || active("activity").length);
+  $("aclear").hidden = !filtered && !FILTERS.activity.list.length;
+  // Everything below describes the members who match the filters.
+  const all = members.filter(m => plain(m.name).includes(q) && (!rank || m.rank === rank) && matches(m, "activity")).map(activity), isQuiet = a => valid && a.sure && a.quiet >= limit, quiet = all.filter(isQuiet), unsure = all.filter(a => !a.sure).length;
+  const playing = all.filter(a => a.sure && a.seen && a.quiet < limit).length, fresh = all.length - playing - quiet.length - unsure;
+  const power = list => list.reduce((n, m) => n + m.power, 0), share = power(members) ? power(quiet.map(a => a.m)) / power(members) * 100 : 0, some = (n, one, many) => ` ${n} ${n === 1 ? one : many}`;
+  $("alead").replaceChildren(...(!all.length ? ["No members match these filters."] : valid ? [
+    ...(filtered ? [`Of the ${all.length} matching member${all.length === 1 ? "" : "s"}, `, el("b", "", playing)] : [el("b", "", `${playing} of ${all.length} members`)]), ` ${playing === 1 ? "has" : "have"} been active in the last ${limit === 1 ? "day" : daysText(limit)}. `,
     quiet.length ? el("b", "", `${quiet.length} quiet`) : "Nobody has been quiet that long", quiet.length ? ` for ${daysText(limit)} or more, with ${share.toFixed(1)}% of the alliance's power.` : ".",
     (fresh ? some(fresh, "joined too recently to say.", "joined too recently to say.") : "") + (unsure ? some(unsure, "can't be judged because stfc.pro's data is out of date.", "can't be judged because stfc.pro's data is out of date.") : ""),
   ] : ["Choose how long counts as quiet."]));
@@ -1047,20 +1080,38 @@ function drawActivity() {
   $("ascroll").hidden = $("alist").hidden = !ok; if (!ok) { $("amore").hidden = true; return; }
   const days = Array.from({ length: to - from + 1 }, (_, i) => from + i), watched = watchedDays();
   for (const a of all) a.on = days.filter(d => a.days.has(d)).length;
-  const orders = { active: (a, b) => b.on - a.on || a.quiet - b.quiet, quiet: (a, b) => b.quiet - a.quiet, days: (a, b) => a.on - b.on || b.quiet - a.quiet, name: (a, b) => a.m.name.localeCompare(b.m.name) };
+  const level = m => { const i = RANKS.indexOf(m.rank); return i < 0 ? 99 : i; }, up = {
+    days: (a, b) => a.on - b.on || b.quiet - a.quiet, recent: (a, b) => a.quiet - b.quiet, "power-low": (a, b) => a.m.power - b.m.power,
+    "ops-low": (a, b) => a.m.level - b.m.level, rank: (a, b) => level(a.m) - level(b.m), name: (a, b) => a.m.name.localeCompare(b.m.name),
+  }, flip = f => (a, b) => f(b, a);
+  const orders = { ...up, active: flip(up.days), quiet: flip(up.recent), power: flip(up["power-low"]), ops: flip(up["ops-low"]), "rank-low": flip(up.rank), "name-z": flip(up.name) };
   const only = $("aonly").checked, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
   const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
-  $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} members`}, ${order.replace("by name", "sorted by name")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
+  $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
   const every = few && (!phone.matches || days.length <= 7);
 
-  const head = el("tr"), th = (text, cls) => { const n = el("th", cls, text); n.scope = "col"; return n; };
-  head.append(th("Member", "first"), th("Last active", "wide"), ...(few ? [] : [th("Active days", "wide")]), ...days.map((d, i) => {
-    const n = th("", "dayhead" + (every ? "" : " sparse"));
+  // Selecting a heading sorts by it, and again turns it round. The menu does the same on phones.
+  const columns = [
+    ["Member", "first", "name", "name-z"], ["Ops", "num meta", "ops", "ops-low", a => a.m.level], ["Rank", "meta roomy", "rank", "rank-low", a => a.m.rank], ["Power", "num meta roomy", "power", "power-low", a => big(a.m.power)],
+    // A filtered stat gets a column, so it's clear why someone is listed.
+    ...[...new Set(active("activity").map(f => f.stat))].filter(k => !["level", "power"].includes(k)).map(k => [STATS[k][0], "num meta roomy", null, null, a => show(a.m, k)]),
+    ["Last active", "date meta", "quiet", "recent", a => lastSeen(a)], ...(few ? [] : [["Active days", "num meta", "active", "days", a => a.on]]),
+  ];
+  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? ago(a.last) : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
+  const head = el("tr"), heading = ([text, cls, one, two], i) => {
+    const n = el("th", cls); n.scope = "col"; if (!one) { n.textContent = text; return n; }
+    const b = el("button", "", text); b.type = "button"; n.append(b);
+    if (now === one || now === two) n.setAttribute("aria-sort", (now === one) === (text === "Member") ? "ascending" : "descending");
+    b.onclick = () => { $("asort").value = now === one ? two : one; drawActivity(); $("ahead").firstChild.children[i].firstChild.focus(); };
+    return n;
+  };
+  head.append(...columns.map(heading), ...days.map((d, i) => {
+    const n = el("th", "dayhead" + (every ? "" : " sparse")); n.scope = "col";
     n.append(el("span", "", every ? new Date(d * DAY).getUTCDate() : (to - d) % 7 === 0 && (i > 3 || days.length < 4) ? dayName(d) : ""));
     n.style.width = 60 / days.length + "%"; n.title = dayName(d); n.setAttribute("aria-label", dayName(d)); return n;
   }));
-  const bars = el("tr", "share"), label = el("td", "first name", "Whole alliance"); label.append(el("span", "small", "Active each day"));
-  bars.append(label, el("td", "wide"), ...(few ? [] : [el("td", "wide")]), ...days.map(d => {
+  const bars = el("tr", "share"), label = el("td", "first name", filtered ? "Matching members" : "Whole alliance"); label.append(el("span", "small", "Active each day"));
+  bars.append(label, ...columns.slice(1).map(c => el("td", c[1])), ...days.map(d => {
     // On a day we only partly saw, the share is a minimum: more people may have played.
     const td = el("td", "sq"), whole = watched.has(d), partly = !whole && at.some(t => dayOf(t) === d);
     const known = all.filter(a => whole ? square(a, d, watched) !== "none" : a.from <= d), on = known.filter(a => a.days.has(d)).length, p = known.length ? Math.round(on / known.length * 100) : 0;
@@ -1073,20 +1124,17 @@ function drawActivity() {
   $("ahead").replaceChildren(head, bars);
   $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    const lastText = !a.sure ? "Not sure" : a.seen ? ago(a.last) : `Over ${daysText(Math.floor(a.quiet))} ago`;
-    const ops = el("span", "small", `Ops ${a.m.level}`); ops.append(el("span", "wide", `, ${a.m.rank}`)); if (!few) ops.append(el("span", "narrow phoneonly", `, ${a.on} active`));
-    words.append(ops, el("span", "small narrow", lastText));
-    who.append(planetImg(a.m.id, 28), words); name.append(who);
-    const last = el("td", "wide date", lastText); if (!a.seen && a.sure) last.append(el("span", "small", "Not seen active yet"));
-    tr.append(name, last, ...(few ? [] : [el("td", "wide num", a.on)]), ...days.map(d => {
+    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).toLowerCase() : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
+    who.append(planetImg(a.m.id, 24), words); name.append(who);
+    tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
       const text = `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "nothing yet" : "no data"}`;
       box.setAttribute("role", "img"); box.setAttribute("aria-label", text); td.title = text; td.append(box); return td;
     }));
     return tr;
   }));
-  if (!shown.length) { const tr = el("tr"), td = el("td", "empty", valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + 3; tr.append(td); $("arows").append(tr); }
-  $("ascroll").scrollLeft = $("ascroll").scrollWidth; // newest days first in view
+  if (!shown.length) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
+  fitTable();
   $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
 }
 
@@ -1163,6 +1211,8 @@ async function load() {
   members = Object.entries(state.members).map(([id, { stats, ...m }]) => ({
     id, ...m, ...stats, power_per_kill: stats?.ships_destroyed ? stats.power_destroyed / stats.ships_destroyed : null,
   }));
+  const pickedToo = $("arank").value;
+  $("arank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === pickedToo || members.some(m => m.rank === r)).map(r => new Option(r))); $("arank").value = pickedToo;
   const picked = $("rank").value;
   $("rank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === picked || members.some(m => m.rank === r)).map(r => new Option(r)));
   $("rank").value = picked;
@@ -1190,7 +1240,7 @@ async function tick() {
   try { await load(); }
   catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
-  $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
+  for (const where in FILTERS) $(FILTERS[where].add).onclick = () => addFilter(where);
   for (const b of $("punit").children) b.onclick = () => { unit = b.dataset.unit; drawProgress(); };
   $("pstat").onchange = $("pfrom").oninput = $("pto").oninput = drawProgress;
   $("aonly").onchange = () => {
@@ -1199,6 +1249,8 @@ async function tick() {
     drawActivity();
   };
   $("asort").onchange = $("afrom").oninput = $("ato").oninput = drawActivity;
+  $("asearch").oninput = $("arank").onchange = drawActivity;
+  $("aclear").onclick = () => { $("asearch").value = $("arank").value = ""; FILTERS.activity.list = []; drawFilters("activity"); drawActivity(); $("asearch").focus(); };
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
@@ -1210,6 +1262,8 @@ async function tick() {
     let moved = false; for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { moved = true; }, { once: true, passive: true });
     showSection(); requestAnimationFrame(() => requestAnimationFrame(() => moved || showSection())); document.fonts.ready.then(() => moved || showSection());
   }
+  let width = 0; new ResizeObserver(([e]) => { if (e.contentRect.width !== width) { width = e.contentRect.width; fitTable(); } }).observe($("ascroll"));
+  document.fonts.ready.then(fitTable);
   new ResizeObserver(drawLadder).observe($("ladder"));
   new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);

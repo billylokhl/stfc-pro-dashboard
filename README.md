@@ -39,7 +39,7 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 Shows who has been quiet and how regularly people play. A day counts as active when a stat only the player can raise goes up (`DOES` in `site/index.html`). Power, rankings and player power destroyed are left out because they change while someone is away. Days run midnight to midnight Pacific for every reader, so everyone sees the same boxes.
 
-Activity counts as soon as it is seen, even on a day that isn't over. Calling a day quiet needs the whole day: today, the first day, days with no check after noon Pacific, days before someone joined and days when stfc.pro's data for them was out of date show as "no data" unless they were active. Quiet lengths can't be chosen until there is enough history.
+Activity counts as soon as it is seen, even on a day that isn't over. Calling a day quiet needs the whole day: today, the first day, days with no check after noon Pacific, days before someone joined and days when stfc.pro's data for them was out of date show as "no data" unless they were active. Find, rank and stat filters work as in Roster but are separate from it, and the summary and daily percentages describe whoever matches. Select a column heading to sort. Quiet lengths can't be chosen until there is enough history.
 
 ## Former members
 
