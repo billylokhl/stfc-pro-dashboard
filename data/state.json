@@ -6,7 +6,7 @@
   "server": 63,
   "url": "https://stfc.pro/alliances/1057081481"
  },
- "data_as_of": "2026-12-25T21:34:18Z",
+ "data_as_of": "2026-12-26T00:15:55Z",
  "members": {
   "13902944": {
    "name": "LezriDax",
@@ -18,11 +18,11 @@
    "title": "Making It So",
    "stats": {
     "max_power": 74441632,
-    "global_rank": 102002,
-    "region_rank": 54628,
+    "global_rank": 102017,
+    "region_rank": 54637,
     "server_rank": 792,
-    "level_rank": 574,
-    "level_percentile": 83.2,
+    "level_rank": 576,
+    "level_percentile": 83.1,
     "arena": 0,
     "assessment": 74930752,
     "missions": 4601,
@@ -51,11 +51,11 @@
    "title": "Eight Years Among the Stars 💫",
    "stats": {
     "max_power": 685709,
-    "global_rank": 166390,
-    "region_rank": 91114,
+    "global_rank": 166441,
+    "region_rank": 91149,
     "server_rank": 1262,
-    "level_rank": 384,
-    "level_percentile": 89.8,
+    "level_rank": 389,
+    "level_percentile": 89.7,
     "arena": 0,
     "assessment": 29192,
     "missions": 503,
@@ -71,7 +71,7 @@
     "helps": 2198,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 0
+    "streak": 1
    }
   },
   "134814218": {
@@ -84,10 +84,10 @@
    "title": "Alliance Drone",
    "stats": {
     "max_power": 6085361,
-    "global_rank": 152478,
-    "region_rank": 83196,
+    "global_rank": 152510,
+    "region_rank": 83214,
     "server_rank": 1177,
-    "level_rank": 697,
+    "level_rank": 698,
     "level_percentile": 83.1,
     "arena": 0,
     "assessment": 57553,
@@ -117,11 +117,11 @@
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 149291184,
-    "global_rank": 84721,
-    "region_rank": 44687,
-    "server_rank": 655,
-    "level_rank": 444,
-    "level_percentile": 93.5,
+    "global_rank": 84754,
+    "region_rank": 44707,
+    "server_rank": 656,
+    "level_rank": 442,
+    "level_percentile": 93.6,
     "arena": 0,
     "assessment": 73215744,
     "missions": 2090,
@@ -137,7 +137,7 @@
     "helps": 221240,
     "rss_contributed": 9480,
     "iso_contributed": 0,
-    "streak": 49
+    "streak": 50
    }
   },
   "271162796": {
@@ -150,10 +150,10 @@
    "title": "Captain's Yule Log",
    "stats": {
     "max_power": 7971466240,
-    "global_rank": 6321,
-    "region_rank": 3163,
-    "server_rank": 44,
-    "level_rank": 1586,
+    "global_rank": 6332,
+    "region_rank": 3166,
+    "server_rank": 46,
+    "level_rank": 1589,
     "level_percentile": 46.3,
     "arena": 100,
     "assessment": 6499999744,
@@ -162,7 +162,7 @@
     "kd": 0.66,
     "ships_destroyed": 885,
     "player_damage": 921274548224,
-    "power_destroyed": 3499915264,
+    "power_destroyed": 4000289280,
     "hostiles_destroyed": 1055944,
     "hostile_damage": 2559707049927639000,
     "mined": 20577019904,
@@ -170,24 +170,24 @@
     "helps": 354022,
     "rss_contributed": 39000,
     "iso_contributed": 3628417500,
-    "streak": 723
+    "streak": 724
    }
   },
   "292574988": {
    "name": "5GoldenWhirls",
    "level": 70,
    "rank": "Operative",
-   "power": 4478956032,
+   "power": 4431934976,
    "joined": "2025-04-09",
    "stale": false,
    "title": "Status: Naughty",
    "stats": {
     "max_power": 4478956032,
-    "global_rank": 12706,
-    "region_rank": 6413,
+    "global_rank": 12712,
+    "region_rank": 6415,
     "server_rank": 90,
-    "level_rank": 3151,
-    "level_percentile": 47.2,
+    "level_rank": 3147,
+    "level_percentile": 47.3,
     "arena": 4225,
     "assessment": 6499999744,
     "missions": 5905,
@@ -195,7 +195,7 @@
     "kd": 0.43,
     "ships_destroyed": 2890,
     "player_damage": 3370753196032,
-    "power_destroyed": 10764532736,
+    "power_destroyed": 11041439744,
     "hostiles_destroyed": 616069,
     "hostile_damage": 3877143806474191000,
     "mined": 15534394368,
@@ -203,7 +203,7 @@
     "helps": 331675,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "300802538": {
@@ -216,11 +216,11 @@
    "title": "",
    "stats": {
     "max_power": 414521824,
-    "global_rank": 58538,
-    "region_rank": 29875,
+    "global_rank": 58553,
+    "region_rank": 29883,
     "server_rank": 466,
     "level_rank": 1664,
-    "level_percentile": 62.7,
+    "level_percentile": 62.6,
     "arena": 0,
     "assessment": 372828128,
     "missions": 4037,
@@ -228,7 +228,7 @@
     "kd": 1.02,
     "ships_destroyed": 6125,
     "player_damage": 101067636736,
-    "power_destroyed": 1164299392,
+    "power_destroyed": 1898341632,
     "hostiles_destroyed": 978488,
     "hostile_damage": 1533197561102336,
     "mined": 8062502400,
@@ -236,21 +236,21 @@
     "helps": 352776,
     "rss_contributed": 30780,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "316260000": {
    "name": "MerryGeronimo",
    "level": 61,
    "rank": "Operative",
-   "power": 764901184,
+   "power": 764977408,
    "joined": "2024-02-03",
    "stale": false,
    "title": "Resistance Is Optional",
    "stats": {
     "max_power": 819523072,
-    "global_rank": 46240,
-    "region_rank": 23131,
+    "global_rank": 46247,
+    "region_rank": 23135,
     "server_rank": 346,
     "level_rank": 195,
     "level_percentile": 93.8,
@@ -269,7 +269,7 @@
     "helps": 236780,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "337253258": {
@@ -282,11 +282,11 @@
    "title": "",
    "stats": {
     "max_power": 1523167616,
-    "global_rank": 32681,
-    "region_rank": 16249,
+    "global_rank": 32693,
+    "region_rank": 16255,
     "server_rank": 248,
-    "level_rank": 4765,
-    "level_percentile": 19.2,
+    "level_rank": 4756,
+    "level_percentile": 19.3,
     "arena": 0,
     "assessment": 6499999744,
     "missions": 7834,
@@ -294,7 +294,7 @@
     "kd": 0.73,
     "ships_destroyed": 3023,
     "player_damage": 234151215104,
-    "power_destroyed": 1618693504,
+    "power_destroyed": 2242683904,
     "hostiles_destroyed": 1087880,
     "hostile_damage": 1694072403056918500,
     "mined": 18930939904,
@@ -302,24 +302,24 @@
     "helps": 428369,
     "rss_contributed": 8400,
     "iso_contributed": 0,
-    "streak": 95
+    "streak": 96
    }
   },
   "361313873": {
    "name": "nēøĐ1554",
    "level": 73,
    "rank": "Operative",
-   "power": 7378970112,
+   "power": 9049806848,
    "joined": "2023-02-20",
    "stale": false,
    "title": "",
    "stats": {
-    "max_power": 7378970112,
-    "global_rank": 6975,
-    "region_rank": 3460,
-    "server_rank": 50,
-    "level_rank": 2527,
-    "level_percentile": 5.6,
+    "max_power": 9049806848,
+    "global_rank": 4954,
+    "region_rank": 2566,
+    "server_rank": 34,
+    "level_rank": 2103,
+    "level_percentile": 21.4,
     "arena": 8275,
     "assessment": 6499999744,
     "missions": 6002,
@@ -327,7 +327,7 @@
     "kd": 0.81,
     "ships_destroyed": 4011,
     "player_damage": 4362275389440,
-    "power_destroyed": 14267981824,
+    "power_destroyed": 14355817472,
     "hostiles_destroyed": 1068799,
     "hostile_damage": 5249455539095601000,
     "mined": 12644762624,
@@ -335,7 +335,7 @@
     "helps": 504942,
     "rss_contributed": 13680,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "380799586": {
@@ -348,11 +348,11 @@
    "title": "Lord of Cakes 🎂",
    "stats": {
     "max_power": 73894152,
-    "global_rank": 102226,
-    "region_rank": 54754,
+    "global_rank": 102241,
+    "region_rank": 54765,
     "server_rank": 794,
     "level_rank": 1076,
-    "level_percentile": 68.3,
+    "level_percentile": 68.2,
     "arena": 0,
     "assessment": 7990320,
     "missions": 2275,
@@ -368,24 +368,24 @@
     "helps": 120703,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 335
+    "streak": 336
    }
   },
   "407714548": {
    "name": "Accio7of9Bunz",
    "level": 67,
    "rank": "Operative",
-   "power": 2251632384,
+   "power": 2312715776,
    "joined": "2026-09-12",
    "stale": false,
    "title": "Captain's Yule Log",
    "stats": {
-    "max_power": 2268945152,
-    "global_rank": 24905,
-    "region_rank": 12277,
-    "server_rank": 179,
-    "level_rank": 1592,
-    "level_percentile": 73,
+    "max_power": 2312715776,
+    "global_rank": 24553,
+    "region_rank": 12119,
+    "server_rank": 177,
+    "level_rank": 1426,
+    "level_percentile": 75.8,
     "arena": 1155,
     "assessment": 6499999744,
     "missions": 7141,
@@ -401,23 +401,23 @@
     "helps": 9202975,
     "rss_contributed": 234000,
     "iso_contributed": 1334280000,
-    "streak": 103
+    "streak": 104
    }
   },
   "415624799": {
    "name": "jacksons8888",
    "level": 63,
    "rank": "Commodore",
-   "power": 1077147264,
+   "power": 1128595584,
    "joined": "2024-12-29",
    "stale": false,
    "title": "Battlelines Survivor",
    "stats": {
     "max_power": 1166974080,
-    "global_rank": 39676,
-    "region_rank": 19682,
+    "global_rank": 39689,
+    "region_rank": 19689,
     "server_rank": 292,
-    "level_rank": 246,
+    "level_rank": 247,
     "level_percentile": 94.7,
     "arena": 590,
     "assessment": 6499999744,
@@ -426,7 +426,7 @@
     "kd": 1.1,
     "ships_destroyed": 10714,
     "player_damage": 2996557840384,
-    "power_destroyed": 7934438400,
+    "power_destroyed": 10723451904,
     "hostiles_destroyed": 1511690,
     "hostile_damage": 2480436934489407500,
     "mined": 25302093824,
@@ -434,7 +434,7 @@
     "helps": 503739,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "509113139": {
@@ -447,11 +447,11 @@
    "title": "Resistance Is Optional",
    "stats": {
     "max_power": 8771032064,
-    "global_rank": 5180,
-    "region_rank": 2664,
-    "server_rank": 35,
-    "level_rank": 70,
-    "level_percentile": 97.2,
+    "global_rank": 5193,
+    "region_rank": 2668,
+    "server_rank": 36,
+    "level_rank": 69,
+    "level_percentile": 97.3,
     "arena": 8740,
     "assessment": 6499999744,
     "missions": 8721,
@@ -459,7 +459,7 @@
     "kd": 1.19,
     "ships_destroyed": 4180,
     "player_damage": 2187235426304,
-    "power_destroyed": 1935286912,
+    "power_destroyed": 2106878080,
     "hostiles_destroyed": 1303861,
     "hostile_damage": 12758636171689460000,
     "mined": 17660311552,
@@ -467,7 +467,7 @@
     "helps": 206675,
     "rss_contributed": 23400,
     "iso_contributed": 9192211835,
-    "streak": 125
+    "streak": 126
    }
   },
   "556816125": {
@@ -480,10 +480,10 @@
    "title": "",
    "stats": {
     "max_power": 130279152,
-    "global_rank": 87297,
-    "region_rank": 46222,
+    "global_rank": 87327,
+    "region_rank": 46242,
     "server_rank": 684,
-    "level_rank": 79,
+    "level_rank": 80,
     "level_percentile": 98.4,
     "arena": 310,
     "assessment": 134204848,
@@ -492,7 +492,7 @@
     "kd": 0.73,
     "ships_destroyed": 2435,
     "player_damage": 9381577728,
-    "power_destroyed": 215738608,
+    "power_destroyed": 251648752,
     "hostiles_destroyed": 547777,
     "hostile_damage": 1775520287031296,
     "mined": 3668478720,
@@ -513,11 +513,11 @@
    "title": "Winter Voyager",
    "stats": {
     "max_power": 508948704,
-    "global_rank": 54086,
-    "region_rank": 27425,
-    "server_rank": 426,
-    "level_rank": 338,
-    "level_percentile": 92.4,
+    "global_rank": 54105,
+    "region_rank": 27438,
+    "server_rank": 427,
+    "level_rank": 342,
+    "level_percentile": 92.3,
     "arena": 58020,
     "assessment": 532687392,
     "missions": 5171,
@@ -533,24 +533,24 @@
     "helps": 196112,
     "rss_contributed": 20460,
     "iso_contributed": 509400000,
-    "streak": 81
+    "streak": 82
    }
   },
   "754225990": {
    "name": "Wardog83",
    "level": 57,
    "rank": "Operative",
-   "power": 313323136,
+   "power": 313323200,
    "joined": "2024-12-14",
    "stale": false,
    "title": "Festive Frontier",
    "stats": {
     "max_power": 323768032,
-    "global_rank": 65202,
-    "region_rank": 33649,
+    "global_rank": 65218,
+    "region_rank": 33661,
     "server_rank": 516,
-    "level_rank": 1579,
-    "level_percentile": 53.4,
+    "level_rank": 1580,
+    "level_percentile": 53.3,
     "arena": 0,
     "assessment": 250970512,
     "missions": 3880,
@@ -558,7 +558,7 @@
     "kd": 0.43,
     "ships_destroyed": 2346,
     "player_damage": 12627386368,
-    "power_destroyed": 226997568,
+    "power_destroyed": 227237424,
     "hostiles_destroyed": 655777,
     "hostile_damage": 12977470244388864,
     "mined": 2037115520,
@@ -566,23 +566,23 @@
     "helps": 298768,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "777528005": {
    "name": "ObiTekKenobi",
    "level": 69,
    "rank": "Operative",
-   "power": 2638010368,
+   "power": 2652211200,
    "joined": "2024-04-30",
    "stale": false,
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 2782406400,
-    "global_rank": 20061,
-    "region_rank": 9938,
+    "global_rank": 20078,
+    "region_rank": 9947,
     "server_rank": 146,
-    "level_rank": 3326,
+    "level_rank": 3322,
     "level_percentile": 33.5,
     "arena": 470,
     "assessment": 1036067648,
@@ -591,7 +591,7 @@
     "kd": 1.27,
     "ships_destroyed": 4141,
     "player_damage": 466891014144,
-    "power_destroyed": 2539487744,
+    "power_destroyed": 3001270272,
     "hostiles_destroyed": 818186,
     "hostile_damage": 3173737839674261500,
     "mined": 23743229952,
@@ -599,7 +599,7 @@
     "helps": 257579,
     "rss_contributed": 75000,
     "iso_contributed": 0,
-    "streak": 213
+    "streak": 214
    }
   },
   "866976908": {
@@ -612,11 +612,11 @@
    "title": "Tribble All The Way",
    "stats": {
     "max_power": 8042580992,
-    "global_rank": 6222,
-    "region_rank": 3128,
-    "server_rank": 43,
-    "level_rank": 262,
-    "level_percentile": 89.5,
+    "global_rank": 6229,
+    "region_rank": 3131,
+    "server_rank": 45,
+    "level_rank": 260,
+    "level_percentile": 89.6,
     "arena": 280,
     "assessment": 6499999744,
     "missions": 3904,
@@ -624,7 +624,7 @@
     "kd": 1.25,
     "ships_destroyed": 6036,
     "player_damage": 1919261605888,
-    "power_destroyed": 3953073152,
+    "power_destroyed": 12745522176,
     "hostiles_destroyed": 413030,
     "hostile_damage": 1744199000728273000,
     "mined": 6048647680,
@@ -632,24 +632,24 @@
     "helps": 701845,
     "rss_contributed": 39000,
     "iso_contributed": 6401822980,
-    "streak": 73
+    "streak": 74
    }
   },
   "877647512": {
    "name": "baka69",
    "level": 58,
    "rank": "Operative",
-   "power": 405680096,
+   "power": 414607200,
    "joined": "2025-02-15",
    "stale": false,
    "title": "Copy That!",
    "stats": {
     "max_power": 419421536,
-    "global_rank": 58253,
-    "region_rank": 29719,
+    "global_rank": 58277,
+    "region_rank": 29734,
     "server_rank": 465,
-    "level_rank": 708,
-    "level_percentile": 71.8,
+    "level_rank": 710,
+    "level_percentile": 71.7,
     "arena": 100,
     "assessment": 299188224,
     "missions": 3071,
@@ -657,7 +657,7 @@
     "kd": 0.3,
     "ships_destroyed": 1131,
     "player_damage": 4860696064,
-    "power_destroyed": 107045264,
+    "power_destroyed": 107307520,
     "hostiles_destroyed": 587161,
     "hostile_damage": 52589499422605310,
     "mined": 10315997184,
@@ -665,32 +665,32 @@
     "helps": 147234,
     "rss_contributed": 18000,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "935482822": {
    "name": "Mrssugarplumdani26",
    "level": 68,
    "rank": "Premier",
-   "power": 2428163584,
+   "power": 2428335616,
    "joined": "2026-09-10",
    "stale": false,
    "title": "Captain's Yule Log",
    "stats": {
-    "max_power": 2428163584,
-    "global_rank": 23347,
-    "region_rank": 11589,
+    "max_power": 2428335616,
+    "global_rank": 23363,
+    "region_rank": 11594,
     "server_rank": 173,
-    "level_rank": 2677,
-    "level_percentile": 31.8,
+    "level_rank": 2686,
+    "level_percentile": 31.7,
     "arena": 405,
     "assessment": 6499999744,
     "missions": 6092,
-    "prestige": 3110000,
+    "prestige": 3410000,
     "kd": 0.5,
     "ships_destroyed": 1200,
     "player_damage": 25119858688,
-    "power_destroyed": 391564704,
+    "power_destroyed": 392170656,
     "hostiles_destroyed": 327268,
     "hostile_damage": 1250936506592264200,
     "mined": 2843614464,
@@ -698,24 +698,24 @@
     "helps": 1042635,
     "rss_contributed": 3576360,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "1026600452": {
    "name": "LWLC63",
    "level": 57,
    "rank": "Operative",
-   "power": 237497744,
+   "power": 242483600,
    "joined": "2024-12-14",
    "stale": false,
    "title": "Making It So",
    "stats": {
-    "max_power": 239873664,
-    "global_rank": 75327,
-    "region_rank": 39393,
-    "server_rank": 583,
-    "level_rank": 2821,
-    "level_percentile": 16.6,
+    "max_power": 242483600,
+    "global_rank": 75029,
+    "region_rank": 39217,
+    "server_rank": 582,
+    "level_rank": 2798,
+    "level_percentile": 17.3,
     "arena": 0,
     "assessment": 250000000,
     "missions": 2365,
@@ -731,7 +731,7 @@
     "helps": 188248,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 300
+    "streak": 301
    }
   },
   "1057927903": {
@@ -744,10 +744,10 @@
    "title": "The Rogue",
    "stats": {
     "max_power": 372859840,
-    "global_rank": 61080,
-    "region_rank": 31307,
+    "global_rank": 61101,
+    "region_rank": 31322,
     "server_rank": 490,
-    "level_rank": 552,
+    "level_rank": 553,
     "level_percentile": 93.8,
     "arena": 1760,
     "assessment": 334192704,
@@ -764,23 +764,23 @@
     "helps": 92614,
     "rss_contributed": 24000,
     "iso_contributed": 0,
-    "streak": 153
+    "streak": 154
    }
   },
   "1099212616": {
    "name": "JCSkynet66",
    "level": 56,
    "rank": "Operative",
-   "power": 319908672,
+   "power": 319910656,
    "joined": "2024-02-02",
    "stale": false,
    "title": "Legacy of Eight",
    "stats": {
-    "max_power": 319908672,
-    "global_rank": 65610,
-    "region_rank": 33892,
+    "max_power": 319910656,
+    "global_rank": 65628,
+    "region_rank": 33905,
     "server_rank": 518,
-    "level_rank": 2000,
+    "level_rank": 2002,
     "level_percentile": 77.4,
     "arena": 100,
     "assessment": 166769472,
@@ -810,11 +810,11 @@
    "title": "",
    "stats": {
     "max_power": 37807260,
-    "global_rank": 120174,
-    "region_rank": 64956,
+    "global_rank": 120194,
+    "region_rank": 64968,
     "server_rank": 923,
     "level_rank": 4605,
-    "level_percentile": 49.8,
+    "level_percentile": 49.7,
     "arena": 0,
     "assessment": 0,
     "missions": 704,
@@ -830,7 +830,7 @@
     "helps": 121149,
     "rss_contributed": 528,
     "iso_contributed": 0,
-    "streak": 64
+    "streak": 65
    }
   },
   "1168535063": {
@@ -843,11 +843,11 @@
    "title": "Making It So",
    "stats": {
     "max_power": 157265487,
-    "global_rank": 83850,
-    "region_rank": 44201,
+    "global_rank": 83870,
+    "region_rank": 44215,
     "server_rank": 648,
-    "level_rank": 2103,
-    "level_percentile": 50,
+    "level_rank": 2107,
+    "level_percentile": 49.8,
     "arena": 255,
     "assessment": 26750784,
     "missions": 2183,
@@ -870,14 +870,14 @@
    "name": "Bılly",
    "level": 62,
    "rank": "Operative",
-   "power": 1017617984,
+   "power": 1035442560,
    "joined": "2025-10-23",
    "stale": false,
    "title": "Status: Naughty",
    "stats": {
     "max_power": 1054640768,
-    "global_rank": 40955,
-    "region_rank": 20401,
+    "global_rank": 40967,
+    "region_rank": 20408,
     "server_rank": 302,
     "level_rank": 33,
     "level_percentile": 99,
@@ -888,32 +888,32 @@
     "kd": 1.61,
     "ships_destroyed": 3725,
     "player_damage": 7886601715712,
-    "power_destroyed": 20182001664,
+    "power_destroyed": 21092755456,
     "hostiles_destroyed": 387778,
     "hostile_damage": 454059372687917060,
     "mined": 5273330176,
     "raided": 1171378107580416,
     "helps": 56364,
     "rss_contributed": 6000,
-    "iso_contributed": 1501898650,
-    "streak": 429
+    "iso_contributed": 1503098650,
+    "streak": 430
    }
   },
   "1303353315": {
-   "name": "MerryButtermas",
+   "name": "Maplebutter",
    "level": 74,
    "rank": "Admiral",
-   "power": 11038434304,
+   "power": 16307548160,
    "joined": "2026-01-19",
    "stale": false,
    "title": "The Anomaly",
    "stats": {
-    "max_power": 16269068288,
-    "global_rank": 1581,
-    "region_rank": 943,
+    "max_power": 16307548160,
+    "global_rank": 1579,
+    "region_rank": 941,
     "server_rank": 11,
-    "level_rank": 631,
-    "level_percentile": 52.3,
+    "level_rank": 629,
+    "level_percentile": 52.5,
     "arena": 65000,
     "assessment": 6499999744,
     "missions": 7640,
@@ -921,7 +921,7 @@
     "kd": 3.35,
     "ships_destroyed": 113161,
     "player_damage": 880229186797568,
-    "power_destroyed": 2610075795456,
+    "power_destroyed": 2816012189696,
     "hostiles_destroyed": 1605303,
     "hostile_damage": 21057628991863652000,
     "mined": 215807442944,
@@ -929,24 +929,24 @@
     "helps": 333435520,
     "rss_contributed": 50580,
     "iso_contributed": 3681125000,
-    "streak": 502
+    "streak": 503
    }
   },
   "1304759236": {
    "name": "CygnusX1og",
    "level": 60,
    "rank": "Operative",
-   "power": 580395520,
+   "power": 547021504,
    "joined": "2022-01-04",
    "stale": false,
    "title": "Fun will commence",
    "stats": {
     "max_power": 582603968,
-    "global_rank": 51810,
-    "region_rank": 26112,
+    "global_rank": 51822,
+    "region_rank": 26120,
     "server_rank": 400,
-    "level_rank": 733,
-    "level_percentile": 75.1,
+    "level_rank": 732,
+    "level_percentile": 75.2,
     "arena": 220,
     "assessment": 509318848,
     "missions": 3399,
@@ -962,7 +962,7 @@
     "helps": 387523,
     "rss_contributed": 33600,
     "iso_contributed": 5639052750,
-    "streak": 324
+    "streak": 325
    }
   },
   "1390301281": {
@@ -975,11 +975,11 @@
    "title": "Captain's Yule Log",
    "stats": {
     "max_power": 4417133056,
-    "global_rank": 13438,
-    "region_rank": 6742,
+    "global_rank": 13446,
+    "region_rank": 6745,
     "server_rank": 99,
-    "level_rank": 3759,
-    "level_percentile": 37,
+    "level_rank": 3754,
+    "level_percentile": 37.1,
     "arena": 285,
     "assessment": 6499999744,
     "missions": 6296,
@@ -987,7 +987,7 @@
     "kd": 0.75,
     "ships_destroyed": 4104,
     "player_damage": 882637406208,
-    "power_destroyed": 2062576512,
+    "power_destroyed": 3077260288,
     "hostiles_destroyed": 844820,
     "hostile_damage": 1674816518480724000,
     "mined": 14384998400,
@@ -995,7 +995,7 @@
     "helps": 276383,
     "rss_contributed": 30600,
     "iso_contributed": 0,
-    "streak": 22
+    "streak": 23
    }
   },
   "1401440227": {
@@ -1008,11 +1008,11 @@
    "title": "",
    "stats": {
     "max_power": 1313579648,
-    "global_rank": 37100,
-    "region_rank": 18406,
+    "global_rank": 37106,
+    "region_rank": 18410,
     "server_rank": 275,
-    "level_rank": 2966,
-    "level_percentile": 36,
+    "level_rank": 2963,
+    "level_percentile": 36.1,
     "arena": 945,
     "assessment": 821157056,
     "missions": 4805,
@@ -1020,7 +1020,7 @@
     "kd": 2.81,
     "ships_destroyed": 62299,
     "player_damage": 1993700278272,
-    "power_destroyed": 6232659968,
+    "power_destroyed": 7701818368,
     "hostiles_destroyed": 562325,
     "hostile_damage": 15188831867240448,
     "mined": 4196192000,
@@ -1041,8 +1041,8 @@
    "title": "",
    "stats": {
     "max_power": 579958798,
-    "global_rank": 51876,
-    "region_rank": 26154,
+    "global_rank": 51890,
+    "region_rank": 26165,
     "server_rank": 402,
     "level_rank": 758,
     "level_percentile": 74.3,
@@ -1053,7 +1053,7 @@
     "kd": 0.96,
     "ships_destroyed": 3718,
     "player_damage": 192658718720,
-    "power_destroyed": 339292736,
+    "power_destroyed": 547723456,
     "hostiles_destroyed": 785699,
     "hostile_damage": 100225312415023100,
     "mined": 9297108992,
@@ -1074,10 +1074,10 @@
    "title": "",
    "stats": {
     "max_power": 307021536,
-    "global_rank": 67079,
-    "region_rank": 34710,
+    "global_rank": 67101,
+    "region_rank": 34719,
     "server_rank": 527,
-    "level_rank": 2622,
+    "level_rank": 2624,
     "level_percentile": 70.4,
     "arena": 0,
     "assessment": 10000000,
@@ -1107,11 +1107,11 @@
    "title": "Alliance Drone",
    "stats": {
     "max_power": 178471152,
-    "global_rank": 81699,
-    "region_rank": 42925,
+    "global_rank": 81717,
+    "region_rank": 42933,
     "server_rank": 629,
-    "level_rank": 280,
-    "level_percentile": 90.2,
+    "level_rank": 283,
+    "level_percentile": 90.1,
     "arena": 100,
     "assessment": 169579392,
     "missions": 2855,
@@ -1127,7 +1127,7 @@
     "helps": 179821,
     "rss_contributed": 0,
     "iso_contributed": 2256971400,
-    "streak": 1
+    "streak": 2
    }
   },
   "1675973319": {
@@ -1140,11 +1140,11 @@
    "title": "Resistance Is Optional",
    "stats": {
     "max_power": 11407430656,
-    "global_rank": 3327,
-    "region_rank": 1786,
-    "server_rank": 22,
-    "level_rank": 1201,
-    "level_percentile": 55.2,
+    "global_rank": 3334,
+    "region_rank": 1790,
+    "server_rank": 23,
+    "level_rank": 1203,
+    "level_percentile": 55.1,
     "arena": 290,
     "assessment": 6499999744,
     "missions": 3669,
@@ -1160,24 +1160,24 @@
     "helps": 202483,
     "rss_contributed": 129600,
     "iso_contributed": 22977255,
-    "streak": 17
+    "streak": 18
    }
   },
   "1702298677": {
    "name": "TheOnlyOracle",
    "level": 68,
    "rank": "Operative",
-   "power": 2586280704,
+   "power": 2710526208,
    "joined": "2024-12-04",
    "stale": false,
    "title": "Making It So",
    "stats": {
     "max_power": 2774425600,
-    "global_rank": 20148,
-    "region_rank": 9978,
+    "global_rank": 20158,
+    "region_rank": 9981,
     "server_rank": 147,
-    "level_rank": 1238,
-    "level_percentile": 68.5,
+    "level_rank": 1242,
+    "level_percentile": 68.4,
     "arena": 610,
     "assessment": 2237615616,
     "missions": 4183,
@@ -1193,7 +1193,7 @@
     "helps": 438659,
     "rss_contributed": 222000,
     "iso_contributed": 0,
-    "streak": 536
+    "streak": 537
    }
   },
   "1707308502": {
@@ -1206,11 +1206,11 @@
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 4392856064,
-    "global_rank": 13723,
-    "region_rank": 6874,
+    "global_rank": 13728,
+    "region_rank": 6876,
     "server_rank": 101,
-    "level_rank": 3995,
-    "level_percentile": 33.1,
+    "level_rank": 3988,
+    "level_percentile": 33.2,
     "arena": 195,
     "assessment": 6499999744,
     "missions": 3324,
@@ -1239,11 +1239,11 @@
    "title": "Status: Nice",
    "stats": {
     "max_power": 351206688,
-    "global_rank": 62685,
-    "region_rank": 32202,
+    "global_rank": 62704,
+    "region_rank": 32216,
     "server_rank": 500,
-    "level_rank": 1103,
-    "level_percentile": 67.4,
+    "level_rank": 1102,
+    "level_percentile": 67.5,
     "arena": 0,
     "assessment": 274227200,
     "missions": 4479,
@@ -1259,24 +1259,24 @@
     "helps": 248747,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 42
+    "streak": 43
    }
   },
   "1761335201": {
    "name": "Zakrith",
    "level": 55,
    "rank": "Operative",
-   "power": 298749728,
+   "power": 297188288,
    "joined": "2025-02-20",
    "stale": false,
    "title": "Love is Universal 🌈",
    "stats": {
     "max_power": 305298720,
-    "global_rank": 67285,
-    "region_rank": 34828,
+    "global_rank": 67301,
+    "region_rank": 34838,
     "server_rank": 530,
-    "level_rank": 754,
-    "level_percentile": 84,
+    "level_rank": 752,
+    "level_percentile": 84.1,
     "arena": 0,
     "assessment": 148927360,
     "missions": 3055,
@@ -1292,7 +1292,7 @@
     "helps": 113104,
     "rss_contributed": 8400,
     "iso_contributed": 0,
-    "streak": 24
+    "streak": 25
    }
   },
   "1763716597": {
@@ -1305,11 +1305,11 @@
    "title": "Eight Years Among the Stars 💫",
    "stats": {
     "max_power": 2135813,
-    "global_rank": 161362,
-    "region_rank": 88299,
+    "global_rank": 161402,
+    "region_rank": 88323,
     "server_rank": 1234,
-    "level_rank": 796,
-    "level_percentile": 66.3,
+    "level_rank": 792,
+    "level_percentile": 66.4,
     "arena": 0,
     "assessment": 10000,
     "missions": 366,
@@ -1325,24 +1325,24 @@
     "helps": 1293,
     "rss_contributed": 0,
     "iso_contributed": 300000,
-    "streak": 0
+    "streak": 1
    }
   },
   "1856323317": {
    "name": "Livinonedge",
    "level": 63,
    "rank": "Operative",
-   "power": 932964992,
+   "power": 927761152,
    "joined": "2024-02-02",
    "stale": false,
    "title": "Failed the Kobayashi Maru",
    "stats": {
     "max_power": 977768896,
-    "global_rank": 42242,
-    "region_rank": 21081,
+    "global_rank": 42251,
+    "region_rank": 21087,
     "server_rank": 313,
-    "level_rank": 1100,
-    "level_percentile": 76.2,
+    "level_rank": 1102,
+    "level_percentile": 76.1,
     "arena": 0,
     "assessment": 365423648,
     "missions": 3757,
@@ -1358,24 +1358,24 @@
     "helps": 176009,
     "rss_contributed": 9168,
     "iso_contributed": 0,
-    "streak": 5
+    "streak": 6
    }
   },
   "1887478465": {
    "name": "USSPlatypus",
    "level": 58,
    "rank": "Operative",
-   "power": 462755904,
+   "power": 467423808,
    "joined": "2021-09-22",
    "stale": false,
    "title": "",
    "stats": {
     "max_power": 478153312,
-    "global_rank": 55379,
-    "region_rank": 28135,
+    "global_rank": 55400,
+    "region_rank": 28149,
     "server_rank": 442,
-    "level_rank": 269,
-    "level_percentile": 89.3,
+    "level_rank": 272,
+    "level_percentile": 89.2,
     "arena": 2690,
     "assessment": 299717344,
     "missions": 4110,
@@ -1383,7 +1383,7 @@
     "kd": 0.3,
     "ships_destroyed": 1251,
     "player_damage": 27806840832,
-    "power_destroyed": 508983168,
+    "power_destroyed": 712002496,
     "hostiles_destroyed": 545334,
     "hostile_damage": 124212558734295040,
     "mined": 4993167360,
@@ -1391,7 +1391,7 @@
     "helps": 277632,
     "rss_contributed": 72,
     "iso_contributed": 3126497875,
-    "streak": 621
+    "streak": 622
    }
   },
   "1913719179": {
@@ -1404,10 +1404,10 @@
    "title": "Captain's Yule Log",
    "stats": {
     "max_power": 861178880,
-    "global_rank": 45000,
-    "region_rank": 22496,
+    "global_rank": 45014,
+    "region_rank": 22505,
     "server_rank": 338,
-    "level_rank": 4439,
+    "level_rank": 4438,
     "level_percentile": 30.3,
     "arena": 255,
     "assessment": 1108953600,
@@ -1424,24 +1424,24 @@
     "helps": 290081,
     "rss_contributed": 12960,
     "iso_contributed": 0,
-    "streak": 93
+    "streak": 94
    }
   },
   "2008038437": {
    "name": "WaywardOldSalt",
    "level": 66,
    "rank": "Operative",
-   "power": 1600945792,
+   "power": 1520341760,
    "joined": "2023-04-17",
    "stale": false,
    "title": "Alliance Drone",
    "stats": {
     "max_power": 1614328064,
-    "global_rank": 30981,
-    "region_rank": 15382,
+    "global_rank": 30992,
+    "region_rank": 15387,
     "server_rank": 233,
-    "level_rank": 2194,
-    "level_percentile": 57.3,
+    "level_rank": 2198,
+    "level_percentile": 57.2,
     "arena": 0,
     "assessment": 407545152,
     "missions": 4020,
@@ -1449,7 +1449,7 @@
     "kd": 0.25,
     "ships_destroyed": 480,
     "player_damage": 282699890688,
-    "power_destroyed": 58794296,
+    "power_destroyed": 97231160,
     "hostiles_destroyed": 363477,
     "hostile_damage": 61213368551211010,
     "mined": 4722204160,
@@ -1457,23 +1457,23 @@
     "helps": 215363,
     "rss_contributed": 4800,
     "iso_contributed": 0,
-    "streak": 185
+    "streak": 186
    }
   },
   "2011087650": {
    "name": "00anthem00",
    "level": 50,
    "rank": "Operative",
-   "power": 79330168,
+   "power": 78245416,
    "joined": "2023-02-12",
    "stale": false,
    "title": "Resistance Is Optional",
    "stats": {
     "max_power": 79330168,
-    "global_rank": 100063,
-    "region_rank": 53503,
+    "global_rank": 100084,
+    "region_rank": 53514,
     "server_rank": 779,
-    "level_rank": 3911,
+    "level_rank": 3910,
     "level_percentile": 43,
     "arena": 0,
     "assessment": 38384460,
@@ -1490,24 +1490,24 @@
     "helps": 115140,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 226
+    "streak": 227
    }
   },
   "2024301576": {
    "name": "UnderNewMgr",
    "level": 65,
    "rank": "Operative",
-   "power": 1260939264,
+   "power": 1260960256,
    "joined": "2025-07-05",
    "stale": false,
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 1279036160,
-    "global_rank": 37930,
-    "region_rank": 18798,
+    "global_rank": 37936,
+    "region_rank": 18801,
     "server_rank": 282,
-    "level_rank": 3364,
-    "level_percentile": 27.4,
+    "level_rank": 3361,
+    "level_percentile": 27.5,
     "arena": 10390,
     "assessment": 529074624,
     "missions": 4729,
@@ -1515,15 +1515,15 @@
     "kd": 1.67,
     "ships_destroyed": 13837,
     "player_damage": 677042126848,
-    "power_destroyed": 1475080960,
+    "power_destroyed": 2955184384,
     "hostiles_destroyed": 421612,
     "hostile_damage": 28268482604826624,
     "mined": 3687727616,
     "raided": 1019881524822016,
     "helps": 228997,
     "rss_contributed": 0,
-    "iso_contributed": 6037609185,
-    "streak": 14
+    "iso_contributed": 6041209185,
+    "streak": 15
    }
   },
   "2056544025": {
@@ -1536,10 +1536,10 @@
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 23116004,
-    "global_rank": 131441,
-    "region_rank": 71250,
+    "global_rank": 131471,
+    "region_rank": 71267,
     "server_rank": 1000,
-    "level_rank": 2457,
+    "level_rank": 2464,
     "level_percentile": 59.8,
     "arena": 0,
     "assessment": 805547,
@@ -1563,17 +1563,17 @@
    "name": "Gunndad97",
    "level": 57,
    "rank": "Agent",
-   "power": 371785728,
+   "power": 384178560,
    "joined": "2026-10-14",
    "stale": false,
    "title": "Jingle Bell Chief Engineer",
    "stats": {
-    "max_power": 383531872,
-    "global_rank": 60411,
-    "region_rank": 30933,
-    "server_rank": 482,
-    "level_rank": 661,
-    "level_percentile": 80.5,
+    "max_power": 384178560,
+    "global_rank": 60390,
+    "region_rank": 30924,
+    "server_rank": 481,
+    "level_rank": 655,
+    "level_percentile": 80.7,
     "arena": 0,
     "assessment": 355045024,
     "missions": 2792,
@@ -1589,7 +1589,7 @@
     "helps": 346541,
     "rss_contributed": 196200,
     "iso_contributed": 0,
-    "streak": 664
+    "streak": 665
    }
   },
   "2465222951": {
@@ -1602,10 +1602,10 @@
    "title": "",
    "stats": {
     "max_power": 550069824,
-    "global_rank": 52691,
-    "region_rank": 26636,
+    "global_rank": 52704,
+    "region_rank": 26644,
     "server_rank": 414,
-    "level_rank": 1084,
+    "level_rank": 1085,
     "level_percentile": 63.2,
     "arena": 26685,
     "assessment": 6499999744,
@@ -1614,7 +1614,7 @@
     "kd": 1.11,
     "ships_destroyed": 9010,
     "player_damage": 168168308736,
-    "power_destroyed": 1889957248,
+    "power_destroyed": 3251672832,
     "hostiles_destroyed": 1156783,
     "hostile_damage": 35440964172513280,
     "mined": 7643081216,
@@ -1635,10 +1635,10 @@
    "title": "Alliance Drone",
    "stats": {
     "max_power": 151524608,
-    "global_rank": 84422,
-    "region_rank": 44518,
-    "server_rank": 653,
-    "level_rank": 413,
+    "global_rank": 84452,
+    "region_rank": 44536,
+    "server_rank": 654,
+    "level_rank": 411,
     "level_percentile": 94,
     "arena": 1195,
     "assessment": 108062928,
@@ -1655,21 +1655,21 @@
     "helps": 264168,
     "rss_contributed": 696,
     "iso_contributed": 0,
-    "streak": 75
+    "streak": 76
    }
   },
   "2483476180": {
    "name": "ScribblerSB",
    "level": 50,
    "rank": "Operative",
-   "power": 164205056,
+   "power": 164238256,
    "joined": "2024-02-02",
    "stale": false,
-   "title": "",
+   "title": "Tribble All The Way",
    "stats": {
     "max_power": 167660896,
-    "global_rank": 82746,
-    "region_rank": 43525,
+    "global_rank": 82777,
+    "region_rank": 43545,
     "server_rank": 640,
     "level_rank": 243,
     "level_percentile": 96.5,
@@ -1680,7 +1680,7 @@
     "kd": 0.36,
     "ships_destroyed": 666,
     "player_damage": 8528463872,
-    "power_destroyed": 64585124,
+    "power_destroyed": 121853704,
     "hostiles_destroyed": 104971,
     "hostile_damage": 1371202937421824,
     "mined": 837695040,
@@ -1695,17 +1695,17 @@
    "name": "o00oGUTo00o",
    "level": 73,
    "rank": "Operative",
-   "power": 8512622592,
+   "power": 8591515648,
    "joined": "2026-06-28",
    "stale": false,
    "title": "Fun will commence",
    "stats": {
-    "max_power": 8512622592,
-    "global_rank": 5466,
-    "region_rank": 2785,
-    "server_rank": 38,
-    "level_rank": 2265,
-    "level_percentile": 15.4,
+    "max_power": 8591515648,
+    "global_rank": 5375,
+    "region_rank": 2753,
+    "server_rank": 39,
+    "level_rank": 2242,
+    "level_percentile": 16.3,
     "arena": 255,
     "assessment": 6499999744,
     "missions": 3580,
@@ -1713,7 +1713,7 @@
     "kd": 2.68,
     "ships_destroyed": 19373,
     "player_damage": 812042092544,
-    "power_destroyed": 4336055808,
+    "power_destroyed": 4471815680,
     "hostiles_destroyed": 468746,
     "hostile_damage": 15113346975199658000,
     "mined": 7689259520,
@@ -1721,7 +1721,7 @@
     "helps": 421420,
     "rss_contributed": 93000,
     "iso_contributed": 0,
-    "streak": 18
+    "streak": 19
    }
   },
   "2629491624": {
@@ -1734,11 +1734,11 @@
    "title": "",
    "stats": {
     "max_power": 2165032704,
-    "global_rank": 25798,
-    "region_rank": 12692,
+    "global_rank": 25811,
+    "region_rank": 12697,
     "server_rank": 183,
-    "level_rank": 2004,
-    "level_percentile": 66,
+    "level_rank": 1999,
+    "level_percentile": 66.1,
     "arena": 8785,
     "assessment": 1249451392,
     "missions": 4024,
@@ -1746,7 +1746,7 @@
     "kd": 1.13,
     "ships_destroyed": 3709,
     "player_damage": 92657508352,
-    "power_destroyed": 2598824192,
+    "power_destroyed": 2611625472,
     "hostiles_destroyed": 447516,
     "hostile_damage": 1721223847346176,
     "mined": 11025269760,
@@ -1754,24 +1754,24 @@
     "helps": 335987,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 1
+    "streak": 0
    }
   },
   "2715458726": {
    "name": "Derulon",
    "level": 64,
    "rank": "Operative",
-   "power": 1063416704,
+   "power": 1063533760,
    "joined": "2025-01-06",
    "stale": false,
    "title": "Fun will commence",
    "stats": {
     "max_power": 1071074368,
-    "global_rank": 40735,
-    "region_rank": 20284,
+    "global_rank": 40744,
+    "region_rank": 20289,
     "server_rank": 300,
-    "level_rank": 2258,
-    "level_percentile": 64.5,
+    "level_rank": 2251,
+    "level_percentile": 64.6,
     "arena": 2415,
     "assessment": 6499999744,
     "missions": 3592,
@@ -1779,7 +1779,7 @@
     "kd": 0.92,
     "ships_destroyed": 5654,
     "player_damage": 202983145472,
-    "power_destroyed": 1440828800,
+    "power_destroyed": 1954336768,
     "hostiles_destroyed": 450036,
     "hostile_damage": 856968914695880700,
     "mined": 8635284480,
@@ -1787,7 +1787,7 @@
     "helps": 268938,
     "rss_contributed": 4848,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "2898544635": {
@@ -1800,11 +1800,11 @@
    "title": "",
    "stats": {
     "max_power": 14208536576,
-    "global_rank": 2079,
-    "region_rank": 1198,
+    "global_rank": 2083,
+    "region_rank": 1202,
     "server_rank": 13,
-    "level_rank": 402,
-    "level_percentile": 85,
+    "level_rank": 400,
+    "level_percentile": 85.1,
     "arena": 415,
     "assessment": 6499999744,
     "missions": 6864,
@@ -1812,7 +1812,7 @@
     "kd": 0.85,
     "ships_destroyed": 3467,
     "player_damage": 57947363213312,
-    "power_destroyed": 169833529344,
+    "power_destroyed": 171264638976,
     "hostiles_destroyed": 565653,
     "hostile_damage": 6310288546829697000,
     "mined": 16072246272,
@@ -1820,7 +1820,7 @@
     "helps": 3956478,
     "rss_contributed": 8400,
     "iso_contributed": 2683605000,
-    "streak": 723
+    "streak": 724
    }
   },
   "2933098548": {
@@ -1833,10 +1833,10 @@
    "title": "",
    "stats": {
     "max_power": 71696704,
-    "global_rank": 103112,
-    "region_rank": 55238,
+    "global_rank": 103128,
+    "region_rank": 55247,
     "server_rank": 805,
-    "level_rank": 2873,
+    "level_rank": 2868,
     "level_percentile": 53.6,
     "arena": 0,
     "assessment": 10000000,
@@ -1853,24 +1853,24 @@
     "helps": 301891,
     "rss_contributed": 0,
     "iso_contributed": 647351610,
-    "streak": 538
+    "streak": 539
    }
   },
   "3063171612": {
    "name": "Danishusband2026",
    "level": 61,
    "rank": "Operative",
-   "power": 624276160,
+   "power": 624537024,
    "joined": "2025-05-01",
    "stale": false,
    "title": "Status: Naughty",
    "stats": {
-    "max_power": 624276160,
-    "global_rank": 50840,
-    "region_rank": 25568,
+    "max_power": 624537024,
+    "global_rank": 50843,
+    "region_rank": 25569,
     "server_rank": 393,
-    "level_rank": 1099,
-    "level_percentile": 65.1,
+    "level_rank": 1097,
+    "level_percentile": 65.2,
     "arena": 2415,
     "assessment": 103924752,
     "missions": 2192,
@@ -1878,7 +1878,7 @@
     "kd": 0.61,
     "ships_destroyed": 2762,
     "player_damage": 21453316096,
-    "power_destroyed": 336852192,
+    "power_destroyed": 345795808,
     "hostiles_destroyed": 210696,
     "hostile_damage": 206720567607296,
     "mined": 4070911744,
@@ -1886,7 +1886,7 @@
     "helps": 144505,
     "rss_contributed": 90180,
     "iso_contributed": 0,
-    "streak": 1
+    "streak": 2
    }
   },
   "3078592543": {
@@ -1899,8 +1899,8 @@
    "title": "Jingle Bell Chief Engineer",
    "stats": {
     "max_power": 394919872,
-    "global_rank": 59719,
-    "region_rank": 30550,
+    "global_rank": 59730,
+    "region_rank": 30557,
     "server_rank": 478,
     "level_rank": 543,
     "level_percentile": 84,
@@ -1911,7 +1911,7 @@
     "kd": 0.34,
     "ships_destroyed": 862,
     "player_damage": 21040805888,
-    "power_destroyed": 93584488,
+    "power_destroyed": 130573968,
     "hostiles_destroyed": 274851,
     "hostile_damage": 11555259470053376,
     "mined": 909237632,
@@ -1919,32 +1919,32 @@
     "helps": 250824,
     "rss_contributed": 24600,
     "iso_contributed": 0,
-    "streak": 37
+    "streak": 38
    }
   },
   "3085959436": {
    "name": "Nix616",
    "level": 55,
    "rank": "Agent",
-   "power": 373676480,
+   "power": 346371360,
    "joined": "2026-11-08",
    "stale": false,
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 383989088,
-    "global_rank": 60387,
-    "region_rank": 30922,
-    "server_rank": 481,
+    "global_rank": 60400,
+    "region_rank": 30930,
+    "server_rank": 482,
     "level_rank": 115,
     "level_percentile": 97.6,
-    "arena": 61000,
+    "arena": 63000,
     "assessment": 332642432,
     "missions": 4584,
     "prestige": 0,
     "kd": 3.26,
     "ships_destroyed": 3619,
     "player_damage": 146641584128,
-    "power_destroyed": 1057443968,
+    "power_destroyed": 1123303296,
     "hostiles_destroyed": 536828,
     "hostile_damage": 15922571195187200,
     "mined": 7004253184,
@@ -1952,7 +1952,7 @@
     "helps": 433825,
     "rss_contributed": 3000,
     "iso_contributed": 0,
-    "streak": 402
+    "streak": 403
    }
   },
   "3142365087": {
@@ -1965,11 +1965,11 @@
    "title": "",
    "stats": {
     "max_power": 9556185088,
-    "global_rank": 4545,
-    "region_rank": 2370,
+    "global_rank": 4556,
+    "region_rank": 2374,
     "server_rank": 32,
-    "level_rank": 559,
-    "level_percentile": 81.1,
+    "level_rank": 564,
+    "level_percentile": 81,
     "arena": 1565,
     "assessment": 6499999744,
     "missions": 6570,
@@ -1977,7 +1977,7 @@
     "kd": 0.8,
     "ships_destroyed": 5693,
     "player_damage": 11374584397824,
-    "power_destroyed": 18628720640,
+    "power_destroyed": 19367448576,
     "hostiles_destroyed": 867503,
     "hostile_damage": 8923839230925341000,
     "mined": 12698796032,
@@ -1985,7 +1985,7 @@
     "helps": 304464,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "3172687928": {
@@ -1998,8 +1998,8 @@
    "title": "This far, no further!",
    "stats": {
     "max_power": 12842878,
-    "global_rank": 141355,
-    "region_rank": 76863,
+    "global_rank": 141387,
+    "region_rank": 76878,
     "server_rank": 1088,
     "level_rank": 22,
     "level_percentile": 99.5,
@@ -2013,12 +2013,12 @@
     "power_destroyed": 10078963,
     "hostiles_destroyed": 462622,
     "hostile_damage": 407348510720,
-    "mined": 9910712320,
+    "mined": 0,
     "raided": 227165,
     "helps": 261471,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 299
+    "streak": 300
    }
   },
   "3277565593": {
@@ -2031,10 +2031,10 @@
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 128753512,
-    "global_rank": 87555,
-    "region_rank": 46370,
+    "global_rank": 87582,
+    "region_rank": 46383,
     "server_rank": 685,
-    "level_rank": 808,
+    "level_rank": 809,
     "level_percentile": 88.2,
     "arena": 0,
     "assessment": 84128992,
@@ -2051,24 +2051,24 @@
     "helps": 170601,
     "rss_contributed": 0,
     "iso_contributed": 3022063500,
-    "streak": 1
+    "streak": 0
    }
   },
   "3363715971": {
    "name": "Kaybo1",
    "level": 60,
    "rank": "Operative",
-   "power": 443192128,
+   "power": 443248160,
    "joined": "2025-12-05",
    "stale": false,
    "title": "",
    "stats": {
     "max_power": 479365248,
-    "global_rank": 55325,
-    "region_rank": 28108,
+    "global_rank": 55342,
+    "region_rank": 28121,
     "server_rank": 440,
-    "level_rank": 1930,
-    "level_percentile": 34.4,
+    "level_rank": 1928,
+    "level_percentile": 34.6,
     "arena": 0,
     "assessment": 972242560,
     "missions": 4306,
@@ -2076,15 +2076,15 @@
     "kd": 0.33,
     "ships_destroyed": 1360,
     "player_damage": 27804145664,
-    "power_destroyed": 205684224,
+    "power_destroyed": 208853920,
     "hostiles_destroyed": 292425,
     "hostile_damage": 11188908423380992,
     "mined": 1942372480,
     "raided": 412630728572928,
     "helps": 234466,
-    "rss_contributed": 351000,
+    "rss_contributed": 387000,
     "iso_contributed": 0,
-    "streak": 4
+    "streak": 5
    }
   },
   "3410239874": {
@@ -2097,11 +2097,11 @@
    "title": "Eight Years Among the Stars 💫",
    "stats": {
     "max_power": 14699542,
-    "global_rank": 138753,
-    "region_rank": 75357,
+    "global_rank": 138781,
+    "region_rank": 75371,
     "server_rank": 1058,
-    "level_rank": 1001,
-    "level_percentile": 80.2,
+    "level_rank": 1006,
+    "level_percentile": 80.1,
     "arena": 0,
     "assessment": 386889,
     "missions": 641,
@@ -2124,16 +2124,16 @@
    "name": "LtGhostRider",
    "level": 68,
    "rank": "Operative",
-   "power": 2888492032,
+   "power": 2939831040,
    "joined": "2026-01-31",
    "stale": false,
    "title": "This far, no further!",
    "stats": {
     "max_power": 3058512896,
-    "global_rank": 18296,
-    "region_rank": 9068,
+    "global_rank": 18310,
+    "region_rank": 9075,
     "server_rank": 137,
-    "level_rank": 457,
+    "level_rank": 459,
     "level_percentile": 88.4,
     "arena": 8785,
     "assessment": 2701091072,
@@ -2142,7 +2142,7 @@
     "kd": 0.72,
     "ships_destroyed": 8082,
     "player_damage": 7591280771072,
-    "power_destroyed": 17419425792,
+    "power_destroyed": 18314569728,
     "hostiles_destroyed": 572352,
     "hostile_damage": 2742207288440783000,
     "mined": 10184619008,
@@ -2150,7 +2150,7 @@
     "helps": 640866,
     "rss_contributed": 12000,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "3503124494": {
@@ -2163,11 +2163,11 @@
    "title": "Legacy of Eight",
    "stats": {
     "max_power": 4784873472,
-    "global_rank": 11023,
-    "region_rank": 5562,
+    "global_rank": 11030,
+    "region_rank": 5564,
     "server_rank": 79,
-    "level_rank": 1815,
-    "level_percentile": 69.6,
+    "level_rank": 1812,
+    "level_percentile": 69.7,
     "arena": 200,
     "assessment": 6499999744,
     "missions": 3950,
@@ -2175,7 +2175,7 @@
     "kd": 4.08,
     "ships_destroyed": 15865,
     "player_damage": 4105633792000,
-    "power_destroyed": 15507869696,
+    "power_destroyed": 47128907776,
     "hostiles_destroyed": 228855,
     "hostile_damage": 43285474978037760,
     "mined": 7203805184,
@@ -2183,7 +2183,7 @@
     "helps": 382222,
     "rss_contributed": 12420,
     "iso_contributed": 6788827020,
-    "streak": 93
+    "streak": 94
    }
   },
   "3567253380": {
@@ -2196,11 +2196,11 @@
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 4476330496,
-    "global_rank": 12746,
-    "region_rank": 6434,
+    "global_rank": 12750,
+    "region_rank": 6436,
     "server_rank": 92,
-    "level_rank": 3179,
-    "level_percentile": 46.7,
+    "level_rank": 3174,
+    "level_percentile": 46.8,
     "arena": 165,
     "assessment": 3142905088,
     "missions": 4969,
@@ -2208,7 +2208,7 @@
     "kd": 0.28,
     "ships_destroyed": 914,
     "player_damage": 517763956736,
-    "power_destroyed": 1467914496,
+    "power_destroyed": 1500758912,
     "hostiles_destroyed": 312776,
     "hostile_damage": 1432861425646174200,
     "mined": 9776493568,
@@ -2216,24 +2216,24 @@
     "helps": 262435,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 1
+    "streak": 0
    }
   },
   "3577476474": {
    "name": "JBorg187",
    "level": 53,
    "rank": "Agent",
-   "power": 137157600,
+   "power": 157093360,
    "joined": "2026-11-13",
    "stale": false,
    "title": "Legacy of Eight",
    "stats": {
-    "max_power": 137157600,
-    "global_rank": 86313,
-    "region_rank": 45629,
-    "server_rank": 669,
-    "level_rank": 2666,
-    "level_percentile": 36.6,
+    "max_power": 157093360,
+    "global_rank": 83886,
+    "region_rank": 44219,
+    "server_rank": 649,
+    "level_rank": 2114,
+    "level_percentile": 49.7,
     "arena": 100,
     "assessment": 139791296,
     "missions": 2649,
@@ -2256,16 +2256,16 @@
    "name": "ram1198",
    "level": 67,
    "rank": "Operative",
-   "power": 2442076672,
+   "power": 2404250368,
    "joined": "2025-04-08",
    "stale": false,
    "title": "This far, no further!",
    "stats": {
     "max_power": 2442076672,
-    "global_rank": 23211,
-    "region_rank": 11511,
+    "global_rank": 23227,
+    "region_rank": 11516,
     "server_rank": 168,
-    "level_rank": 944,
+    "level_rank": 942,
     "level_percentile": 84,
     "arena": 330,
     "assessment": 767549568,
@@ -2274,7 +2274,7 @@
     "kd": 2.81,
     "ships_destroyed": 21857,
     "player_damage": 517649465344,
-    "power_destroyed": 3920710656,
+    "power_destroyed": 4324697088,
     "hostiles_destroyed": 1380268,
     "hostile_damage": 101119997052452860,
     "mined": 8361733120,
@@ -2282,7 +2282,7 @@
     "helps": 409420,
     "rss_contributed": 1020,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "3743634117": {
@@ -2295,8 +2295,8 @@
    "title": "Honorary Commodore",
    "stats": {
     "max_power": 1313735040,
-    "global_rank": 37097,
-    "region_rank": 18403,
+    "global_rank": 37103,
+    "region_rank": 18407,
     "server_rank": 274,
     "level_rank": 63,
     "level_percentile": 98.7,
@@ -2307,7 +2307,7 @@
     "kd": 0.45,
     "ships_destroyed": 935,
     "player_damage": 12529883136,
-    "power_destroyed": 135953872,
+    "power_destroyed": 237931904,
     "hostiles_destroyed": 873268,
     "hostile_damage": 698076290342715400,
     "mined": 3522380800,
@@ -2315,7 +2315,7 @@
     "helps": 292708,
     "rss_contributed": 159000,
     "iso_contributed": 3196855675,
-    "streak": 141
+    "streak": 142
    }
   },
   "3751839001": {
@@ -2328,10 +2328,10 @@
    "title": "Festive Frontier",
    "stats": {
     "max_power": 27753538,
-    "global_rank": 128016,
-    "region_rank": 69341,
+    "global_rank": 128037,
+    "region_rank": 69354,
     "server_rank": 978,
-    "level_rank": 1553,
+    "level_rank": 1555,
     "level_percentile": 74.6,
     "arena": 0,
     "assessment": 250561,
@@ -2348,24 +2348,24 @@
     "helps": 135039,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 131
+    "streak": 132
    }
   },
   "3757205001": {
    "name": "InnuWarrior",
    "level": 71,
    "rank": "Commodore",
-   "power": 5799284224,
+   "power": 5874850304,
    "joined": "2025-04-06",
    "stale": false,
    "title": "Fun will commence",
    "stats": {
     "max_power": 5895711744,
-    "global_rank": 8697,
-    "region_rank": 4321,
+    "global_rank": 8706,
+    "region_rank": 4324,
     "server_rank": 59,
-    "level_rank": 1135,
-    "level_percentile": 54.4,
+    "level_rank": 1132,
+    "level_percentile": 54.6,
     "arena": 130,
     "assessment": 6499999744,
     "missions": 4720,
@@ -2373,7 +2373,7 @@
     "kd": 2.56,
     "ships_destroyed": 3969,
     "player_damage": 1467611348992,
-    "power_destroyed": 4457607168,
+    "power_destroyed": 7392929792,
     "hostiles_destroyed": 615720,
     "hostile_damage": 5562040097802551000,
     "mined": 8891832320,
@@ -2381,7 +2381,7 @@
     "helps": 311284,
     "rss_contributed": 63000,
     "iso_contributed": 0,
-    "streak": 135
+    "streak": 136
    }
   },
   "3815782713": {
@@ -2394,10 +2394,10 @@
    "title": "",
    "stats": {
     "max_power": 1626720384,
-    "global_rank": 30783,
-    "region_rank": 15270,
+    "global_rank": 30798,
+    "region_rank": 15278,
     "server_rank": 232,
-    "level_rank": 598,
+    "level_rank": 600,
     "level_percentile": 87.1,
     "arena": 0,
     "assessment": 6499999744,
@@ -2427,9 +2427,9 @@
    "title": "",
    "stats": {
     "max_power": 144078000,
-    "global_rank": 85392,
-    "region_rank": 45089,
-    "server_rank": 662,
+    "global_rank": 85413,
+    "region_rank": 45105,
+    "server_rank": 663,
     "level_rank": 521,
     "level_percentile": 92.4,
     "arena": 12835,
@@ -2439,7 +2439,7 @@
     "kd": 4.54,
     "ships_destroyed": 19429,
     "player_damage": 195871981568,
-    "power_destroyed": 3765283584,
+    "power_destroyed": 3871553024,
     "hostiles_destroyed": 377190,
     "hostile_damage": 1773606073794560,
     "mined": 661146048,
@@ -2454,17 +2454,17 @@
    "name": "Reddragon0708",
    "level": 49,
    "rank": "Operative",
-   "power": 126753208,
+   "power": 128625560,
    "joined": "2023-10-24",
    "stale": false,
    "title": "Sky's the Limit",
    "stats": {
     "max_power": 131422008,
-    "global_rank": 87122,
-    "region_rank": 46112,
-    "server_rank": 680,
-    "level_rank": 326,
-    "level_percentile": 94.7,
+    "global_rank": 87150,
+    "region_rank": 46133,
+    "server_rank": 681,
+    "level_rank": 325,
+    "level_percentile": 94.8,
     "arena": 0,
     "assessment": 10000000,
     "missions": 1442,
@@ -2480,7 +2480,7 @@
     "helps": 217029,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 13
+    "streak": 14
    }
   },
   "3866343640": {
@@ -2493,10 +2493,10 @@
    "title": "Tribble Keeper",
    "stats": {
     "max_power": 918847232,
-    "global_rank": 43521,
-    "region_rank": 21755,
+    "global_rank": 43530,
+    "region_rank": 21759,
     "server_rank": 321,
-    "level_rank": 64,
+    "level_rank": 65,
     "level_percentile": 98,
     "arena": 0,
     "assessment": 812635456,
@@ -2513,24 +2513,24 @@
     "helps": 202320,
     "rss_contributed": 0,
     "iso_contributed": 3588514350,
-    "streak": 437
+    "streak": 438
    }
   },
   "3915351892": {
    "name": "blackcatz",
    "level": 41,
    "rank": "Operative",
-   "power": 34395148,
+   "power": 35507632,
    "joined": "2026-11-01",
    "stale": false,
    "title": "",
    "stats": {
     "max_power": 35765124,
-    "global_rank": 121724,
-    "region_rank": 65844,
-    "server_rank": 933,
-    "level_rank": 720,
-    "level_percentile": 88.2,
+    "global_rank": 121749,
+    "region_rank": 65860,
+    "server_rank": 934,
+    "level_rank": 721,
+    "level_percentile": 88.3,
     "arena": 0,
     "assessment": 1378631,
     "missions": 2070,
@@ -2546,7 +2546,7 @@
     "helps": 35289,
     "rss_contributed": 17184,
     "iso_contributed": 5630700,
-    "streak": 57
+    "streak": 58
    }
   },
   "3929650825": {
@@ -2559,10 +2559,10 @@
    "title": "Making It So",
    "stats": {
     "max_power": 1342530816,
-    "global_rank": 36384,
-    "region_rank": 18062,
+    "global_rank": 36392,
+    "region_rank": 18065,
     "server_rank": 270,
-    "level_rank": 2648,
+    "level_rank": 2647,
     "level_percentile": 42.9,
     "arena": 0,
     "assessment": 250000000,
@@ -2579,24 +2579,24 @@
     "helps": 237664,
     "rss_contributed": 3564000,
     "iso_contributed": 7692430420,
-    "streak": 61
+    "streak": 62
    }
   },
   "3951635282": {
    "name": "RycardoRyntalban",
    "level": 72,
    "rank": "Premier",
-   "power": 7111322624,
+   "power": 7742193152,
    "joined": "2024-02-03",
    "stale": false,
    "title": "Resistance Is Optional",
    "stats": {
     "max_power": 7941663232,
-    "global_rank": 6367,
-    "region_rank": 3179,
-    "server_rank": 46,
-    "level_rank": 1609,
-    "level_percentile": 45.6,
+    "global_rank": 6375,
+    "region_rank": 3182,
+    "server_rank": 48,
+    "level_rank": 1612,
+    "level_percentile": 45.5,
     "arena": 1430,
     "assessment": 6499999744,
     "missions": 4581,
@@ -2604,32 +2604,32 @@
     "kd": 0.79,
     "ships_destroyed": 5083,
     "player_damage": 7705782124544,
-    "power_destroyed": 15608893440,
+    "power_destroyed": 17349050368,
     "hostiles_destroyed": 604819,
     "hostile_damage": 2299222574824947700,
     "mined": 4913340416,
     "raided": 1155607524540416,
     "helps": 261756,
-    "rss_contributed": 78000,
+    "rss_contributed": 141000,
     "iso_contributed": 0,
-    "streak": 169
+    "streak": 170
    }
   },
   "4167311871": {
    "name": "Eragonelda",
    "level": 70,
    "rank": "Operative",
-   "power": 4263705600,
+   "power": 4308433920,
    "joined": "2026-06-04",
    "stale": false,
    "title": "Captain's Yule Log",
    "stats": {
     "max_power": 4442653184,
-    "global_rank": 13119,
-    "region_rank": 6612,
+    "global_rank": 13125,
+    "region_rank": 6615,
     "server_rank": 98,
-    "level_rank": 3488,
-    "level_percentile": 41.6,
+    "level_rank": 3483,
+    "level_percentile": 41.7,
     "arena": 1355,
     "assessment": 2469047296,
     "missions": 4602,
@@ -2637,29 +2637,29 @@
     "kd": 3.43,
     "ships_destroyed": 21995,
     "player_damage": 9386181263360,
-    "power_destroyed": 2643259136,
+    "power_destroyed": 2879260672,
     "hostiles_destroyed": 529372,
     "hostile_damage": 1466239987325337600,
     "mined": 4982215680,
     "raided": 41987050529882110,
     "helps": 406594,
-    "rss_contributed": 8400,
+    "rss_contributed": 9600,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "4191944047": {
    "name": "TheDarius",
    "level": 68,
    "rank": "Commodore",
-   "power": 3299036928,
+   "power": 3404021248,
    "joined": "2024-02-02",
    "stale": false,
    "title": "Making It So",
    "stats": {
     "max_power": 3473566208,
-    "global_rank": 16553,
-    "region_rank": 8170,
+    "global_rank": 16569,
+    "region_rank": 8180,
     "server_rank": 118,
     "level_rank": 93,
     "level_percentile": 97.7,
@@ -2670,7 +2670,7 @@
     "kd": 1.02,
     "ships_destroyed": 10974,
     "player_damage": 8267498520576,
-    "power_destroyed": 16643277824,
+    "power_destroyed": 18171645952,
     "hostiles_destroyed": 1254435,
     "hostile_damage": 6060366255301329000,
     "mined": 22319126528,
@@ -2678,24 +2678,24 @@
     "helps": 633151,
     "rss_contributed": 9000,
     "iso_contributed": 0,
-    "streak": 723
+    "streak": 724
    }
   },
   "4218683078": {
    "name": "Ðude",
    "level": 73,
    "rank": "Operative",
-   "power": 9843407872,
+   "power": 11507143680,
    "joined": "2026-10-09",
    "stale": false,
    "title": "",
    "stats": {
     "max_power": 12820212736,
-    "global_rank": 2624,
-    "region_rank": 1466,
+    "global_rank": 2630,
+    "region_rank": 1468,
     "server_rank": 17,
-    "level_rank": 697,
-    "level_percentile": 74,
+    "level_rank": 695,
+    "level_percentile": 74.1,
     "arena": 215,
     "assessment": 6499999744,
     "missions": 6756,
@@ -2703,7 +2703,7 @@
     "kd": 4.49,
     "ships_destroyed": 7730,
     "player_damage": 5720459706368,
-    "power_destroyed": 17008824320,
+    "power_destroyed": 18422104064,
     "hostiles_destroyed": 664943,
     "hostile_damage": 1799546491925168000,
     "mined": 12226178048,
@@ -2711,23 +2711,23 @@
     "helps": 338964,
     "rss_contributed": 111000,
     "iso_contributed": 3598482500,
-    "streak": 723
+    "streak": 724
    }
   },
   "4257212005": {
    "name": "DandJatT",
    "level": 50,
    "rank": "Operative",
-   "power": 122883576,
+   "power": 124625360,
    "joined": "2024-11-11",
    "stale": false,
    "title": "",
    "stats": {
     "max_power": 127252376,
-    "global_rank": 87766,
-    "region_rank": 46494,
+    "global_rank": 87785,
+    "region_rank": 46500,
     "server_rank": 686,
-    "level_rank": 831,
+    "level_rank": 833,
     "level_percentile": 87.9,
     "arena": 0,
     "assessment": 39233536,
@@ -2744,7 +2744,7 @@
     "helps": 87384,
     "rss_contributed": 0,
     "iso_contributed": 0,
-    "streak": 132
+    "streak": 133
    }
   }
  },
