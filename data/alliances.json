@@ -110,7 +110,8 @@
   "data_as_of": "2026-12-26T07:03:40Z"
  },
  "1057081481": {
-  "checked_at": "2026-12-26T08:16:30Z",
+  "ours": true,
+  "checked_at": "2026-12-26T08:24:53Z",
   "tag": "ØØ",
   "name": "Obsidian Order",
   "server": 63,
