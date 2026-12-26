@@ -31,6 +31,7 @@ h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 h2 { font-size: 1.5rem; }
 /* The title is the alliance picker: a real menu lies invisibly over the text, so it works as usual on every device. */
 .titlebar { position: relative; display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; border-radius: 6px; margin-bottom: .4rem; }
+.head > div { min-width: 0; } .titlebar h1 { min-width: 0; overflow-wrap: anywhere; }
 .titlebar select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
 .titlebar option { background: var(--surface); color: var(--ink); }
 .caret { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
@@ -148,6 +149,19 @@ section[id] { scroll-margin-top: 1rem; }
 .link:hover { color: var(--ink); }
 .link + .small { margin-left: .35rem; }
 .link svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.band { fill: var(--mark); opacity: .38; } .band.homemark { fill: var(--home); opacity: .5; } .on .band { opacity: .85; }
+.hits path { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.hits path, .band { cursor: pointer; } .picked .band { opacity: .9; } .somepicked .col:not(.picked):not(.on) .band { opacity: .14; }
+.chosen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; font-weight: 600; }
+.node { fill: var(--muted); } .node.homemark { fill: var(--home); }
+.nets td { vertical-align: middle; } .nets .first { min-width: 9rem; }
+.netbar { display: grid; grid-template-columns: 1fr 1fr; min-width: 9rem; } .netbar i { height: .8rem; border-radius: 2px; }
+.netbar .down { justify-self: end; background: var(--bad); } .netbar .up { grid-column: 2; background: var(--good); }
+.movelist { list-style: none; margin: .75rem 0 0; padding: 0; }
+.movelist li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: .25rem 1.25rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.movelist b { font-weight: 600; }
+.movelist time { grid-column: -2; }
+.controls select { max-width: 100%; }
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 2rem; padding: .75rem 0 1.25rem; }
 .same { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); }
 .mini b, .mini span { display: block; }
@@ -194,12 +208,12 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .movelist li { grid-template-columns: minmax(0, 1fr) auto; } .movelist .path { grid-column: 1 / -1; grid-row: 2; } .switch button { padding-inline: 1rem; } .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="servers">Servers</button></nav>
+  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="servers">Servers</button><button type="button" data-view="moves">Moves</button></nav>
   <header class="head">
     <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
@@ -287,6 +301,39 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="scroll" id="formertable"><table><thead><tr><th class="first">Name</th><th>Now</th><th class="num">Ops</th><th class="num wide">Power</th><th class="wide">Left</th></tr></thead><tbody id="frows"></tbody></table></div>
       </section>
     </div>
+    </div>
+    <div id="moves" hidden>
+      <section class="panel chart" id="flow">
+        <h2>Who moved where</h2>
+        <p class="lead" id="mlead" role="status"></p>
+        <div class="bar" style="margin-top: 1rem">
+          <div class="views" id="mspan" role="group" aria-label="Time period" style="margin: 0"></div>
+          <div class="switch unit" id="mby" role="group" aria-label="Size the bands by"><button type="button" data-by="people">Members</button><button type="button" data-by="power">Power</button></div>
+        </div>
+        <div class="controls range" id="mdates" hidden>
+          <label for="mfrom">From</label><input id="mfrom" type="date"><label for="mto">to</label><input id="mto" type="date"><span class="hint" id="mhint" role="status"></span>
+        </div>
+        <div id="mflow"></div>
+        <p class="key" id="mkey"><span><i></i>Between other alliances</span><span><i class="h"></i><span id="mours"></span></span></p>
+      </section>
+      <section class="panel" id="move-list">
+        <div class="bar"><h2>Every move</h2>
+          <div class="controls"><input id="msearch" type="search" placeholder="Find a player" aria-label="Find a player"><select id="mwho" aria-label="Alliance"></select></div></div>
+        <p class="chosen" id="mroute" hidden><span id="mroutename"></span><button id="mclear" class="plain" type="button">Show every move</button></p>
+        <p class="count" id="mcount" role="status"></p>
+        <ul class="movelist" id="mlist"></ul>
+        <button id="mmore" class="plain more" type="button"></button>
+      </section>
+      <section class="panel" id="net-gains">
+        <h2>Gains and losses</h2>
+        <div class="scroll"><table class="nets"><thead><tr><th class="first">Alliance</th><th class="num">Joined</th><th class="num">Left</th><th class="num">Net</th><th class="wide"></th></tr></thead><tbody id="mnets"></tbody></table></div>
+      </section>
+      <section class="panel chart" id="arrivals">
+        <div class="bar"><h2>When today's members joined</h2><div class="controls"><select id="awho" aria-label="Alliance to show"></select></div></div>
+        <p class="count" id="acount" role="status"></p>
+        <div id="amonths"></div>
+        <p class="count" style="max-width: 80ch">From the joining dates on stfc.pro, by month. People who have since left aren't counted, so older months look smaller than they were. A tall bar can be a merger, but it can also be stfc.pro catching up with its records.</p>
+      </section>
     </div>
     <div id="servers" hidden>
       <section class="panel homepanel" id="our-server">
@@ -409,7 +456,7 @@ addEventListener("keydown", () => { lastInput = "key"; }, true);
 addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks")) hideTip(); }, true);
 addEventListener("scroll", () => { if (lastInput !== "key") hideTip(); }, { passive: true, capture: true });
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); }
-function mount(box, s, marks, { byX = true, start = 0 } = {}) {
+function mount(box, s, marks, { byX = true, start = 0, onShape = false } = {}) {
   const hadFocus = box.contains(document.activeElement);
   let at = Math.max(0, start);
   s.classList.add("marks");
@@ -432,8 +479,9 @@ function mount(box, s, marks, { byX = true, start = 0 } = {}) {
     if (to === undefined) return;
     e.preventDefault(); if (marks[to]) go(to);
   });
-  s.append(svg("rect", { x: 0, y: 0, width: s.getAttribute("width"), height: s.getAttribute("height"), fill: "transparent" }));
-  s.onpointermove = s.onpointerdown = e => {
+  if (onShape) for (const m of marks) for (const shape of [m.g, m.hit]) shape.onpointerenter = shape.onpointerdown = () => show(m);
+  else s.append(svg("rect", { x: 0, y: 0, width: s.getAttribute("width"), height: s.getAttribute("height"), fill: "transparent" }));
+  if (!onShape) s.onpointermove = s.onpointerdown = e => {
     const b = s.getBoundingClientRect(), far = m => byX ? Math.abs(m.x - e.clientX + b.left) : Math.hypot(m.x - e.clientX + b.left, m.y - e.clientY + b.top);
     const best = marks.reduce((a, m) => far(m) < far(a) ? m : a);
     if (far(best) < 24) show(best); else hideTip();
@@ -585,6 +633,10 @@ const SETTINGS = {
     find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
     filter: filterSetting("roster"),
   },
+  flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
+  "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
+  "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
+  arrivals: { who: [() => $("awho").value, v => { arriveWho = v; }] },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
   "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch") },
@@ -592,7 +644,7 @@ const SETTINGS = {
 // Some apps turn the ? into %3F when they pass a link on.
 const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
 function shareLink(id) {
-  const q = new URLSearchParams(chosen && !$(id).closest("#servers") ? { a: chosen } : {});
+  const q = new URLSearchParams(chosen && $(id).closest("#alliance") ? { a: chosen } : {});
   for (const [name, [read]] of Object.entries(SETTINGS[id] || {})) for (const v of [read()].flat()) if (v) q.append(name, v);
   return `${location.origin}${location.pathname}#${id}${q.size ? "?" + q : ""}`;
 }
@@ -602,7 +654,7 @@ function useLink() {
   for (const [name, [, set]] of Object.entries(known)) {
     if (name === "filter") set(settings.getAll(name));
     else if (settings.has(name)) set(settings.get(name));
-    else if (["all", "oldnames", "find", "rank"].includes(name)) set("");
+    else if (["all", "oldnames", "find", "rank", "route"].includes(name)) set("");
   }
 }
 // The page is drawn after it opens, so the browser can't jump to a section by itself.
@@ -635,15 +687,23 @@ function drawPicker() {
 }
 function drawPage() {
   const target = document.getElementById(linked().id);
-  page = serverList.length && target?.closest("#servers") ? "servers" : "alliance";
-  $("footnote").hidden = page === "servers"; $("caret").hidden = $("pickalliance").hidden = page === "servers" || !(alliances && Object.keys(alliances).length > 1);
-  $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers";
+  page = serverList.length && target?.closest("#servers") ? "servers" : alliances && target?.closest("#moves") ? "moves" : "alliance";
+  $("switch").lastChild.hidden = !alliances;
+  $("footnote").hidden = page === "servers"; $("caret").hidden = $("pickalliance").hidden = page !== "alliance" || !(alliances && Object.keys(alliances).length > 1);
+  $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers"; $("moves").hidden = page !== "moves";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
   if (page === "alliance") {
     const a = state.alliance, avg = members.reduce((s, m) => s + m.level, 0) / members.length;
     $("title").textContent = document.title = `${a.tag ? `[${a.tag}] ` : ""}${a.name}`;
-    $("summary").textContent = `${plural(members.length, "member", "members")} on server ${a.server}, average ops ${avg.toFixed(1)}`;
+    const was = alliances?.[a.id]?.formerly?.at(-1);
+    $("summary").textContent = (members.length ? `${plural(members.length, "member", "members")} on server ${a.server}, average ops ${avg.toFixed(1)}` : "No members left, so this alliance has probably disbanded. Its history is kept.") + (was ? `. Formerly ${was.tag ? `[${was.tag}] ` : ""}${was.name}` : "");
     $("source").href = a.url;
+  } else if (page === "moves") {
+    const known = Object.values(alliances).filter(a => a.members);
+    $("title").textContent = document.title = "Moves between alliances";
+    $("summary").textContent = `${known.length} alliances on server ${known[0].server}, ${whole(known.reduce((n, a) => n + a.members, 0))} members`;
+    $("source").href = "https://stfc.pro/servers/" + known[0].server;
+    drawMoves();
   } else {
     $("title").textContent = document.title = `${serverData.region} servers`;
     $("summary").textContent = `${serverList.length} servers, ${whole(serverList.reduce((n, s) => n + s.players, 0))} players`;
@@ -1175,6 +1235,144 @@ function drawActivity() {
   $("amore").hidden = totals || list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
 }
 
+// ---- Moves ----
+const MOVE_SPANS = { 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
+let moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", allMoves = false, movesFor;
+// The two ends of a move, in words. The log has 0 for no alliance and null for not known.
+function moveEnd(m, end) {
+  const id = m[end], a = moveLog.alliances[id];
+  if (id === 0) return { key: "none", text: "No alliance" };
+  if (id === null || id === undefined) return end === "from" ? { key: "elsewhere", text: "Elsewhere" }
+    : m.status ? { key: "waiting", text: "Not known yet" } : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : { key: "unknown", text: "Not known" };
+  if (alliances[id]) return { key: String(id), text: `[${alliances[id].tag}]`, name: alliances[id].name, id, tracked: true };
+  const home = alliances[ours]?.server;
+  return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Smaller alliance", id, a };
+}
+const began = () => +new Date(moveLog.since || Math.min(...Object.entries(alliances).filter(([id]) => id !== ours).map(([, a]) => +new Date(a.tracking_since))));
+async function drawMoves() {
+  if (!moveLog || movesFor !== lastCheck) {
+    const fresh = !moveLog;
+    try { [moveLog, joinedOn] = await Promise.all([get("moves"), get("joined").catch(() => null)]); movesFor = lastCheck; }
+    catch { $("mlead").textContent = "The movement log didn't load. Reload the page to try again."; return; }
+    if (page !== "moves") return;
+    if (fresh) requestAnimationFrame(showSection); // a link may point further down
+  }
+  const names = Object.entries(alliances).filter(([id, a]) => a.members || moveLog.moves.some(m => String(m.from) === id || String(m.to) === id)).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power), option = ([id, a]) => new Option(`[${a.tag}] ${a.name}${a.members ? "" : " (disbanded)"}`, id);
+  const who = moveWho || $("mwho").value, arrive = arriveWho || $("awho").value || ours; moveWho = arriveWho = "";
+  $("mwho").replaceChildren(new Option("All alliances", ""), ...names.map(option)); $("mwho").value = Object.hasOwn(alliances, who) ? who : "";
+  $("awho").replaceChildren(...names.map(option), new Option(`All ${names.length} alliances`, "all")); $("awho").value = arrive === "all" || Object.hasOwn(alliances, arrive) ? arrive : ours;
+  $("mours").textContent = `To or from ${alliances[ours].name}`;
+
+  $("mspan").replaceChildren(...["7", "30", "90", "0", "custom"].map((k, i) => {
+    const b = el("button", "", MOVE_SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === moveSpan);
+    b.onclick = () => { moveSpan = k; drawMoves(); $("mspan").children[i].focus(); }; return b;
+  }));
+  for (const b of $("mby").children) b.setAttribute("aria-pressed", b.dataset.by === moveBy);
+  const all = moveLog.moves.map(m => ({ ...m, at: +new Date(m.time) })).sort((a, b) => b.at - a.at), first = Math.min(began(), ...all.map(m => m.at)), now = Date.now();
+  $("mdates").hidden = moveSpan !== "custom";
+  for (const [id, t] of [["mfrom", first], ["mto", now]]) { $(id).min = day(first); $(id).max = day(now); if (!$(id).value) $(id).value = day(t); }
+  let from = +moveSpan ? now - moveSpan * 864e5 : 0, to = now;
+  if (moveSpan === "custom") { from = +new Date($("mfrom").value + "T00:00"); to = +new Date($("mto").value + "T23:59:59"); }
+  $("mhint").textContent = from <= to ? "" : "The first date must be before the second.";
+  const inTime = all.filter(m => m.at >= from && m.at <= to), moved = inTime.filter(m => m.from !== m.to), people = new Set(moved.map(m => m.player)).size;
+  const short = from < began() - 864e5 ? ` We began recording on ${monthDay(began())}, so this covers less than ${+moveSpan ? MOVE_SPANS[moveSpan] : "you might expect"}.` : "";
+  $("mlead").replaceChildren(...(moved.length ? [el("b", "", plural(people, "player", "players")), ` left or changed alliance${moved.length > people ? `, ${moved.length} moves in all` : ""}.`] : ["Nobody has left or changed alliance in this period."]), short);
+
+  const net = names.map(([id, a]) => ({ id, a, joined: moved.filter(m => String(m.to) === id).length, left: moved.filter(m => String(m.from) === id).length })).sort((a, b) => (b.joined - b.left) - (a.joined - a.left) || b.joined - a.joined || b.a.power - a.a.power);
+  const most = Math.max(1, ...net.map(n => Math.abs(n.joined - n.left)));
+  $("mnets").replaceChildren(...net.map(({ id, a, joined, left }) => {
+    const tr = el("tr"), n = joined - left, bar = el("div", "netbar"), i = el("i", n < 0 ? "down" : "up"), name = el("td", "first"), td = el("td", "wide"), link = el("a", "", `[${a.tag}] ${a.name}${a.members ? "" : " (disbanded)"}`);
+    link.href = hashFor("alliance", id); name.append(link);
+    i.style.width = Math.abs(n) / most * 100 + "%"; if (n) bar.append(i); td.append(bar);
+    tr.append(name, el("td", "num", joined || "\u2013"), el("td", "num", left || "\u2013"), el("td", "num", n ? signed(n, whole) : "0"), td); return tr;
+  }));
+
+  const route = m => `${moveEnd(m, "from").key}-${moveEnd(m, "to").key}`, onRoute = moveRoute ? all.find(m => route(m) === moveRoute) : null; if (!onRoute) moveRoute = "";
+  $("mroute").hidden = !moveRoute;
+  if (onRoute) { const say = p => p.name ? `${p.text} ${p.name}` : p.text; $("mroutename").textContent = `${say(moveEnd(onRoute, "from"))} \u2192 ${say(moveEnd(onRoute, "to"))}`; }
+  const q = plain($("msearch").value.trim()), pick = $("mwho").value, list = (moveRoute ? moved.filter(m => route(m) === moveRoute) : inTime).filter(m => plain(m.name).includes(q) && (!pick || String(m.from) === pick || String(m.to) === pick)), shown = allMoves ? list : list.slice(0, 15);
+  $("mcount").textContent = !inTime.length ? "No moves in this period yet." : list.length ? `${plural(list.length, moveRoute ? "player" : "move", moveRoute ? "players" : "moves")}, newest first.` : "No moves match.";
+  const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : `${p.text} ${p.name}`); a.href = p.tracked ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
+  $("mlist").replaceChildren(...shown.map(m => {
+    const li = el("li"), who = el("div", "who"), words = el("div"), path = el("div", "path"), t = el("time", "", shortDate(m.time)), back = m.from === m.to;
+    words.append(el("b", "", m.name || "Unknown"), el("span", "small", [m.level && `Ops ${m.level}`, m.power && big(m.power)].filter(Boolean).join(", "))); who.append(planetImg(m.player, 28), words);
+    // One route is already named above the list, unless it covers several smaller alliances.
+    const same = moveRoute && ["from", "to"].every(e => { const p = moveEnd(m, e); return p.tracked || !p.id; });
+    if (same) path.hidden = true; else if (back) path.append("Left ", end(moveEnd(m, "from")), " and came back"); else path.append(end(moveEnd(m, "from")), " \u2192 ", end(moveEnd(m, "to")));
+    t.dateTime = m.time; li.append(who, path, t); return li;
+  }));
+  $("mmore").hidden = list.length <= 15; $("mmore").textContent = allMoves ? "Show newest 15" : `Show all ${list.length}`;
+  drawFlow(moved); $("mkey").hidden = !moved.length;
+  drawArrivals();
+}
+// Bands from the alliances people left, on the left, to those they joined, on the right.
+function drawFlow(moved) {
+  const box = $("mflow"), W = box.clientWidth; if (!W) return;
+  if (!moved.length) { box.replaceChildren(); return; }
+  const size = m => moveBy === "power" ? m.power || 0 : 1, fmt = v => moveBy === "power" ? big(v) : whole(v), links = {}, sides = { from: {}, to: {} };
+  for (const m of moved) {
+    const a = moveEnd(m, "from"), b = moveEnd(m, "to"), l = links[a.key + ">" + b.key] ??= { a, b, v: 0, list: [] };
+    l.v += size(m); l.list.push(m);
+    for (const [side, p] of [["from", a], ["to", b]]) { const n = sides[side][p.key] ??= { p, v: 0, n: 0 }; n.v += size(m); n.n++; }
+  }
+  const total = moved.reduce((n, m) => n + size(m), 0) || 1, order = n => n.p.tracked ? 0 : 1, side = k => Object.values(sides[k]).sort((a, b) => order(a) - order(b) || b.v - a.v);
+  const L = side("from"), R = side("to"), rows = Math.max(L.length, R.length), gap = 16, narrow = W < 520, H = Math.max(120, Math.min(560, rows * 44)), scale = (H - gap * (rows - 1)) / total, pad = narrow ? 112 : 210, bar = 10;
+  // Thin ones still need room for their name.
+  const lay = list => { let y = 22; for (const n of list) { n.h = Math.max(3, n.v * scale); n.y = y; n.used = 0; y += Math.max(n.h, 18) + gap; } return y; };
+  const tall = Math.max(lay(L), lay(R)), s = svg("svg", { width: W, height: tall, viewBox: `0 0 ${W} ${tall}`, role: "group", "aria-label": "Moves between alliances" }), marks = [];
+  const hits = svg("g", { class: "hits" }), key = l => `${l.a.key}-${l.b.key}`;
+  s.append(label(pad, 12, "Left", "end"), label(W - pad, 12, "Joined", "start"), hits);
+  const isOurs = p => p.key === ours, at = (list, key) => list.find(n => n.p.key === key);
+  for (const l of Object.values(links).sort((x, y) => L.indexOf(at(L, x.a.key)) - L.indexOf(at(L, y.a.key)) || R.indexOf(at(R, x.b.key)) - R.indexOf(at(R, y.b.key)))) {
+    const a = at(L, l.a.key), b = at(R, l.b.key), h = Math.max(1.5, l.v * scale), y1 = a.y + a.used, y2 = b.y + b.used, x1 = pad + bar + 2, x2 = W - pad - bar - 2, mid = (x1 + x2) / 2;
+    a.used += l.v * scale; b.used += l.v * scale;
+    const g = svg("g", { class: "col" });
+    // Thin bands get a wide invisible line underneath, so they're easy to point at or tap.
+    const hit = svg("path", { d: `M${x1} ${y1 + h / 2}C${mid} ${y1 + h / 2} ${mid} ${y2 + h / 2} ${x2} ${y2 + h / 2}` }); if (h < 16) hits.append(hit);
+    if (key(l) === moveRoute) g.classList.add("picked");
+    g.append(svg("path", { class: "band" + (isOurs(l.a) || isOurs(l.b) ? " homemark" : ""), d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}V${y2 + h}C${mid} ${y2 + h} ${mid} ${y1 + h} ${x1} ${y1 + h}Z` }));
+    const names = l.list.map(m => m.name), full = p => p.name ? `${p.text} ${p.name}` : p.text;
+    marks.push({ x: mid, y: (y1 + y2 + h) / 2, g, hit, key: key(l), title: `${full(l.a)} to ${full(l.b)}, ${moveBy === "power" ? fmt(l.v) + " power, " : ""}${plural(l.list.length, "player", "players")}`, text: names.slice(0, 8).join(", ") + (names.length > 8 ? ` and ${names.length - 8} more. Select to see everyone.` : "") });
+    s.append(g);
+  }
+  for (const [list, x, anchor, tx] of [[L, pad, "end", pad - 8], [R, W - pad - bar, "start", W - pad + 8]]) for (const n of list) {
+    const text = narrow || !n.p.name ? n.p.text : `${n.p.text} ${n.p.name}`;
+    s.append(svg("rect", { class: "node" + (isOurs(n.p) ? " homemark" : ""), x, y: n.y, width: bar, height: n.h, rx: 2 }), label(tx, n.y + Math.max(n.h / 2, 6) + 4, `${text}${narrow ? " " : ": "}${fmt(n.v)}`, anchor, "strong"));
+  }
+  if (moveRoute) s.classList.add("somepicked");
+  mount(box, s, marks, { onShape: true, start: Math.max(0, marks.findIndex(m => m.key === moveRoute)) });
+  for (const m of marks) {
+    m.g.setAttribute("role", "button"); m.g.setAttribute("aria-pressed", m.key === moveRoute);
+    const choose = () => {
+      moveRoute = m.key === moveRoute ? "" : m.key; $("msearch").value = $("mwho").value = ""; hideTip(); drawMoves();
+      if (moveRoute) requestAnimationFrame(() => $("move-list").scrollIntoView({ block: "nearest" }));
+    };
+    m.g.onclick = m.hit.onclick = choose;
+    m.g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } };
+  }
+}
+function drawArrivals() {
+  const box = $("amonths"), W = box.clientWidth, who = $("awho").value; $("arrivals").hidden = !joinedOn; if (!joinedOn || !W) return;
+  const days = {}; for (const [id, list] of Object.entries(joinedOn)) if (who === "all" || id === who) for (const [d, n] of Object.entries(list)) days[d] = (days[d] || 0) + n;
+  const month = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, by = {}; for (const [d, n] of Object.entries(days)) { const b = by[month(d)] ??= { n: 0, days: [] }; b.n += n; b.days.push([d, n]); }
+  const every = Object.keys(joinedOn).flatMap(id => Object.keys(joinedOn[id])).map(month), lo = Math.min(...every), hi = Math.max(month(new Date().toISOString()), ...every), count = hi - lo + 1;
+  const total = Object.values(days).reduce((a, b) => a + b, 0), top = Object.entries(days).sort((a, b) => b[1] - a[1])[0], nice = d => new Date(d + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" });
+  $("acount").textContent = top ? `${plural(total, "member", "members")}. The biggest single day was ${nice(top[0])}, when ${top[1]} joined.` : "No joining dates.";
+  const H = 200, head = 22, step = W / count, max = Math.max(1, ...Object.values(by).map(b => b.n)), s = svg("svg", { width: W, height: H + head + 24, viewBox: `0 0 ${W} ${H + head + 24}`, role: "group", "aria-label": "Members by the month they joined" }), marks = [];
+  s.append(svg("line", { class: "grid", x1: 0, x2: W, y1: head + H, y2: head + H }));
+  for (let i = 0; i < count; i++) {
+    const x = i * step, b = by[lo + i], year = Math.floor((lo + i) / 12), m = (lo + i) % 12;
+    if (m === 0) s.append(svg("line", { class: "grid", x1: x, x2: x, y1: head + H, y2: head + H + 6 }), label(x + 2, head + H + 19, W < 420 ? "\u2019" + String(year).slice(2) : year, "start"));
+    if (!b) continue;
+    const h = b.n / max * H, w = Math.max(1.5, step - 2), g = svg("g", { class: "col" });
+    g.append(svg("rect", { class: "hit", x, y: head, width: step, height: H }), svg("path", { class: who === ours ? "homemark" : "bar1", d: barPath(x + (step - w) / 2, head + H - h, w, h) }));
+    const best = b.days.sort((p, q) => q[1] - p[1])[0];
+    marks.push({ x: x + step / 2, g, title: `${new Date(year, m, 15).toLocaleDateString(undefined, { month: "long", year: "numeric" })}: ${b.n} joined`, text: b.days.length > 1 ? `Most on ${nice(best[0])}: ${best[1]}` : `All on ${nice(best[0])}` });
+    s.append(g); if (b.n === max) s.append(label(Math.min(Math.max(x + step / 2, 12), W - 12), head + H - h - 7, b.n, "middle", "strong"));
+  }
+  if (marks.length) mount(box, s, marks, { start: marks.length - 1 }); else box.replaceChildren(s);
+}
+
 // ---- Former members ----
 const allianceLink = a => {
   const link = el("a", "", (a.tag ? `[${a.tag}] ` : "") + a.name);
@@ -1306,6 +1504,11 @@ async function tick() {
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
+  $("msearch").oninput = $("mwho").onchange = $("awho").onchange = $("mfrom").oninput = $("mto").oninput = () => drawMoves();
+  for (const b of $("mby").children) b.onclick = () => { moveBy = b.dataset.by; drawMoves(); };
+  $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
+  $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
+  let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawMoves(); } }).observe($("moves"));
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });

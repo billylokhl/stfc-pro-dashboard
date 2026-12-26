@@ -27,6 +27,10 @@ def page(players):
     return "".join(f"<script>self.__next_f.push([1,{json.dumps(p, ensure_ascii=False)}])</script>" for p in parts)
 
 
+def page_of(key, items):
+    return f"<script>self.__next_f.push([1,{json.dumps(json.dumps({'rows': items}, separators=(',', ':')))}])</script>"
+
+
 class Tracker(unittest.TestCase):
     def setUp(self):
         for f in track.DATA.rglob("*.json"):
@@ -286,16 +290,18 @@ class Tracker(unittest.TestCase):
         self.assertEqual(saved["1"], {"at": "2026-01-01T00:00:00Z", "max_power": [None, 70, 80]})
         self.assertEqual(saved["2"]["max_power"], [None] * 3)
 
-    def alliances(self, hours, rosters, players=None, broken=(), down=False):
+    def alliances(self, hours, rosters, players=None, broken=(), down=False, names=None):
         """Run one check `hours` after the start. Rosters: {alliance: [(player, joined), ...]}."""
         now = track.iso(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=hours))
         def listing(a):
-            return page([{**player(i, seen=now, total=len(rosters[a]), alliance=a), "ajoined": f"{joined}T00:00:00"} for i, joined in rosters[a]])
+            return page([{**player(i, seen=now, total=len(rosters[a]), alliance=a), "name": (names or {}).get(a, "Test"), "ajoined": f"{joined}T00:00:00"} for i, joined in rosters[a]])
         def get(url):
             self.asked.append(url)
             kind, i = url.rsplit("/", 2)[1:]
             if down:
                 raise track.CheckError("down")
+            if kind == "servers":
+                return page_of("id", [{"id": a, "server": 1, "tag": f"T{a}", "name": (names or {}).get(a, f"N{a}"), "players": len(m), "power": 5} for a, m in {**{track.ALLIANCE_ID: [1]}, **rosters}.items() if m])
             if kind == "players":
                 a = (players or {}).get(int(i), "gone")
                 if a == "gone":
@@ -307,7 +313,7 @@ class Tracker(unittest.TestCase):
         self.asked = []
         if rosters.get(track.ALLIANCE_ID):
             track.record(listing(track.ALLIANCE_ID), now, allow_big_drop=True)
-        with patch.object(track, "ALLIANCE_PAUSE", 0), patch.object(track, "LOOKUP_PAUSE", 0), patch.object(track, "OTHERS", {7: "A", 8: "B"}):
+        with patch.object(track, "ALLIANCE_PAUSE", 0), patch.object(track, "LOOKUP_PAUSE", 0), patch.object(track, "OTHERS", {7: "A", 8: "B"}), patch.object(track, "FOLLOW_FROM", 8):
             index, log, problems = track.record_alliances(now, get)
         return index, [(m["player"], m["from"], m["to"], m.get("status"), m.get("end")) for m in log["moves"]], problems
 
@@ -319,6 +325,7 @@ class Tracker(unittest.TestCase):
         self.assertEqual(self.alliances(0, base)[1:], ([], []))  # the first look is a silent baseline
         self.assertEqual(self.alliances(1, base)[1], [])
         self.assertEqual(self.asked, [])  # read less than two hours ago
+        self.assertEqual(json.loads(track.JOINED.read_text())["7"], {old: 10})
         # 11 moves A to us. A's page is behind and still lists them: one move, not two.
         both = change(add={us: [(11, "2026-01-01")]})
         self.assertEqual(self.alliances(5, both)[1], [("11", 7, us, None, None)])
@@ -367,6 +374,33 @@ class Tracker(unittest.TestCase):
             index, moves, problems = self.alliances(h, merged)
         self.assertEqual((len(moves), index["7"]["members"], index["8"]["members"], problems), (10, 0, 20, []))
         self.assertTrue(json.loads((track.folder(7) / "history.json").read_text())["members"])  # kept for good
+
+    def test_new_renamed_and_vanished_alliances(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
+        start = {us: [(1, old)], 7: a, 8: b, 5: [(50, old)]}
+        index = self.alliances(0, start)[0]
+        self.assertEqual(sorted(index), sorted([str(us), "7", "8"]))  # 5 is listed but too small to follow
+        self.assertEqual(json.loads(track.DIRECTORY.read_text())["alliances"]["5"]["members"], 1)
+        # Everyone in A leaves to found a new alliance, 9: found, followed and logged without help.
+        new = {us: [(1, old)], 8: b, 9: [(i, "2026-01-01") for i, _ in a] + [(60, "2026-01-01")]}
+        index, moves, problems = self.alliances(5, new)
+        self.assertEqual((index["9"]["members"], problems), (11, []))
+        self.assertEqual(sorted(moves), [(str(i), 7, 9, None, None) for i, _ in a])
+        for h in (10, 18, 24):
+            index, moves, _ = self.alliances(h, new)
+        self.assertEqual((index["7"]["members"], len(moves)), (0, 10))
+        self.alliances(30, new)
+        self.assertFalse([u for u in self.asked if u.endswith("/alliances/7")])  # gone: not asked for again
+        # It shrinks below the limit but stays followed, and a new name changes nothing else.
+        few = {**new, 9: new[9][:3]}
+        for h in (35, 40, 48, 55):
+            index, moves, _ = self.alliances(h, few)
+        self.assertIn("https://stfc.pro/alliances/9", self.asked)
+        self.assertEqual(index["9"]["members"], 3)
+        moved = len(moves)
+        index, moves, _ = self.alliances(60, few, names={9: "Renamed"})
+        self.assertEqual((index["9"]["name"], index["9"]["formerly"][0]["name"], len(moves)), ("Renamed", "Test", moved))
 
     def test_one_bad_alliance_does_not_stop_the_rest(self):
         us, old = track.ALLIANCE_ID, "2025-01-01"

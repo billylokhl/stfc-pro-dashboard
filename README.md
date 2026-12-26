@@ -47,10 +47,15 @@ Everyone who leaves is looked up on their own stfc.pro page every few hours, so 
 
 ## Other alliances and moves
 
-The tracker also records the 11 other server 63 alliances that had 50 or more members in December 2026 (`OTHERS` in `scripts/track.py`). Choose one from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. For other alliances, Activity gives totals without names, and none at all when fewer than 5 members match.
+Each check reads the server's own page, which lists every alliance on it, then the page of each alliance we follow. An alliance is followed once it has 20 members (`FOLLOW_FROM` in `scripts/track.py`), up to 30 alliances, and from then on even if it shrinks. New alliances are picked up, renamed ones keep their history because everything goes by ID, and one that disbands keeps its history but isn't read again unless it returns.
 
-- `data/alliances.json` summarises all 12. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
-- `data/moves.json` logs who moved between alliances. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't read. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.
+Choose an alliance from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. For other alliances, Activity gives totals without names, and none at all when fewer than 5 members match.
+
+The **Moves** view shows who went where, each alliance's gains and losses, every move, and when today's members joined.
+
+- `data/directory.json` is the server's whole list. `data/alliances.json` summarises the ones we follow, with any former names. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
+- `data/moves.json` logs who moved. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't follow. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.
+- `data/joined.json` counts today's members by the date stfc.pro says they joined.
 - A list that suddenly shrinks by 30% or disappears is believed only after 12 hours, so a real merger is recorded and a site fault isn't. People who turn up in another alliance are logged straight away.
 - Quick hops between two checks can't be seen, and move times are when the tracker noticed.
 

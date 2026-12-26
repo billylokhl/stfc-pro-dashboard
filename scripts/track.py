@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -46,13 +47,17 @@ KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
 DAY_ZONE = ZoneInfo("America/Los_Angeles")  # must match the days on the page's Activity section
 RETRY_WAIT = 10  # seconds
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
-# The other alliances on server 63 with 50 or more members in December 2026. Keep listing one that
-# shrinks or merges away: that is when its history matters most.
+# Every alliance on our server is listed on one page, which is read each time. One with this many
+# members is followed from then on, even if it later shrinks or merges away: that is when its
+# history matters most. OTHERS is where we started, in December 2026.
+FOLLOW_FROM, FOLLOW_MOST = 20, 30
 OTHERS = {
     2056120703: "TNG", 512403193: "EGH", 1882289855: "QC", 3073575872: "XFWD", 1800252084: "AMP", 1179286229: "DMN",
     1101238762: "FAZE", 4011314167: "AVJ", 606443120: "RGNT", 1543009273: "TRA", 2892370856: "TOG",
 }
+DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
+JOINED = DATA / "joined.json"  # {alliance: {date: how many current members joined then}}
 ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
 # A list that suddenly shrinks or vanishes may be a site fault or a real merger. It is believed once
 # it has lasted this long; until then the last good roster stands.
@@ -462,7 +467,7 @@ def record_other(html, alliance_id, known, now):
         reported = statistics.mode(counts)
     else:  # disbanded, if it lasts
         state, reported = {**previous, "members": {}, "data_as_of": now}, 0
-    had, has = len(previous["members"]) if previous else 0, len(state["members"])
+    had, has = sum("missing_at" not in m for m in previous["members"].values()) if previous else 0, len(state["members"])
     entry = {**known, "checked_at": now}
     if has < had * 0.7 or has < reported * 0.9 and has < had or not previous and has < reported * 0.8:
         since = entry.setdefault("doubt_since", now)
@@ -479,7 +484,20 @@ def record_other(html, alliance_id, known, now):
     if players:
         save(where / "history.json", extend_history(load(where / "history.json", {"times": [], "members": {}}), state), compact=True)
     save(where / "state.json", state, compact=True)
-    return {**entry, **summary(state)}
+    return {**renamed(entry, state, now), **summary(state)}
+
+
+def renamed(entry, state, now):
+    """Note an alliance's old name or tag when it changes. Its ID never does."""
+    a, was = state["alliance"], (entry.get("tag"), entry.get("name"))
+    if entry.get("name") and was != (a["tag"], a["name"]):
+        entry = {**entry, "formerly": [*entry.get("formerly", []), {"tag": was[0], "name": was[1], "until": now}]}
+    return entry
+
+
+def rosters(alliance_id):
+    path = STATE if alliance_id == ALLIANCE_ID else folder(alliance_id) / "state.json"
+    return load(path, {"members": {}})["members"].values()
 
 
 def summary(state):
@@ -488,10 +506,41 @@ def summary(state):
             "power": sum(m["power"] for m in present), "tracking_since": state["tracking_since"], "data_as_of": state["data_as_of"]}
 
 
+def read_directory(html, server):
+    """{ID: tag, name, members, power} for every alliance on the server's page."""
+    found = {str(a["id"]): {"tag": a.get("tag") or "", "name": a.get("name") or "", "members": a["players"], "power": number(a.get("power")) or 0}
+             for a in embedded(html, "id") if a.get("server") == server and type(a.get("players")) is int}
+    if str(ALLIANCE_ID) not in found:
+        raise CheckError("the server's list of alliances looks incomplete")
+    return found
+
+
+def followed(index, listed):
+    """The other alliances to read: those we began with, any followed before, and any big enough now."""
+    ids = {str(i) for i in OTHERS} | set(index) - {str(ALLIANCE_ID)}
+    big = sorted((i for i, a in listed.items() if a["members"] >= FOLLOW_FROM and i != str(ALLIANCE_ID)), key=lambda i: -listed[i]["members"])
+    for i in big:
+        if len(ids) < FOLLOW_MOST:
+            ids.add(i)
+    # One that has gone for good is left alone unless it comes back.
+    return [int(i) for i in ids if not (index.get(i, {}).get("members") == 0 and listed and i not in listed)]
+
+
 def record_alliances(now, get=None):
     """Read the other alliances, then work out who moved. One bad page doesn't hold up the rest."""
     index, problems, read = load(ALLIANCES, {}), [], 0
-    due = [i for i in OTHERS if parse_time(now) - parse_time(index.get(str(i), {}).get("checked_at") or "2000-01-01T00:00:00Z") > ALLIANCE_EVERY]
+    directory, ours, old = load(DIRECTORY, {"alliances": {}}), load(STATE, None), "2000-01-01T00:00:00Z"
+    if ours and parse_time(now) - parse_time(directory.get("checked_at", old)) > ALLIANCE_EVERY:
+        server = ours["alliance"]["server"]
+        try:
+            directory = {"checked_at": now, "alliances": read_directory((get or fetch)(f"{SERVERS_URL}/{server}"), server)}
+            save(DIRECTORY, directory, compact=True)
+            read += 1
+        except CheckError as e:
+            if not isinstance(e, NotFound) and "incomplete" not in str(e):  # down or refusing: ask nothing more
+                return index, load(MOVES, {"alliances": {}, "places": {}, "moves": []}), [str(e)]
+            problems.append(str(e))
+    due = [i for i in followed(index, directory["alliances"]) if parse_time(now) - parse_time(index.get(str(i), {}).get("checked_at") or old) > ALLIANCE_EVERY]
     for i in sorted(due, key=lambda i: index.get(str(i), {}).get("checked_at", "")):
         if read:
             time.sleep(ALLIANCE_PAUSE)
@@ -506,12 +555,14 @@ def record_alliances(now, get=None):
         try:
             index[str(i)] = record_other(html, i, index.get(str(i), {}), now)
         except CheckError as e:
-            problems.append(f"{OTHERS[i]}: {e}")
-    ours = load(STATE, None)
+            problems.append(f"{index.get(str(i), {}).get('tag') or OTHERS.get(i, i)}: {e}")
     if ours:
-        index[str(ALLIANCE_ID)] = {"ours": True, "checked_at": now, **summary(ours)}
+        index[str(ALLIANCE_ID)] = {**renamed(index.get(str(ALLIANCE_ID), {}), ours, now), "ours": True, "checked_at": now, **summary(ours)}
     save(ALLIANCES, index)
-    log = record_moves(now)
+    save(JOINED, {i: dict(sorted(Counter(m["joined"] for m in rosters(int(i)) if m["joined"]).items())) for i in index}, compact=True)
+    log = record_moves(now, index)
+    for i, a in log["alliances"].items():  # keep the names of smaller ones current too
+        a.update({k: directory["alliances"].get(i, a)[k] for k in ("tag", "name")})
     try:
         follow_moves(log, now, get)
     except CheckError as e:
@@ -520,14 +571,15 @@ def record_alliances(now, get=None):
     return index, log, problems
 
 
-def record_moves(now):
+def record_moves(now, index):
     """Compare where everyone is now with where they were, across all the alliances we read.
 
     `places` is each player's last known alliance: 0 for none, null while we are finding out. In a
     move, `from` is null when they came from somewhere we don't read.
     """
-    first_time = not MOVES.exists()
+    first_time, everyone = not MOVES.exists(), [ALLIANCE_ID, *(int(i) for i in index if int(i) != ALLIANCE_ID)]
     log = load(MOVES, {"alliances": {}, "places": {}, "moves": []})
+    log.setdefault("since", min((a["tracking_since"] for i, a in index.items() if int(i) != ALLIANCE_ID and "tracking_since" in a), default=now))
     places, moves, started = log["places"], log["moves"], set(log.setdefault("started", []))
     if first_time:  # people who left us before this log began
         for i, f in load(FORMER, {"players": {}})["players"].items():
@@ -536,7 +588,7 @@ def record_moves(now):
                 moves.append({"time": f["left"], "player": i, "name": f["name"], "level": f["left_level"], "power": f["left_power"],
                               "from": ALLIANCE_ID, "to": None, "status": "waiting"})
     seen, unsure = {}, set()
-    for a in (ALLIANCE_ID, *OTHERS):
+    for a in everyone:
         state = load(STATE if a == ALLIANCE_ID else folder(a) / "state.json", None)
         if not state:
             continue
@@ -557,7 +609,7 @@ def record_moves(now):
         elif i in places or a in started:
             moves.append({"time": now, "player": i, "name": m["name"], "level": m["level"], "power": m["power"], "from": places.get(i), "to": a})
         places[i] = a
-    ours, latest = {ALLIANCE_ID, *OTHERS}, {m["player"]: m["time"] for m in moves}
+    ours, latest = set(everyone), {m["player"]: m["time"] for m in moves}
     for i, a in list(places.items()):
         if a in ours and i not in seen and i not in unsure:
             m = last_seen(i, a)

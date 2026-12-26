@@ -24,6 +24,9 @@ PROBLEMS = """() => {
     const r = e.getBoundingClientRect();
     if (seen(e) && !e.closest(".scroll") && (r.right > W + 1 || r.left < -1)) out.push("off the page: " + (e.id || e.textContent.slice(0, 30)));
   }
+  for (const e of document.querySelectorAll(".panel select, .panel input, .panel button")) {
+    if (seen(e) && !e.closest(".scroll") && e.getBoundingClientRect().right > e.closest(".panel").getBoundingClientRect().right - 8) out.push("pokes out of its panel: " + (e.id || e.textContent.slice(0, 30)));
+  }
   for (const l of document.querySelectorAll(".link")) {
     if (!seen(l)) continue;
     const i = l.querySelector("svg").getBoundingClientRect(), b = l.getBoundingClientRect();
@@ -56,7 +59,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for width, height in SIZES:
-            for view in ("alliance", "servers"):
+            for view in ("alliance", "servers", "moves"):
                 page = browser.new_page(viewport={"width": width, "height": height})
                 problems = []
                 page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
