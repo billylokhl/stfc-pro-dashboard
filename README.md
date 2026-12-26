@@ -26,7 +26,7 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 - "Missed last refresh" on the dashboard means a player's record is over 3 hours behind the rest. They may have left.
 - If the page is blocked, incomplete, or 30% of members vanish at once, the run fails and saved data is untouched. GitHub can email you about failed runs.
 
-- The roster can be filtered by name, rank and any stat. Filters combine, each can be a minimum, a maximum or a range, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
+- The roster can be filtered by name, rank and any stat. Tick "Old names too" to find someone by a name they used since tracking began. Filters combine, each can be a minimum, a maximum or a range, and values can be typed as 200K, 1.5B, 3T, 2Q or 1Qi.
 - Stats come from the same page as the roster, so they can trail a player's own stfc.pro page by a few hours.
 
 ## Progress

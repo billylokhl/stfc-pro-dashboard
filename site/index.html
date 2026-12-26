@@ -91,6 +91,8 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 #formertable th { color: var(--muted); }
 #formertable td { vertical-align: top; overflow-wrap: anywhere; }
 .small { display: block; font-size: .85rem; color: var(--muted); }
+.check { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem 0; cursor: pointer; white-space: nowrap; }
+.check input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--mark); }
 .range { margin-top: .75rem; }
 .gains { margin-top: .75rem; }
 .gain, .gainhead { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7rem; gap: 1.25rem; align-items: center; }
@@ -193,6 +195,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>Roster</h2>
           <div class="controls">
             <input id="search" type="search" placeholder="Find a member" aria-label="Find a member">
+            <label class="check"><input id="oldnames" type="checkbox"> Old names too</label>
             <select id="rank" aria-label="Rank"></select>
             <button id="add" class="plain" type="button">Add stat filter</button>
           </div></div>
@@ -200,7 +203,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="views" role="group" aria-label="Stats to show"></div>
         <p id="count" class="count" role="status"></p>
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
-        <p id="norows" class="empty" hidden>No members match. Change or remove a filter.</p>
+        <div id="norows" class="empty" hidden></div>
       </section>
       <section class="panel" id="formerpanel">
         <h2>Former members</h2>
@@ -663,6 +666,10 @@ function card(m) {
   return box;
 }
 
+// Every name a member has used since tracking began, apart from the current one.
+function oldNames(m) {
+  return [...new Set(events.filter(e => e.type === "name" && e.id === m.id).map(e => e.from))].filter(n => n !== m.name);
+}
 function drawRoster() {
   document.documentElement.style.setProperty("--scrollbar", innerWidth - document.documentElement.clientWidth + "px"); // 100vw includes it
   // A filtered stat always gets a column, so it's clear why someone is listed.
@@ -688,7 +695,8 @@ function drawRoster() {
     if (x == null || y == null) return (x == null) - (y == null); // blanks last either way
     return sort.dir * (k === "rank" ? order(x) - order(y) : STATS[k] ? x - y : x.localeCompare(y));
   };
-  const list = members.filter(m => plain(m.name).includes(q) && (!wanted || m.rank === wanted)
+  const useOld = $("oldnames").checked, formerly = m => q && !plain(m.name).includes(q) ? oldNames(m).filter(n => plain(n).includes(q)) : [];
+  const list = members.filter(m => (plain(m.name).includes(q) || useOld && formerly(m).length) && (!wanted || m.rank === wanted)
     && active().every(f => within(m[f.stat], bounds(f))))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
   $("rows").replaceChildren(...list.flatMap(m => {
@@ -696,6 +704,7 @@ function drawRoster() {
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
     const who = el("div", "who"), label = el("div"); label.append(b); who.append(planetImg(m.id, 36), label); name.append(who);
+    if (useOld && formerly(m).length) label.append(el("span", "stale", `Formerly ${formerly(m).join(", ")}`));
     if (m.missing_at) label.append(el("span", "stale", "Not on the latest list, may have left"));
     else if (m.stale) label.append(el("span", "stale", "Missed last refresh, may have left"));
     tr.append(name, ...keys.slice(1).map(k => STATS[k] ? el("td", "num", show(m, k))
@@ -706,6 +715,12 @@ function drawRoster() {
   }));
   $("count").textContent = list.length === members.length ? `All ${members.length} members. Select a name to see every stat.` : `${list.length} of ${members.length} members match.`;
   $("norows").hidden = list.length > 0;
+  const renamed = useOld ? [] : members.filter(m => formerly(m).length);
+  if (!list.length && renamed.length) {
+    const b = el("button", "plain more", "Search old names too"); b.type = "button";
+    b.onclick = () => { $("oldnames").checked = true; drawRoster(); $("search").focus(); };
+    $("norows").replaceChildren(el("p", "", "No current name matches, but an old one does."), b);
+  } else $("norows").textContent = "No members match. Change or remove a filter.";
 }
 
 // Dark unless this visitor picked light before.
@@ -903,7 +918,7 @@ async function tick() {
   }
   try { await load(); }
   catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
-  $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
+  $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
   $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
   for (const b of $("punit").children) b.onclick = () => { unit = b.dataset.unit; drawProgress(); };
   $("pstat").onchange = $("pfrom").oninput = $("pto").oninput = drawProgress;
