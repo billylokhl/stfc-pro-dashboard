@@ -33,7 +33,7 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 `data/history.json` records how each member's stats change, for the Progress section. It keeps every stfc.pro refresh for 14 days, then one a day. Each stat is a list of `[index into times, value]`, written only when the value changes.
 
-`data/past_power.json` holds each member's max power from 90, 30 and 7 days before we first looked them up, read once from their own stfc.pro page. It is the only stat stfc.pro shows any history for, so the 90-day view is only complete for max power until we have tracked for that long.
+`data/past_power.json` holds each member's max power from 90, 30 and 7 days before we first looked them up, read once from their own stfc.pro page. It is the only stat stfc.pro shows any history for, so the 90-day view is only complete for max power until we have tracked for that long. Charts always show the whole period chosen, with the part we have no data for shaded.
 
 ## Former members
 

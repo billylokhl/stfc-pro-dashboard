@@ -102,6 +102,7 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .gain svg, .mini svg { display: block; width: 100%; overflow: visible; }
 .spark { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .under { fill: var(--mark); opacity: .14; }
+.gap { background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 7px) left / var(--gap) 100% no-repeat; }
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1.25rem 2rem; padding: .75rem 0 1.25rem; }
 .same { grid-column: 1 / -1; font-size: .9rem; color: var(--muted); }
 .mini b, .mini span { display: block; }
@@ -744,7 +745,7 @@ const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.
 const pastPower = (id, key) => key === "max_power" && history.past[id] || [];
 const firstKnown = key => Math.min(history.at[0], ...(key === "max_power" ? members.flatMap(m => pastPower(m.id, key).slice(0, 1).map(p => p[0])) : []));
 
-// The period to show, trimmed to the history we have.
+// The period to show. It keeps its full length even where we have no data yet; spark() shades that part.
 function period(key) {
   const first = firstKnown(key), last = history.at[history.at.length - 1];
   let from = first, to = last;
@@ -752,7 +753,7 @@ function period(key) {
     from = +new Date($("pfrom").value + "T00:00"); to = +new Date($("pto").value + "T23:59:59");
     if (!(from <= to)) return null;
   } else if (+span) from = last - span * 864e5;
-  return to < first || from > last ? null : { from: Math.max(from, first), to: Math.min(to, last), cut: from < first - 864e5 };
+  return to < first || from > last ? null : { from, to: Math.min(to, last), cut: from < first - 36e5 };
 }
 // One member's values over the period. Values hold until the next change.
 function series(id, key, { from, to }) {
@@ -769,7 +770,7 @@ function series(id, key, { from, to }) {
   }
   const end = value;
   points.push([to, end]);
-  return { points, start: start[1], end, gain: end - start[1], late: !before && start[0] > from + (past.length ? 864e5 : 36e5) };
+  return { points, start: start[1], end, gain: end - start[1], late: !before && start[0] > Math.max(from, firstKnown(key)) + (past.length ? 864e5 : 36e5) };
 }
 const monthDay = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 // The dates most members' earlier max power is for.
@@ -783,18 +784,19 @@ function spark(points, { from, to }, lo, hi, height, text) {
   const wide = to - from || 1, tall = hi - lo || 1, X = t => (t - from) / wide * 100, Y = v => height - 2 - (v - lo) / tall * (height - 4);
   const s = svg("svg", { viewBox: `0 0 100 ${height}`, height, preserveAspectRatio: "none", role: "img", "aria-label": text });
   const line = points.map(p => `${X(p[0]).toFixed(2)},${Y(p[1]).toFixed(2)}`).join(" "), base = Y(Math.max(lo, Math.min(hi, points[0][1])));
+  const gap = X(points[0][0]);
+  if (points[0][0] > from + 36e5) { s.classList.add("gap"); s.style.setProperty("--gap", gap.toFixed(2) + "%"); s.setAttribute("aria-label", `${text}. No data before ${monthDay(points[0][0])}`); }
   s.append(svg("polygon", { class: "under", points: `${X(points[0][0])},${base} ${line} 100,${base}` }), svg("polyline", { class: "spark", points: line }));
   return s;
 }
-function minis(id, chosen) {
+function minis(id, when) {
   const box = el("div", "minis"), same = [];
   for (const k of Object.keys(history.members[id] || {})) {
-    // Each chart covers only the days we have for its stat.
-    const short = firstKnown(k) > chosen.from + 864e5, when = short ? { ...chosen, from: firstKnown(k) } : chosen;
+    const known = firstKnown(k), short = known > when.from + 36e5;
     const d = series(id, k, when); if (!d) continue;
     const v = d.points.map(p => p[1]), f = STATS[k][1], cell = el("div", "mini"), flat = Math.max(...v) === Math.min(...v);
     if (flat) { same.push(STATS[k][0].toLowerCase()); continue; }
-    cell.append(el("b", "", STATS[k][0]), el("span", "small", (d.gain ? `${signed(d.gain, amount)}, now ${f(d.end)}` : `Back to ${f(d.end)}`) + (short ? ` (since ${monthDay(when.from)})` : "")));
+    cell.append(el("b", "", STATS[k][0]), el("span", "small", (d.gain ? `${signed(d.gain, amount)}, now ${f(d.end)}` : `Back to ${f(d.end)}`) + (short ? ` (since ${monthDay(known)})` : "")));
     cell.append(spark(d.points, when, Math.min(...v), Math.max(...v), 40, `${STATS[k][0]} from ${f(d.start)} to ${f(d.end)}`));
     box.append(cell);
   }
@@ -821,7 +823,7 @@ function drawProgress() {
   const moved = rows.filter(x => x.d.gain !== 0).length, shown = allGains ? rows : rows.slice(0, 10);
   // One scale for every line, so a steeper line always means more.
   const values = rows.flatMap(x => x.points ? x.points.map(p => p[1]) : []), lo = Math.min(0, ...values), hi = Math.max(0, ...values);
-  $("pnote").textContent = `${moved} of ${rows.length} members changed. ${when.cut ? `Tracking began ${shortDate(when.from)}, so this covers less than ${SPANS[span] || "you asked for"}. ` : ""}${when.from < history.at[0] - 864e5 ? `Before tracking began on ${monthDay(history.at[0])}, stfc.pro only gives max power for ${knownDays()}. ` : ""}Select a name to see every stat.`;
+  $("pnote").textContent = `${moved} of ${rows.length} members changed. ${when.cut ? `Tracking began ${monthDay(firstKnown(key))}, so the shaded part has no data yet. ` : ""}${key === "max_power" && when.from < history.at[0] - 864e5 ? `Before tracking began on ${monthDay(history.at[0])}, stfc.pro only gives max power for ${knownDays()}. ` : ""}Select a name to see every stat.`;
   const f = n => percent ? signed(n, v => v.toFixed(v < 10 ? 2 : 1) + "%") : signed(n, amount);
   const stamp = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(phone.matches || when.to - when.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
   const head = el("div", "gainhead"), ends = el("span", "ends"); ends.append(el("span", "", stamp(when.from)), el("span", "", stamp(when.to)));
