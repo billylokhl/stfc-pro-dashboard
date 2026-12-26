@@ -38,6 +38,8 @@ a { color: inherit; text-underline-offset: .2em; }
 .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 3px; margin-bottom: 1.5rem; background: var(--surface); }
 .switch button { background: none; border: 0; border-radius: 4px; padding: .45rem 1.4rem; font-weight: 600; cursor: pointer; color: var(--muted); }
 .switch button[aria-pressed=true] { background: var(--mark); color: light-dark(#fff, #071420); }
+.switch.unit { margin: 0; background: var(--bg); }
+.switch.unit button { padding: .25rem .8rem; }
 .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.25rem 1.5rem; margin-top: 1.25rem; }
 .home b { display: block; font-size: 1.7rem; font-stretch: 80%; line-height: 1.2; }
 .home span { display: block; font-size: .9rem; color: var(--muted); }
@@ -175,7 +177,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>Progress</h2>
           <div class="controls">
             <select id="pstat" aria-label="Stat"></select>
-            <select id="punit" aria-label="Show gains as"><option value="amount">Amount gained</option><option value="percent">Percent gained</option></select>
+            <div class="switch unit" id="punit" role="group" aria-label="Show gains as"><button type="button" data-unit="amount">Amount</button><button type="button" data-unit="percent">Percent</button></div>
           </div></div>
         <div class="views" id="pspan" role="group" aria-label="Time period"></div>
         <div class="controls range" id="pdates" hidden>
@@ -711,7 +713,7 @@ labelTheme();
 const SPANS = { 1: "24 hours", 7: "7 days", 30: "30 days", 0: "All time", custom: "Pick dates" };
 const amount = n => n < 1e6 ? whole(+n.toFixed(2)) : big(n);
 const signed = (n, f) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + f(Math.abs(n));
-let history, span = "7", allGains = false, openGains = new Set();
+let history, span = "7", allGains = false, unit = "amount", openGains = new Set();
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 // The period to show, trimmed to the history we have.
@@ -768,8 +770,9 @@ function drawProgress() {
     b.onclick = () => { span = k; drawProgress(); $("pspan").children[i].focus(); };
     return b;
   }));
+  for (const b of $("punit").children) b.setAttribute("aria-pressed", b.dataset.unit === unit);
   $("pdates").hidden = span !== "custom";
-  const when = period(), key = $("pstat").value, percent = $("punit").value === "percent", first = day(history.at[0]), last = day(history.at[history.at.length - 1]);
+  const when = period(), key = $("pstat").value, percent = unit === "percent", first = day(history.at[0]), last = day(history.at[history.at.length - 1]);
   $("phint").textContent = span !== "custom" || when ? "" : $("pfrom").value > $("pto").value ? "The first date must be before the second." : `Choose dates from ${shortDate(first + "T12:00")} to ${shortDate(last + "T12:00")}.`;
   $("gains").hidden = $("pmore").hidden = $("pnote").hidden = !when; if (!when) return;
   const rows = members.map(m => ({ m, d: series(m.id, key, when) })).filter(x => x.d).map(x => {
@@ -894,7 +897,8 @@ async function tick() {
   catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = drawRoster; $("rank").onchange = drawRoster;
   $("add").onclick = () => { filters.push({ stat: "power", op: "min", text: "", value: null, text2: "", value2: null }); drawFilters(); $("filters").lastChild.querySelector("select").focus(); };
-  $("pstat").onchange = $("punit").onchange = $("pfrom").oninput = $("pto").oninput = drawProgress;
+  for (const b of $("punit").children) b.onclick = () => { unit = b.dataset.unit; drawProgress(); };
+  $("pstat").onchange = $("pfrom").oninput = $("pto").oninput = drawProgress;
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
   for (const b of $("switch").children) b.onclick = () => { location.hash = b.dataset.view === "servers" ? "servers" : "alliance"; };
