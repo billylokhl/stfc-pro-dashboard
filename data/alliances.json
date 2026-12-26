@@ -111,13 +111,33 @@
  },
  "1057081481": {
   "ours": true,
-  "checked_at": "2026-12-26T08:24:53Z",
+  "checked_at": "2026-12-26T08:48:47Z",
   "tag": "ØØ",
   "name": "Obsidian Order",
   "server": 63,
   "members": 83,
   "power": 181998309128,
   "tracking_since": "2026-12-23T16:51:54Z",
+  "data_as_of": "2026-12-26T07:48:48Z"
+ },
+ "2948464055": {
+  "checked_at": "2026-12-26T08:48:47Z",
+  "tag": "TOS",
+  "name": "The Originals",
+  "server": 63,
+  "members": 27,
+  "power": 14344370105,
+  "tracking_since": "2026-12-26T08:48:47Z",
+  "data_as_of": "2026-12-26T07:48:48Z"
+ },
+ "2964761974": {
+  "checked_at": "2026-12-26T08:48:47Z",
+  "tag": "PLAY",
+  "name": "The Players Club",
+  "server": 63,
+  "members": 30,
+  "power": 13176621102,
+  "tracking_since": "2026-12-26T08:48:47Z",
   "data_as_of": "2026-12-26T07:48:48Z"
  }
 }
