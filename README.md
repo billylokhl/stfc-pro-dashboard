@@ -51,7 +51,7 @@ Each check reads the server's own page, which lists every alliance on it, then t
 
 Choose an alliance from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. For other alliances, Activity gives totals without names, and none at all when fewer than 5 members match.
 
-The **Moves** view shows who went where, each alliance's gains and losses, every move, and when today's members joined.
+The **Moves** view shows who went where, each alliance's gains and losses, every move, and how many joined and left each month. Joining dates go back years; departures are only known since recording began, and the chart shades the months before that.
 
 - `data/directory.json` is the server's whole list. `data/alliances.json` summarises the ones we follow, with any former names. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
 - `data/moves.json` logs who moved. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't follow. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.

@@ -61,7 +61,9 @@ a { color: inherit; text-underline-offset: .2em; }
 .chart .grid { stroke: var(--line); } .chart .median { stroke: var(--muted); stroke-dasharray: 4 4; }
 .key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .75rem; font-size: .9rem; color: var(--muted); }
 .key i { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .4rem; vertical-align: -.05rem; background: var(--mark); }
-.key i.h { background: var(--home); }
+.key i.h { background: var(--home); } .key i.gone { background: var(--bad); }
+.key i.unknown { border-radius: 2px; width: 1rem; background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 6px); }
+.chart .gone1 { fill: var(--bad); }
 .bar label { color: var(--muted); }
 .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; }
 tr.homerow td { background: color-mix(in srgb, var(--home) 18%, var(--surface)); }
@@ -329,10 +331,11 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="scroll"><table class="nets"><thead><tr><th class="first">Alliance</th><th class="num">Joined</th><th class="num">Left</th><th class="num">Net</th><th class="wide"></th></tr></thead><tbody id="mnets"></tbody></table></div>
       </section>
       <section class="panel chart" id="arrivals">
-        <div class="bar"><h2>When today's members joined</h2><div class="controls"><select id="awho" aria-label="Alliance to show"></select></div></div>
+        <div class="bar"><h2>Joined and left</h2><div class="controls"><select id="awho" aria-label="Alliance to show"></select><div class="switch unit" id="ayears" role="group" aria-label="Months to show"><button type="button" data-months="all">All years</button><button type="button" data-months="12">12 months</button></div></div></div>
         <p class="count" id="acount" role="status"></p>
         <div id="amonths"></div>
-        <p class="count" style="max-width: 80ch">From the joining dates on stfc.pro, by month. People who have since left aren't counted, so older months look smaller than they were. A tall bar can be a merger, but it can also be stfc.pro catching up with its records.</p>
+        <p class="key"><span><i id="akey"></i>Joined</span><span><i class="gone"></i>Left</span><span><i class="unknown"></i>Departures not recorded</span></p>
+        <p class="count" style="max-width: 80ch">Joining dates come from stfc.pro and cover today's members, so people who joined and left before we began recording are missing and older months look smaller than they were. Departures are counted only since then, so don't read earlier months as a net gain. A tall bar can be a merger, but it can also be stfc.pro catching up with its records.</p>
       </section>
     </div>
     <div id="servers" hidden>
@@ -636,7 +639,7 @@ const SETTINGS = {
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
-  arrivals: { who: [() => $("awho").value, v => { arriveWho = v; }] },
+  arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
   "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch") },
@@ -1237,7 +1240,7 @@ function drawActivity() {
 
 // ---- Moves ----
 const MOVE_SPANS = { 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
-let moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", allMoves = false, movesFor;
+let arriveSpan = "all", moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", allMoves = false, movesFor;
 // The two ends of a move, in words. The log has 0 for no alliance and null for not known.
 function moveEnd(m, end) {
   const id = m[end], a = moveLog.alliances[id];
@@ -1353,23 +1356,45 @@ function drawFlow(moved) {
 }
 function drawArrivals() {
   const box = $("amonths"), W = box.clientWidth, who = $("awho").value; $("arrivals").hidden = !joinedOn; if (!joinedOn || !W) return;
-  const days = {}; for (const [id, list] of Object.entries(joinedOn)) if (who === "all" || id === who) for (const [d, n] of Object.entries(list)) days[d] = (days[d] || 0) + n;
-  const month = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, by = {}; for (const [d, n] of Object.entries(days)) { const b = by[month(d)] ??= { n: 0, days: [] }; b.n += n; b.days.push([d, n]); }
-  const every = Object.keys(joinedOn).flatMap(id => Object.keys(joinedOn[id])).map(month), lo = Math.min(...every), hi = Math.max(month(new Date().toISOString()), ...every), count = hi - lo + 1;
-  const total = Object.values(days).reduce((a, b) => a + b, 0), top = Object.entries(days).sort((a, b) => b[1] - a[1])[0], nice = d => new Date(d + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" });
-  $("acount").textContent = top ? `${plural(total, "member", "members")}. The biggest single day was ${nice(top[0])}, when ${top[1]} joined.` : "No joining dates.";
-  const H = 200, head = 22, step = W / count, max = Math.max(1, ...Object.values(by).map(b => b.n)), s = svg("svg", { width: W, height: H + head + 24, viewBox: `0 0 ${W} ${H + head + 24}`, role: "group", "aria-label": "Members by the month they joined" }), marks = [];
-  s.append(svg("line", { class: "grid", x1: 0, x2: W, y1: head + H, y2: head + H }));
+  for (const b of $("ayears").children) b.setAttribute("aria-pressed", b.dataset.months === arriveSpan);
+  $("akey").className = who === ours ? "h" : "";
+  const mine = id => who === "all" ? !!alliances[id] : String(id) === who, month = d => +d.slice(0, 4) * 12 + +d.slice(5, 7) - 1, by = {}, slot = d => by[month(d)] ??= { n: 0, left: [], days: {} };
+  const add = (d, n) => { const b = slot(d); b.n += n; b.days[d] = (b.days[d] || 0) + n; };
+  for (const [id, list] of Object.entries(joinedOn)) if (mine(id)) for (const [d, n] of Object.entries(list)) add(d, n);
+  // stfc.pro's dates only cover today's members. Add anyone we saw arrive who has since left again.
+  for (const m of moveLog.moves) {
+    if (m.from && mine(m.from)) slot(m.time).left.push(m);
+    if (m.to && mine(m.to) && moveLog.moves.some(x => x.player === m.player && x.from === m.to && x.time > m.time)) add(m.time.slice(0, 10), 1);
+  }
+  const start = month(new Date(began()).toISOString()), now = month(new Date().toISOString()), every = Object.keys(joinedOn).flatMap(id => Object.keys(joinedOn[id])).map(month);
+  const hi = Math.max(now, ...every), lo = arriveSpan === "12" ? hi - 11 : Math.min(...every), count = hi - lo + 1, shown = Object.entries(by).filter(([k]) => +k >= lo).map(([, b]) => b);
+  const total = shown.reduce((n, b) => n + b.n, 0), gone = shown.reduce((n, b) => n + b.left.length, 0), nice = d => new Date(d + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" });
+  const top = shown.flatMap(b => Object.entries(b.days)).sort((a, b) => b[1] - a[1])[0];
+  $("acount").textContent = `${whole(total)} joined${arriveSpan === "12" ? " in the last 12 months" : ""}. ${gone ? whole(gone) : "Nobody has"} left since we began recording on ${monthDay(began())}.` + (top && top[1] > 1 ? ` The biggest single day was ${nice(top[0])}, when ${top[1]} joined.` : "");
+  // Both directions share one scale, so equal bars mean equal numbers.
+  const max = Math.max(1, ...shown.map(b => b.n)), low = Math.max(0, ...shown.map(b => b.left.length)), each = Math.min(200 / max, low ? 200 / low : Infinity), head = 22, H = max * each, D = Math.max(34, low * each + 18), step = W / count, zero = head + H, tall = zero + D + 24;
+  const s = svg("svg", { width: W, height: tall, viewBox: `0 0 ${W} ${tall}`, role: "group", "aria-label": "Members who joined and left, by month" }), marks = [], stripes = svg("pattern", { id: "stripes", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+  stripes.append(svg("rect", { width: 6, height: 6, style: "fill: light-dark(#e6edf1, #1d303e)" }), svg("rect", { width: 2, height: 6, style: "fill: light-dark(#c3d0d9, #34495a)" }));
+  const defs = svg("defs", {}); defs.append(stripes); s.append(defs);
+  const blank = Math.max(0, start - lo) * step; if (blank) s.append(svg("rect", { x: 0, y: zero + 1, width: blank, height: D - 1, fill: "url(#stripes)" }));
+  const down = (x, y, w, h) => { const q = Math.min(4, w / 2, h); return `M${x} ${y}H${x + w}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}Z`; };
   for (let i = 0; i < count; i++) {
     const x = i * step, b = by[lo + i], year = Math.floor((lo + i) / 12), m = (lo + i) % 12;
-    if (m === 0) s.append(svg("line", { class: "grid", x1: x, x2: x, y1: head + H, y2: head + H + 6 }), label(x + 2, head + H + 19, W < 420 ? "\u2019" + String(year).slice(2) : year, "start"));
+    if (count <= 12) s.append(label(x + step / 2, tall - 5, new Date(year, m, 15).toLocaleDateString(undefined, W < 420 ? { month: "narrow" } : { month: "short" }) + (m === 0 && W >= 420 ? " " + year : "")));
+    else if (m === 0) s.append(svg("line", { class: "grid", x1: x, x2: x, y1: zero + D, y2: zero + D + 6 }), label(x + 2, tall - 5, W < 420 ? "\u2019" + String(year).slice(2) : year, "start"));
     if (!b) continue;
-    const h = b.n / max * H, w = Math.max(1.5, step - 2), g = svg("g", { class: "col" });
-    g.append(svg("rect", { class: "hit", x, y: head, width: step, height: H }), svg("path", { class: who === ours ? "homemark" : "bar1", d: barPath(x + (step - w) / 2, head + H - h, w, h) }));
-    const best = b.days.sort((p, q) => q[1] - p[1])[0];
-    marks.push({ x: x + step / 2, g, title: `${new Date(year, m, 15).toLocaleDateString(undefined, { month: "long", year: "numeric" })}: ${b.n} joined`, text: b.days.length > 1 ? `Most on ${nice(best[0])}: ${best[1]}` : `All on ${nice(best[0])}` });
-    s.append(g); if (b.n === max) s.append(label(Math.min(Math.max(x + step / 2, 12), W - 12), head + H - h - 7, b.n, "middle", "strong"));
+    const h = b.n * each, l = b.left.length * each, w = Math.max(1.5, Math.min(step - 2, 56)), at = x + (step - w) / 2, g = svg("g", { class: "col" });
+    g.append(svg("rect", { class: "hit", x, y: head, width: step, height: H + D }));
+    if (h) g.append(svg("path", { class: who === ours ? "homemark" : "bar1", d: barPath(at, zero - h, w, h) }));
+    if (l) g.append(svg("path", { class: "gone1", d: down(at, zero + 1, w, Math.max(l, 2)) }));
+    const best = Object.entries(b.days).sort((p, q) => q[1] - p[1])[0], names = b.left.map(m => m.name || "Unknown"), known = lo + i >= start || names.length;
+    marks.push({ x: x + step / 2, g, title: `${new Date(year, m, 15).toLocaleDateString(undefined, { month: "long", year: "numeric" })}: ${b.n} joined${known ? `, ${names.length} left` : ""}`,
+      text: [best && (Object.keys(b.days).length > 1 && best[1] > 1 ? `Most joined on ${nice(best[0])}: ${best[1]}.` : b.n === best[1] ? `All joined on ${nice(best[0])}.` : ""), names.length && `Left: ${names.slice(0, 8).join(", ")}${names.length > 8 ? ` and ${names.length - 8} more` : ""}.`, !known && "Departures weren't recorded yet."].filter(Boolean).join(" ") });
+    s.append(g);
+    if (b.n && (b.n === max || count <= 12)) s.append(label(Math.min(Math.max(x + step / 2, 12), W - 12), zero - h - 7, b.n, "middle", "strong"));
+    if (names.length && (count <= 12 || names.length === low)) s.append(label(Math.min(Math.max(x + step / 2, 12), W - 12), zero + Math.max(l, 2) + 15, names.length, "middle", "strong"));
   }
+  s.append(svg("line", { class: "median", style: "stroke-dasharray: none", x1: 0, x2: W, y1: zero, y2: zero }));
   if (marks.length) mount(box, s, marks, { start: marks.length - 1 }); else box.replaceChildren(s);
 }
 
@@ -1506,6 +1531,7 @@ async function tick() {
   $("ssearch").oninput = drawServerTable;
   $("msearch").oninput = $("mwho").onchange = $("awho").onchange = $("mfrom").oninput = $("mto").oninput = () => drawMoves();
   for (const b of $("mby").children) b.onclick = () => { moveBy = b.dataset.by; drawMoves(); };
+  for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawMoves(); } }).observe($("moves"));
