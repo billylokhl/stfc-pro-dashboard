@@ -262,6 +262,9 @@ class Tracker(unittest.TestCase):
         self.assertEqual((seen["2026-01-01T06:00:00Z"], seen["2026-01-03T18:00:00Z"], seen["2026-01-20T18:00:00Z"]), (106, 318, 2018))
         h = track.extend_history(h, state("2026-01-21T06:00:00Z", 1, missing_at="x"))
         self.assertEqual(h["members"]["1"]["mined"][-1][1], 2018)  # someone missing gets no new points
+        self.assertEqual(h["members"]["1"]["fresh"], [[len(h["times"]) - 1, 0]])
+        h = track.extend_history(h, state("2026-01-21T18:00:00Z", 3000, stale=False))
+        self.assertEqual([v for _, v in h["members"]["1"]["fresh"]], [0, 1])
 
     def test_earlier_max_power_is_read_once_per_member(self):
         track.save(track.STATE, {"members": {"1": {}, "2": {}, "3": {"missing_at": "x"}}})

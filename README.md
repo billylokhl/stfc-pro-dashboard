@@ -35,6 +35,12 @@ Keep the URL secret: anyone who has it can post to the channel. Nothing is poste
 
 `data/past_power.json` holds each member's max power from 90, 30 and 7 days before we first looked them up, read once from their own stfc.pro page. It is the only stat stfc.pro shows any history for, so the 90-day view is only complete for max power until we have tracked for that long. Charts always show the whole period chosen, with the part we have no data for shaded.
 
+## Activity
+
+Shows who has been quiet and how regularly people play. A day counts as active when a stat only the player can raise goes up (`DOES` in `site/index.html`). Power, rankings and player power destroyed are left out because they change while someone is away. Days are in UTC so every reader sees the same counts.
+
+Only days watched from start to finish are counted: the first day, today, days with no check after 12:00 UTC, days before someone joined and days when stfc.pro's data for them was out of date all show as "no data", never as quiet. Quiet lengths can't be chosen until there is enough history.
+
 ## Former members
 
 Everyone who leaves is looked up on their own stfc.pro page every few hours, so the dashboard can show their current alliance and progress. `data/former.json` keeps each person's moves. Someone who rejoins stays on the list, marked as back, and is followed again if they leave a second time. "Not on stfc.pro" means the site has no page for them, which can mean the account was deleted. Their last known details are kept, and they are tried again daily for a month, then weekly.

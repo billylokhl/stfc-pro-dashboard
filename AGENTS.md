@@ -15,6 +15,8 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
 - **One page.** Alliance and Servers are a switch (`#servers`), not separate pages.
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
+- **No data is never shown as quiet.** Activity counts only days we fully watched, and only stats a player has to raise themselves. It is a sign, not proof, and the page must say so.
+- **Activity days are in UTC,** the one exception to the reader's time zone, so everyone in a discussion sees the same counts.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
 - **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.

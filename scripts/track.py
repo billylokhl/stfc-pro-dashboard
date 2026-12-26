@@ -211,6 +211,14 @@ def extend_history(history, state):
         return history
     times.append(now)
     for i, m in state["members"].items():
+        # "fresh" is only kept for members whose record is sometimes missing or out of date, so
+        # the page can say "no data" for that time instead of calling them quiet.
+        fresh = int("missing_at" not in m and not m.get("stale"))
+        known = members.get(i, {})
+        if not fresh or "fresh" in known:
+            points = members.setdefault(i, {}).setdefault("fresh", [])
+            if not points or points[-1][1] != fresh:
+                points.append([len(times) - 1, fresh])
         if "missing_at" in m:
             continue
         for key in TRACKED:
