@@ -1246,7 +1246,7 @@ function moveEnd(m, end) {
   const id = m[end], a = moveLog.alliances[id];
   if (id === 0) return { key: "none", text: "No alliance" };
   if (id === null || id === undefined) return end === "from" ? { key: "elsewhere", text: "Elsewhere" }
-    : m.status ? { key: "waiting", text: "Not known yet" } : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : { key: "unknown", text: "Not known" };
+    : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : m.status ? { key: "waiting", text: "Not known yet" } : { key: "unknown", text: "Not known" };
   if (alliances[id]) return { key: String(id), text: `[${alliances[id].tag}]`, name: alliances[id].name, id, tracked: true };
   const home = alliances[ours]?.server;
   return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Smaller alliance", id, a };
@@ -1305,6 +1305,7 @@ async function drawMoves() {
     // One route is already named above the list, unless it covers several smaller alliances.
     const same = moveRoute && ["from", "to"].every(e => { const p = moveEnd(m, e); return p.tracked || !p.id; });
     if (same) path.hidden = true; else if (back) path.append("Left ", end(moveEnd(m, "from")), " and came back"); else path.append(end(moveEnd(m, "from")), " \u2192 ", end(moveEnd(m, "to")));
+    if (moveEnd(m, "to").key === "unlisted") { path.hidden = false; path.append(el("span", "small", "Account may be deleted")); }
     t.dateTime = m.time; li.append(who, path, t); return li;
   }));
   $("mmore").hidden = list.length <= 15; $("mmore").textContent = allMoves ? "Show newest 15" : `Show all ${list.length}`;

@@ -338,7 +338,7 @@ class Tracker(unittest.TestCase):
         gone, where = change(drop=[21, 22, 23], add={7: [(99, "2026-01-02")]}), {21: 555, 22: 0}
         self.assertEqual(self.alliances(30, gone, where)[1][1:], [("99", None, 7, None, None)])  # not confirmed yet
         after = self.alliances(35, gone, where)[1][2:]
-        self.assertEqual(after, [("21", 8, 555, None, None), ("22", 8, None, "waiting", None), ("23", 8, None, "waiting", None)])
+        self.assertEqual(after, [("21", 8, 555, None, None), ("22", 8, None, "waiting", None), ("23", 8, None, "waiting", "unlisted")])
         self.alliances(38, gone, {21: 555, 22: 0})
         end = self.alliances(120, gone, {22: 0})[1][2:]
         self.assertEqual(end, [("21", 8, 555, None, None), ("22", 8, 0, None, None), ("23", 8, None, None, "unlisted")])

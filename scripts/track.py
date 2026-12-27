@@ -636,6 +636,7 @@ def follow_moves(log, now, get=None):
     """Look up people who left and haven't turned up in an alliance we read.
 
     `status` says a move is still open; `to` stays null with an `end` when we never found out.
+    An open move also has `end: unlisted` while stfc.pro has no page for the player.
     """
     places, former = log["places"], load(FORMER, {"players": {}})["players"]
     due = [m for m in log["moves"] if m.get("status") and (not m.get("checked_at") or parse_time(now) - parse_time(m["checked_at"]) > MOVE_EVERY)]
@@ -661,13 +662,19 @@ def follow_moves(log, now, get=None):
         if f["status"] == "alliance":
             a = f["alliance"]
             log["alliances"].setdefault(str(a["id"]), {k: a[k] for k in ("tag", "name", "server")})
+            m.pop("end", None)
             finish(m, a["id"])
             places[i] = a["id"]
         elif parse_time(now) - parse_time(m["time"]) > SETTLED_AFTER:
             finish(m, 0 if f["status"] == "none" else None)
             places[i] = m["to"]
+            m.pop("end", None)
             if m["to"] is None:
                 m["end"] = "unlisted" if f["status"] == "unlisted" else "unknown"
+        elif f["status"] == "unlisted":
+            m["end"] = "unlisted"
+        else:
+            m.pop("end", None)
 
 
 def rank_change(e):
