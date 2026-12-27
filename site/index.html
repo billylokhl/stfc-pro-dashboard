@@ -80,6 +80,7 @@ tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .
 .col.on .hit, .col:focus-visible .hit { fill: var(--line); opacity: .6; }
 #tip { position: fixed; z-index: 5; pointer-events: none; max-width: 16rem; background: var(--ink); color: var(--bg); padding: .5rem .75rem; border-radius: 4px; font-size: .9rem; }
 #tip b { display: block; }
+#tip .both { display: flex; justify-content: space-between; gap: 1.25rem; font-variant-numeric: tabular-nums; }
 .panel { margin-top: 1.5rem; background: var(--surface); border-radius: 6px; padding: 1.25rem; }
 .bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
 select, input, button { font: inherit; color: inherit; }
@@ -126,6 +127,8 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .gain svg, .mini svg { display: block; width: 100%; overflow: visible; }
 .spark { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .under { fill: var(--mark); opacity: .14; }
+.readable { touch-action: pan-y; cursor: crosshair; overflow: visible; }
+.spot { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; visibility: hidden; } .spot.on { visibility: visible; }
 .gap { background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 7px) left / var(--gap) 100% no-repeat; }
 .squares { width: 100%; }
 .squares th, .squares td { padding: .3rem 1.25rem .3rem 0; vertical-align: middle; }
@@ -146,6 +149,7 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .squares .share td { border-top: 0; vertical-align: bottom; }
 .sq span { display: block; height: 1.15rem; border-radius: 2px; border: 1px solid transparent; }
 .sq .on, .states .on { background: var(--mark); }
+.squares td.held span { box-shadow: 0 0 0 2px var(--ink); } .squares td.sq:focus { outline: none; }
 .sq .off, .states .off { border-color: light-dark(#8fa3b1, #5a7386); }
 .sq .none, .states .none { background: repeating-linear-gradient(135deg, light-dark(#dfe7ec, #1f3442) 0 1px, transparent 1px 6px); }
 .sq .bar { height: 2.75rem; display: flex; align-items: end; border-radius: 0; }
@@ -525,9 +529,9 @@ function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 // along narrow bars. Each chart is a single tab stop; arrow keys move between its marks.
 let lastInput = "pointer";
 addEventListener("keydown", () => { lastInput = "key"; }, true);
-addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks")) hideTip(); }, true);
+addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks, .sq")) hideTip(); }, true);
 addEventListener("scroll", () => { if (lastInput !== "key") hideTip(); }, { passive: true, capture: true });
-function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); }
+function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); document.querySelector(".held")?.classList.remove("held"); }
 function mount(box, s, marks, { byX = true, start = 0, onShape = false } = {}) {
   const hadFocus = box.contains(document.activeElement);
   let at = Math.max(0, start);
@@ -1152,16 +1156,43 @@ function knownDays() {
   const days = Object.entries(tally).sort((a, b) => b[1].n - a[1].n).slice(0, 3).sort((a, b) => a[1].t - b[1].t).map(d => d[0]);
   return new Intl.ListFormat(undefined, { type: "conjunction" }).format(days);
 }
-function spark(points, { from, to }, lo, hi, height, text) {
+function spark(points, { from, to }, lo, hi, height, text, about) {
   const wide = to - from || 1, tall = hi - lo || 1, X = t => (t - from) / wide * 100, Y = v => height - 2 - (v - lo) / tall * (height - 4);
   const s = svg("svg", { viewBox: `0 0 100 ${height}`, height, preserveAspectRatio: "none", role: "img", "aria-label": text });
   const line = points.map(p => `${X(p[0]).toFixed(2)},${Y(p[1]).toFixed(2)}`).join(" "), base = Y(Math.max(lo, Math.min(hi, points[0][1])));
   const gap = X(points[0][0]);
   if (points[0][0] > from + 36e5) { s.classList.add("gap"); s.style.setProperty("--gap", gap.toFixed(2) + "%"); s.setAttribute("aria-label", `${text}. No data before ${monthDay(points[0][0])}`); }
   s.append(svg("polygon", { class: "under", points: `${X(points[0][0])},${base} ${line} 100,${base}` }), svg("polyline", { class: "spark", points: line }));
+  if (about) readable(s, points, X, Y, about);
   return s;
 }
+// Shows one reading at a time: the real one nearest the pointer, never a value read off the line between two.
+function readable(s, points, X, Y, { name, key, d, percent }) {
+  const real = new Set([...history.at, ...Object.values(key === "max_power" ? history.past : {}).flat().map(p => p[0])]);
+  const spots = points.map(([t, y], i) => ({ t, y, i, v: d.points[i][1] })).filter((p, n, all) => real.has(p.t) && p.t !== all[n - 1]?.t); if (!spots.length) return;
+  const dot = svg("path", { class: "spot" }), label = s.getAttribute("aria-label"); s.append(dot); s.classList.add("marks", "readable"); s.setAttribute("tabindex", 0);
+  const full = n => Math.abs(n) < 1e7 ? whole(+n.toFixed(2)) : STATS[key][1](n); let at = spots.length - 1;
+  const show = n => {
+    hideTip(); at = n; const p = spots[n], step = n ? p.v - spots[n - 1].v : 0, all = p.v - d.start, tip = $("tip");
+    dot.setAttribute("d", `M${X(p.t)} ${Y(p.y)}h0`); dot.classList.add("on");
+    const time = new Date(p.t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const lines = [`${STATS[key][0]}: ${full(p.v)}`, n && (step ? `${signed(step, full)} since the update before` : "Same as the update before"), all !== step && `${signed(all, full)}${percent && d.start ? ` (${signed(all / d.start * 100, v => v.toFixed(v < 10 ? 2 : 1) + "%")})` : ""} so far in this period`].filter(Boolean);
+    tip.replaceChildren(el("b", "", `${name}, ${time}`), ...lines.map(l => el("div", "", l))); tip.hidden = false; s.setAttribute("aria-label", `${name}, ${time}. ${lines.join(". ")}`);
+    const r = s.getBoundingClientRect(), x = r.left + X(p.t) / 100 * r.width, y = r.top + Y(p.y);
+    tip.style.left = Math.max(8, Math.min(x - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = (y - tip.offsetHeight - 12 > 0 ? y - tip.offsetHeight - 12 : y + 14) + "px";
+  };
+  s.onpointermove = s.onpointerdown = e => {
+    const r = s.getBoundingClientRect(), px = p => r.left + X(p.t) / 100 * r.width, best = spots.reduce((a, p) => Math.abs(px(p) - e.clientX) < Math.abs(px(a) - e.clientX) ? p : a);
+    if (e.clientX < px(spots[0]) - 16) hideTip(); else show(spots.indexOf(best));
+  };
+  s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
+  s.onfocus = () => { if (lastInput === "key") show(at); }; s.onblur = () => { if (dot.classList.contains("on")) hideTip(); s.setAttribute("aria-label", label); };
+  s.onmousedown = e => e.preventDefault(); // only the keyboard needs focus here
+  s.onkeydown = e => { const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: spots.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); if (spots[to]) show(to); };
+}
 function minis(id, when) {
+  const name = members.find(m => m.id === id)?.name;
   const box = el("div", "minis"), same = [];
   for (const k of Object.keys(history.members[id] || {}).filter(k => STATS[k])) {
     const known = firstKnown(k), short = known > when.from + 36e5;
@@ -1169,13 +1200,14 @@ function minis(id, when) {
     const v = d.points.map(p => p[1]), f = STATS[k][1], cell = el("div", "mini"), flat = Math.max(...v) === Math.min(...v);
     if (flat) { same.push(STATS[k][0].toLowerCase()); continue; }
     cell.append(el("b", "", STATS[k][0]), el("span", "small", (d.gain ? `${signed(d.gain, amount)}, now ${f(d.end)}` : `Back to ${f(d.end)}`) + (short ? ` (since ${monthDay(known)})` : "")));
-    cell.append(spark(d.points, when, Math.min(...v), Math.max(...v), 40, `${STATS[k][0]} from ${f(d.start)} to ${f(d.end)}`));
+    cell.append(spark(d.points, when, Math.min(...v), Math.max(...v), 40, `${STATS[k][0]} from ${f(d.start)} to ${f(d.end)}`, { name, key: k, d }));
     box.append(cell);
   }
   if (same.length) box.append(el("p", "same", `${box.childElementCount ? "No change in" : "Nothing changed in this period:"} ${same.join(", ")}.`));
   return box;
 }
 function drawProgress() {
+  hideTip();
   $("progress").hidden = !history; if (!history) return;
   $("pspan").replaceChildren(...["1", "7", "30", "90", "0", "custom"].map((k, i) => {
     const b = el("button", "", SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === span);
@@ -1206,7 +1238,7 @@ function drawProgress() {
     b.onclick = () => { isOpen ? openGains.delete(m.id) : openGains.add(m.id); drawProgress(); document.querySelector(`#gains button[data-gain="${m.id}"]`).focus(); };
     label.append(b); if (d.late) label.append(el("span", "small", `Since ${shortDate(d.points[0][0])}`));
     who.append(planetImg(m.id, 28), label);
-    row.append(who, points ? spark(points, when, lo, hi, 30, `${m.name}: ${f(value)}`) : el("span", "small", "Started from zero"), el("span", "num", value === null ? "–" : f(value)));
+    row.append(who, points ? spark(points, when, lo, hi, 30, `${m.name}: ${f(value)}`, { name: m.name, key, d, percent }) : el("span", "small", "Started from zero"), el("span", "num", value === null ? "–" : f(value)));
     return isOpen ? [row, minis(m.id, when)] : [row];
   }));
   $("pmore").hidden = rows.length <= 10;
@@ -1236,7 +1268,7 @@ function watchedDays() {
   for (const t of history.at) { const { day, hour } = pacific(t); if (day > first && day < latest && hour >= 12) out.add(day); }
   return out;
 }
-// When a stat went up. All but arena rating are running totals, so a jump that is taken back, or a
+// [check, amount] for each time a stat went up. All but arena rating are running totals, so a jump that is taken back, or a
 // climb back from a dip, is stfc.pro correcting itself and not someone playing.
 function rises(points, canFall) {
   const out = []; let best = points[0]?.[1];
@@ -1244,8 +1276,8 @@ function rises(points, canFall) {
     if (!i) return;
     // A lower number next takes this one back, unless that one is the dip and the total returns.
     const next = points[i + 1]?.[1], back = next < v && !(points[i + 2]?.[1] >= v);
-    if (canFall) { if (v > best) out.push(n); best = v; }
-    else if (v > best) { if (!back) { out.push(n); best = v; } }
+    if (canFall) { if (v > best) out.push([n, v - best]); best = v; }
+    else if (v > best) { if (!back) { out.push([n, v - best]); best = v; } }
     else if (next < best) best = v; // the lower number stuck
   });
   return out;
@@ -1256,11 +1288,13 @@ function updates() {
   return history.updates ??= Object.fromEntries(DOES.map(k => [k, [...new Set(Object.values(history.members).flatMap(h => (h[k] || []).slice(1).map(p => p[0])))].sort((a, b) => a - b)]));
 }
 function activity(m) {
-  const h = history.members[m.id] || {}, times = [], latest = history.at[history.at.length - 1];
+  const h = history.members[m.id] || {}, did = new Map(), latest = history.at[history.at.length - 1];
   let last = 0, after = 0; // their newest rise showed up at `last`; the update before that was at `after`
   const joined = m.joined ? +new Date(m.joined + "T00:00Z") : 0, start = Math.min(...Object.values(h).map(p => history.at[p[0][0]])), since = Math.max(start, joined);
-  for (const k of DOES) for (const n of rises(h[k] || [], k === "arena")) {
-    const t = history.at[n]; times.push(t); if (t < since || t < last) continue;
+  for (const k of DOES) for (const [n, by] of rises(h[k] || [], k === "arena")) {
+    const t = history.at[n]; if (t < since) continue;
+    const d = dayOf(t), on = did.get(d) || {}; on[k] = (on[k] || 0) + by; did.set(d, on); // what went up each day
+    if (t < last) continue;
     const before = Math.max(since, history.at[updates()[k].findLast(x => x < n) ?? 0]); after = t > last ? before : Math.max(after, before); last = t;
   }
   // Whether their record was up to date at the last check of a day.
@@ -1269,7 +1303,18 @@ function activity(m) {
     const n = history.at.findLastIndex(t => dayOf(t) <= d), at = p.filter(x => x[0] <= n).pop();
     return !at || at[1] === 1;
   };
-  return { m, days: new Set(times.filter(t => t >= since).map(dayOf)), from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, after, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
+  return { m, days: did, from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, after, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
+}
+// What a box stands for, in words: what went up that day, or why there's nothing to show.
+function boxLines(a, d, watched, today, s) {
+  const got = a.days.get(d);
+  if (got) return DOES.filter(k => got[k]).map(k => [STATS[k][0], signed(got[k], n => n < 1e6 ? whole(+n.toFixed(2)) : big(n))]);
+  return [[s === "off" ? "Quiet. None of the numbers we watch went up."
+    : d === today ? "Nothing yet, but the day wasn't over at the last update."
+    : d < a.from ? "No data. We weren't tracking them yet."
+    : d === a.from ? "Not seen active, but we only tracked part of this day."
+    : !watched.has(d) ? "Not sure. We missed the later checks that day."
+    : "Not sure. stfc.pro's data for them was out of date."]];
 }
 const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a.from && a.fresh(d) ? "off" : "none";
 // When someone was last active, no more exactly than we know it. Whole days are counted as in the quiet lengths.
@@ -1287,7 +1332,15 @@ function fitTable() {
   if (over()) table.classList.add("tighter");
   box.scrollLeft = box.scrollWidth; // newest days first in view
 }
+// Points at a box and says what's in it.
+function hold(td) {
+  hideTip(); td.classList.add("held"); const tip = $("tip"), [title, lines] = td.about, r = td.firstElementChild.getBoundingClientRect();
+  tip.replaceChildren(el("b", "", title), ...lines.map(([a, b]) => { const n = el("div", b ? "both" : ""); n.append(el("span", "", a)); if (b) n.append(el("span", "", b)); return n; })); tip.hidden = false;
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+}
 function drawActivity() {
+  hideTip();
   $("activity").hidden = !history; if (!history) return;
   const at = history.at, latest = at[at.length - 1], tracked = (latest - at[0]) / DAY, most = Math.floor(tracked), today = dayOf(latest), firstDay = dayOf(at[0]);
   // How long counts as quiet. Lengths we haven't tracked for yet can't be chosen.
@@ -1374,7 +1427,7 @@ function drawActivity() {
     const known = all.filter(a => whole ? square(a, d, watched) !== "none" : a.from <= d), on = known.filter(a => a.days.has(d)).length, p = known.length ? Math.round(on / known.length * 100) : 0;
     const any = (whole || partly && on) && known.length, bar = el("span", whole ? "bar" : "bar none"), more = whole ? "" : "+";
     const text = any ? `${dayName(d)}: ${whole ? "" : "at least "}${on} of ${known.length} members active (${p}%${more})${whole ? "" : d === today ? ", day not finished" : ", only partly tracked"}` : `${dayName(d)}: ${d === today ? "not finished yet" : "no data"}`;
-    bar.setAttribute("role", "img"); bar.setAttribute("aria-label", text); td.title = text;
+    bar.setAttribute("role", "img"); bar.setAttribute("aria-label", text); td.about = [dayName(d), [[text.slice(text.indexOf(": ") + 2).replace(/^./, c => c.toUpperCase()) + "."]]];
     if (any) { const i = el("i"); i.style.height = p + "%"; bar.append(i); if (few) td.append(el("span", "pct wide", p + "%" + more)); }
     td.append(bar); return td;
   }));
@@ -1386,10 +1439,12 @@ function drawActivity() {
     tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
       const text = `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "nothing yet" : "no data"}`;
-      box.setAttribute("role", "img"); box.setAttribute("aria-label", text); td.title = text; td.append(box); return td;
+      box.setAttribute("role", "img"); const lines = boxLines(a, d, watched, today, s);
+      box.setAttribute("aria-label", `${text}. ${lines.map(l => l.join(" ")).join(", ")}`); td.about = [`${a.m.name}, ${dayName(d)}${s === "on" && d === today ? ", so far" : ""}`, lines]; td.tabIndex = -1; td.append(box); return td;
     }));
     return tr;
   }));
+  const start = $("arows").querySelector("tr:first-child td.sq:last-child"); if (start) start.tabIndex = 0; // one stop for the keyboard, then arrows
   if (!shown.length) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
   fitTable();
   $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
@@ -1873,6 +1928,18 @@ async function tick() {
   }
   let width = 0; new ResizeObserver(([e]) => { if (e.contentRect.width !== width) { width = e.contentRect.width; fitTable(); } }).observe($("ascroll"));
   document.fonts.ready.then(fitTable);
+  for (const part of ["ahead", "arows"]) {
+    const box = $(part), near = e => { const td = e.target.closest("td.sq"); if (td?.about) hold(td); else hideTip(); };
+    box.addEventListener("pointerover", e => { if (e.pointerType === "mouse") near(e); }); box.addEventListener("pointerdown", near); box.addEventListener("mousedown", e => { if (e.target.closest("td.sq")) e.preventDefault(); });
+    box.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideTip(); });
+  }
+  $("arows").addEventListener("focusin", e => { if (e.target.about) hold(e.target); });
+  $("arows").addEventListener("focusout", hideTip);
+  $("arows").addEventListener("keydown", e => {
+    const td = e.target, by = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]; if (!td.about || !by) return; e.preventDefault();
+    const to = $("arows").rows[td.parentNode.sectionRowIndex + by[0]]?.cells[td.cellIndex + by[1]]; if (!to?.about) return;
+    td.tabIndex = -1; to.tabIndex = 0; to.focus();
+  });
   new ResizeObserver(drawLadder).observe($("ladder"));
   new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);
