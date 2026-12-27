@@ -310,7 +310,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" id="alist" role="status"></p>
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
         <button id="amore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is when a rise first appeared on stfc.pro, which can be up to about 9 hours after they played. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is a range because stfc.pro updates most numbers only about three times a day. They may have played since the last update. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
       </section>
       <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
@@ -330,7 +330,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <section class="panel" id="former-members">
         <h2>Former members</h2>
         <p id="formernote" class="muted"></p>
-        <div class="scroll" id="formertable"><table><thead><tr><th class="first">Name</th><th>Now</th><th class="num">Ops</th><th class="num wide">Power</th><th class="wide">Left</th></tr></thead><tbody id="frows"></tbody></table></div>
+        <div class="scroll" id="formertable"><table><thead><tr><th class="first">Name</th><th>Now</th><th class="wide">Left</th><th class="num">Ops</th><th class="num wide">Power</th></tr></thead><tbody id="frows"></tbody></table></div>
       </section>
     </div>
     </div>
@@ -477,7 +477,7 @@ const GROUPS = {
   Alliance: ["helps", "rss_contributed", "iso_contributed", "streak"],
 };
 const PHONE_OVERVIEW = ["power"];
-const VIEWS = { Overview: ["rank", "power", "kd", "hostiles_destroyed", "helps", "streak", "joined"], ...GROUPS };
+const VIEWS = { Overview: ["power", "kd", "hostiles_destroyed", "helps", "streak", "rank", "joined"], ...GROUPS };
 const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
 const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
@@ -1250,23 +1250,33 @@ function rises(points, canFall) {
   });
   return out;
 }
+// stfc.pro refreshes each stat in batches, some only about three times a day. These are the checks where a stat
+// had moved for anyone, so a rise happened after the one before it.
+function updates() {
+  return history.updates ??= Object.fromEntries(DOES.map(k => [k, [...new Set(Object.values(history.members).flatMap(h => (h[k] || []).slice(1).map(p => p[0])))].sort((a, b) => a - b)]));
+}
 function activity(m) {
   const h = history.members[m.id] || {}, times = [], latest = history.at[history.at.length - 1];
-  for (const k of DOES) rises(h[k] || [], k === "arena").forEach(n => times.push(history.at[n]));
-  const start = Math.min(...Object.values(h).map(p => history.at[p[0][0]])), joined = m.joined ? +new Date(m.joined + "T00:00Z") : 0;
-  const since = Math.max(start, joined), last = Math.max(0, ...times.filter(t => t >= since));
+  let last = 0, after = 0; // their newest rise showed up at `last`; the update before that was at `after`
+  const joined = m.joined ? +new Date(m.joined + "T00:00Z") : 0, start = Math.min(...Object.values(h).map(p => history.at[p[0][0]])), since = Math.max(start, joined);
+  for (const k of DOES) for (const n of rises(h[k] || [], k === "arena")) {
+    const t = history.at[n]; times.push(t); if (t < since || t < last) continue;
+    const before = Math.max(since, history.at[updates()[k].findLast(x => x < n) ?? 0]); after = t > last ? before : Math.max(after, before); last = t;
+  }
   // Whether their record was up to date at the last check of a day.
   const fresh = d => {
     const p = h.fresh; if (!p) return true;
     const n = history.at.findLastIndex(t => dayOf(t) <= d), at = p.filter(x => x[0] <= n).pop();
     return !at || at[1] === 1;
   };
-  return { m, days: new Set(times.filter(t => t >= since).map(dayOf)), from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
+  return { m, days: new Set(times.filter(t => t >= since).map(dayOf)), from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, after, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
 }
 const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a.from && a.fresh(d) ? "off" : "none";
-// stfc.pro refreshes most stats about three times a day, so the hour someone was active isn't known. A date
-// matches the boxes and means the same in every time zone, unlike "today".
-const sinceDay = t => dayName(dayOf(t));
+// When someone was last active, no more exactly than we know it. Whole days are counted as in the quiet lengths.
+function lastWhen(a) {
+  const hours = t => (Date.now() - t) / 36e5, near = Math.floor(hours(a.last)), far = Math.max(near + 1, Math.ceil(hours(a.after)));
+  return near < 24 || a.quiet < 1 ? `${near}\u2013${far} hours ago` : `${daysText(Math.floor(a.quiet))} ago`;
+}
 // Whole days are Pacific for every reader, so say what time it is there beside each chart of days.
 const drawPacific = () => { const now = new Date().toLocaleString(undefined, { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); for (const p of document.querySelectorAll(".ptime")) p.textContent = `Days are Pacific time, where it's now ${now}.`; };
 const daysText = n => `${n} day${n === 1 ? "" : "s"}`;
@@ -1337,13 +1347,14 @@ function drawActivity() {
   const every = few && (!phone.matches || days.length <= 7);
 
   // Selecting a heading sorts by it, and again turns it round. The menu does the same on phones.
+  // What the table is for comes first: when they were last active, then who they are.
   const columns = [
-    ["Member", "first", "name", "name-z"], ["Ops", "num meta", "ops", "ops-low", a => a.m.level], ["Rank", "meta roomy", "rank", "rank-low", a => a.m.rank], ["Power", "num meta roomy", "power", "power-low", a => big(a.m.power)],
+    ["Member", "first", "name", "name-z"], ["Last active", "date meta", "quiet", "recent", a => lastSeen(a)], ["Rank", "meta roomy", "rank", "rank-low", a => a.m.rank], ["Ops", "num meta", "ops", "ops-low", a => a.m.level], ["Power", "num meta roomy", "power", "power-low", a => big(a.m.power)],
     // A filtered stat gets a column, so it's clear why someone is listed.
     ...[...new Set(active("activity").map(f => f.stat))].filter(k => !["level", "power"].includes(k)).map(k => [STATS[k][0], "num meta roomy", null, null, a => show(a.m, k)]),
-    ["Last active", "date meta", "quiet", "recent", a => lastSeen(a)], ...(few ? [] : [["Active days", "num meta", "active", "days", a => a.on]]),
+    ...(few ? [] : [["Active days", "num meta", "active", "days", a => a.on]]),
   ];
-  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? sinceDay(a.last) : a.quiet < 1 ? "Not seen yet" : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
+  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? lastWhen(a) : a.quiet < 1 ? "Not seen yet" : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
   const head = el("tr"), heading = ([text, cls, one, two], i) => {
     const n = el("th", cls); n.scope = "col"; if (!one) { n.textContent = text; return n; }
     const b = el("button", "", text); b.type = "button"; n.append(b);
@@ -1370,7 +1381,7 @@ function drawActivity() {
   $("ahead").replaceChildren(head, bars);
   $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? (a.sure && a.seen ? "active " : "") + lastSeen(a).replace(/^(Not|Over)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
+    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).replace("hours", "hrs").replace(/^(Not|Over)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
     who.append(planetImg(a.m.id, 24), words); name.append(who);
     tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
@@ -1743,7 +1754,7 @@ function drawFormer() {
     who.append(planetImg(f.id, 36), b); name.append(who);
     const up = change(live.level, f.left_level, whole), more = change(live.power, f.left_power, big);
     if (up) ops.append(up); if (more) power.append(more);
-    tr.append(name, whereNow(f), ops, power, el("td", "date wide", shortDate(f.left)));
+    tr.append(name, whereNow(f), el("td", "date wide", shortDate(f.left)), ops, power);
     if (!isOpen) return [tr];
     const row = el("tr"), td = el("td"), moves = el("ul", "moves"); td.colSpan = 5;
     moves.append(...[...f.moves].reverse().map(m => { const li = el("li"), t = el("time", "", shortDate(m.time)); t.dateTime = m.time; li.append(moveText(m), t); return li; }));
