@@ -111,6 +111,7 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .stack .d2, .key i.d2 { opacity: .6; } .stack .d3, .key i.d3 { opacity: .3; }
 .gain .num, .gainhead .num { text-align: right; font-variant-numeric: tabular-nums; }
 .gain a { font-weight: 600; }
+.gainhead button { background: none; border: 0; padding: .3rem 0; color: inherit; cursor: pointer; } .gainhead button:hover { color: var(--ink); }
 .lines path { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .6; stroke-linejoin: round; } .lines.own path { stroke: var(--home); stroke-width: 3; opacity: 1; }
 .lines .dot { fill: var(--muted); r: 3px; } .lines.own .dot { fill: var(--home); r: 4px; } .lines .hush { opacity: 0; } .lines .pt.on .dot { opacity: 1; r: 6px; }
 .lines .lead1 { stroke: var(--line); }
@@ -324,7 +325,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Each line is an alliance's share of all the power held by the alliances we follow, using the last check of each day. Power is what players have at that moment, so one strong player can move it a lot for a few hours. Max power is the most each player has ever had, so it is steadier.</p>
       </section>
       <section class="panel" id="depth">
-        <div class="bar"><h2>Depth</h2><div class="controls"><select id="dsort" aria-label="Order"><option value="power">Most power first</option><option value="top">Most reliant on top five first</option><option value="even">Least reliant on top five first</option></select><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
+        <div class="bar"><h2>Depth</h2><div class="controls"><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
         <p class="count">How much of each alliance's power its strongest members hold. Alliances with few members rely on them more.</p>
         <div class="gains" id="drows"></div>
         <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
@@ -669,7 +670,7 @@ const SETTINGS = {
     filter: filterSetting("roster"),
   },
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
-  depth: { sort: pick("dsort"), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
+  depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "name", "name-z"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
@@ -1272,7 +1273,7 @@ function drawActivity() {
 }
 
 // ---- Our server ----
-let strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
+let depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
@@ -1342,9 +1343,17 @@ function drawDepth() {
   const list = Object.keys(alliances).map(id => {
     const p = everyone.filter(x => x.a === id).map(x => x[strength]).sort((a, b) => b - a), sum = l => l.reduce((n, v) => n + v, 0), total = sum(p);
     return { id, n: p.length, total, parts: [sum(p.slice(0, 5)), sum(p.slice(5, 10)), sum(p.slice(10))], top: total ? sum(p.slice(0, 5)) / total : 0 };
-  }).filter(a => a.n), most = Math.max(...list.map(a => a.total)), order = $("dsort").value;
-  list.sort((a, b) => order === "top" ? b.top - a.top : order === "even" ? a.top - b.top : b.total - a.total);
-  const head = el("div", "gainhead"); head.append(el("span", "", "Alliance"), el("span", "", strength === "power" ? "Power" : "Max power"), el("span", "num", "Top 5 hold"));
+  }).filter(a => a.n), most = Math.max(...list.map(a => a.total));
+  const up = { "power-low": (a, b) => a.total - b.total, even: (a, b) => a.top - b.top, name: (a, b) => plain(alliances[a.id].name).localeCompare(plain(alliances[b.id].name)) };
+  const orders = { ...up, power: (a, b) => up["power-low"](b, a), top: (a, b) => up.even(b, a), "name-z": (a, b) => up.name(b, a) };
+  list.sort((a, b) => orders[depthSort](a, b) || b.total - a.total);
+  const head = el("div", "gainhead"); // Selecting a heading sorts by it, and again turns it round.
+  head.append(...[["Alliance", "", "name", "name-z"], [strength === "power" ? "Power" : "Max power", "", "power", "power-low"], ["Top 5", "num", "top", "even"]].map(([text, cls, one, two], i) => {
+    const n = el("span", cls), on = depthSort === one || depthSort === two, down = ["power", "top", "name-z"].includes(depthSort), b = el("button", "", text + (on ? down ? " \u25bc" : " \u25b2" : "")); b.type = "button";
+    b.setAttribute("aria-label", `Sort by ${text.toLowerCase()}${on ? `, now ${{ name: "A to Z", "name-z": "Z to A" }[depthSort] || (down ? "highest first" : "lowest first")}` : ""}`);
+    b.onclick = () => { depthSort = depthSort === one ? two : one; drawDepth(); $("drows").firstChild.children[i].firstChild.focus(); };
+    n.append(b); return n;
+  }));
   $("drows").replaceChildren(head, ...list.map(a => {
     const row = el("div", "gain"), bar = el("div", "stack" + (a.id === ours ? " own" : ""));
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", bar.title = `Top 5: ${big(a.parts[0])}. Next 5: ${big(a.parts[1])}. Everyone else: ${big(a.parts[2])}.`);
@@ -1669,7 +1678,7 @@ async function tick() {
   for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
   for (const b of document.querySelectorAll("[data-strength] button")) b.onclick = () => { strength = b.dataset.by; drawOverview(); };
   for (const b of $("ttop").children) b.onclick = () => { topCount = b.dataset.top; drawOverview(); };
-  $("dsort").onchange = () => drawOverview(); $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
+  $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawOverview(); drawMoves(); } }).observe($("moves"));
