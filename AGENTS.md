@@ -14,6 +14,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
 - **One page.** Alliance, our server and Servers are a switch (`#moves` is our server's view, `#servers` compares servers), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
+- **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
 - **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so.
 - **Show stfc.pro's numbers as reported,** errors included; don't smooth or correct them. Only Activity, which draws a conclusion about a person, ignores rises that are taken back.

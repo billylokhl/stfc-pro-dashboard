@@ -38,6 +38,9 @@ PROBLEMS = """() => {
   for (const b of document.querySelectorAll(".name button, .name a, .gain button")) {
     if (seen(b) && b.offsetHeight > 90) out.push("squashed name: " + b.textContent);
   }
+  for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
+    if (seen(s) && !document.querySelector(`#jumps a[data-to="${s.id}"]`)) out.push("not on the section bar: " + s.id);
+  }
   return [...new Set(out)];
 }"""
 

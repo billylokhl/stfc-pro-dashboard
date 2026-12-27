@@ -159,7 +159,20 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .views button:disabled { opacity: 1; color: var(--muted); border-style: dashed; cursor: default; }
 .views .check { cursor: default; } .views #adays { width: 5rem; height: auto; }
 .narrow { display: none; }
-section[id] { scroll-margin-top: 1rem; }
+section[id] { scroll-margin-top: calc(var(--jump, 0px) + .75rem); }
+section h2:focus { outline: none; }
+.jump { position: sticky; top: 0; z-index: 4; display: flex; margin: 1.5rem -1.25rem 0; padding: .35rem 1.25rem; background: var(--bg); border-bottom: 1px solid transparent; }
+.jump[hidden] { display: none; }
+.jump.stuck { border-color: var(--line); }
+.jump > div { display: flex; gap: .15rem; overflow-x: auto; scrollbar-width: none; position: relative; min-width: 0; }
+.jump > div::-webkit-scrollbar { display: none; }
+.jump > .cutr { mask-image: linear-gradient(to left, transparent, #000 2.5rem); } .jump > .cutl { mask-image: linear-gradient(to right, transparent, #000 2.5rem); } .jump > .cutl.cutr { mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); }
+.jump a { display: flex; align-items: center; gap: .4rem; padding: .4rem .7rem; border-radius: 6px; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: .95rem; }
+.jump a:hover { color: var(--ink); } .jump a[aria-current] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px var(--mark); }
+.jump svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.jump a[aria-current] svg { color: var(--mark); }
+#totop { display: none; background: none; border: 0; border-right: 1px solid var(--line); margin-right: .4rem; padding: 0 .7rem 0 .2rem; color: var(--muted); cursor: pointer; } .stuck #totop { display: block; } #totop:hover { color: var(--ink); }
+@media (max-width: 34rem) { .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
 .heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .link { background: none; border: 1px solid var(--line); cursor: pointer; margin-left: .5rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 4px; color: var(--muted); font-size: .85rem; }
 .link:hover { color: var(--ink); }
@@ -235,6 +248,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
+  <nav class="jump" id="jump" aria-label="Sections on this page" hidden><button type="button" id="totop" aria-label="Back to the top" title="Back to the top"></button><div id="jumps"></div></nav>
   <main id="main" hidden>
     <div id="alliance">
     <section class="ladder" id="ops-levels">
@@ -309,6 +323,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="views" role="group" aria-label="Stats to show"></div>
         <p id="count" class="count" role="status"></p>
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+        <button id="mall" class="plain more" type="button" hidden></button>
         <div id="norows" class="empty" hidden></div>
       </section>
       <section class="panel" id="former-members">
@@ -331,6 +346,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>Depth</h2><div class="controls"><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
         <p class="count">How much of each alliance's power its strongest members hold. Alliances with few members rely on them more.</p>
         <div class="gains" id="drows"></div>
+        <button id="dall" class="plain more" type="button" hidden></button>
         <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
       </section>
       <section class="panel" id="strongest">
@@ -347,7 +363,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div id="vchart"></div>
         <p class="key" id="vkey"><span><i class="h"></i><span id="vours"></span></span><span><i></i>Other alliances</span></p>
         <div class="pair" style="margin-top: 1.5rem">
-          <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div></div>
+          <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div><button id="vall" class="plain more" type="button" hidden></button></div>
           <div><h3>Most active fighters</h3><div class="gains" id="vtop"></div><button id="vmore" class="plain more" type="button"></button></div>
         </div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day. Days run midnight to midnight Pacific.</p>
@@ -412,6 +428,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <section class="panel" id="all-servers">
         <div class="bar"><h2>All servers</h2><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
         <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
+        <button id="sall" class="plain more" type="button" hidden></button>
         <p id="snorows" class="empty" hidden>No server matches. Try a number or a name.</p>
       </section>
     </div>
@@ -462,7 +479,7 @@ const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
 const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set();
+let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set(), allMembers = false, allServerRows = false;
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -652,6 +669,56 @@ const readServers = () => serverData ? Object.entries(serverData.servers).map(([
 const homeId = () => state.alliance.server, isHome = s => s.id === homeId();
 const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[key] - a[key] || a.id - b.id);
 
+// ---- The bar of sections ----
+// Section: [short name, icon]. Each is drawn on a 24-wide grid.
+const JUMPS = {
+  "ops-levels": ["Ops", "M5 20v-6M12 20V9M19 20V4"], changes: ["Changes", "M4 8h15l-4-4M20 16H5l4 4"], progress: ["Progress", "M3 17l6-6 4 4 8-9M15 6h6v6"],
+  activity: ["Activity", "M2 12h4l3-8 5 16 3-8h5"], roster: ["Roster", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"], "former-members": ["Former", "M13 4H4v16h9M9 12h12M17 8l4 4-4 4"],
+  "power-balance": ["Balance", "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"], depth: ["Depth", "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"],
+  strongest: ["Top players", "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"], pvp: ["PvP", "M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3"],
+  flow: ["Moves", "M3 6c10 0 8 12 18 12M3 18c10 0 8-12 18-12"], "move-list": ["Every move", "M4 6h16M4 12h8M4 18h8M15 15h6M18 12l3 3-3 3"], "net-gains": ["Gains", "M3 8h8M7 4v8M13 17h8M5 20L19 4"], arrivals: ["Joined", "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4"],
+  "our-server": ["Ours", "M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM6.5 14.5C3 17 1.500 19 2.500 20c2 1.500 19-11 19-15 0-1.500-2.500-1-5.500 1"], "server-ranking": ["Ranking", "M3 20v-6h6M9 20V6h6v14M15 11h6v9M2 20h20"],
+  "compare-servers": ["Compare", "M4 4v16h16M9 14.5h.01M12 10h.01M16 12h.01M18 6h.01"], "servers-opened": ["Opened", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 3"], "all-servers": ["All servers", "M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"],
+};
+const drawn = d => { const i = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); i.append(svg("path", { d })); return i; };
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), glide = top => scrollTo({ top, behavior: calm.matches ? "auto" : "smooth" });
+let spying = 0, jumpShown = "", aimed = "";
+const inView = () => [...document.querySelectorAll("section[id]")].filter(s => JUMPS[s.id] && s.offsetParent);
+// Lists the sections showing now. Some appear only once their data has loaded.
+function drawJump() {
+  const list = inView(), key = page + list.map(s => s.id); $("jump").hidden = list.length < 2;
+  if (key !== jumpShown) {
+    jumpShown = key; $("jumps").scrollLeft = 0; if (!$("totop").firstChild) $("totop").append(drawn("M12 20V5M5 12l7-7 7 7"));
+    $("jumps").replaceChildren(...list.map(s => {
+      const a = el("a"); a.append(drawn(JUMPS[s.id][1]), JUMPS[s.id][0]); a.dataset.to = s.id; a.href = hashFor(s.id, page === "alliance" ? chosen : null);
+      a.onclick = e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault(); window.history.replaceState(null, "", a.href);
+        aimed = s.id; const h = s.querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
+        s.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); spy();
+      };
+      return a;
+    }));
+  }
+  document.documentElement.style.setProperty("--jump", $("jump").offsetHeight + "px"); spy();
+}
+function fadeJumps() { const b = $("jumps"); b.classList.toggle("cutl", b.scrollLeft > 4); b.classList.toggle("cutr", b.scrollLeft < b.scrollWidth - b.clientWidth - 4); }
+// Marks the section being read: the last one whose top has reached the bar.
+function spy() {
+  spying = 0; if ($("jump").hidden) return;
+  const line = $("jump").offsetHeight + 40, list = inView(), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2, bar = $("jumps");
+  $("jump").classList.toggle("stuck", $("jump").getBoundingClientRect().top <= 0 && scrollY > 0);
+  const top = s => s.getBoundingClientRect().top, last = end && scrollY > 0 ? list.at(-1) : list.filter(s => top(s) <= line).at(-1);
+  // Sections side by side, or all in view at the end of the page: the one that was chosen, else the first beside it.
+  const chose = list.find(s => s.id === aimed), now = last && (chose && (Math.abs(top(chose) - top(last)) < 5 || end && top(chose) >= 0) ? chose : list.find(s => Math.abs(top(s) - top(last)) < 5));
+  for (const a of bar.children) {
+    if ((a.dataset.to === now?.id) === a.hasAttribute("aria-current")) continue;
+    if (a.dataset.to !== now?.id) { a.removeAttribute("aria-current"); continue; }
+    a.setAttribute("aria-current", "true"); bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
+  }
+  fadeJumps();
+}
+
 // ---- Share links ----
 // A link names a section and can carry its settings: #activity?quiet=7&days=14
 // Each setting has a short name, how to read it (blank means leave it out), and how to put
@@ -682,7 +749,7 @@ const SETTINGS = {
   roster: {
     view: oneOf(() => view, v => { view = v; }, () => Object.keys(VIEWS)), sort: sorting(() => sort, v => { sort = v; }, { ...STATS, name: 1, rank: 1, joined: 1 }), rank: rankSetting("rank"),
     find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
-    filter: filterSetting("roster"),
+    filter: filterSetting("roster"), all: flag(() => allMembers, v => { allMembers = v; }),
   },
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "name", "name-z"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
@@ -694,7 +761,7 @@ const SETTINGS = {
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
-  "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch") },
+  "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
 };
 // Some apps turn the ? into %3F when they pass a link on.
 const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
@@ -765,7 +832,7 @@ function drawPage() {
     $("source").href = "https://stfc.pro/servers";
     drawServers();
   }
-  drawFresh(); countVisit();
+  drawFresh(); countVisit(); drawJump();
 }
 // Counts which tab was opened, once each, and nothing about the choices made there. Only on the
 // public site, so tests and copies aren't counted. If it's blocked, nothing else changes.
@@ -892,6 +959,8 @@ function drawOpened() {
   mount($("opened"), s, marks);
 }
 
+// The first few rows, plus our own wherever it stands, unless everything was asked for.
+const firstFew = (list, n, all, own) => all || list.length <= n ? list : list.filter((x, i) => i < n || own(x));
 function drawServerTable() {
   const keys = Object.keys(SERVER_HEADS), { key, dir } = serverSort;
   $("sheads").replaceChildren(...keys.map((k, i) => {
@@ -903,7 +972,9 @@ function drawServerTable() {
   const q = plain($("ssearch").value.trim());
   const list = serverList.filter(d => plain(`${d.id} ${d.name}`).includes(q))
     .sort((a, b) => a[key] == null || b[key] == null ? (a[key] == null) - (b[key] == null) : dir * (a[key] - b[key]) || a.id - b.id);
-  $("srows").replaceChildren(...list.map(d => {
+  const shown = firstFew(list, 10, allServerRows, isHome);
+  $("sall").hidden = list.length <= 10; $("sall").textContent = allServerRows ? "Show first 10" : `Show all ${list.length}`;
+  $("srows").replaceChildren(...shown.map(d => {
     const tr = el("tr", isHome(d) ? "homerow" : ""), name = el("td", "name"), who = el("div", "who"), a = el("a", "", `${d.id} ${d.name}`);
     a.href = "https://stfc.pro/servers/" + d.id; who.append(planetImg("server" + d.id, 32), a); name.append(who);
     tr.append(name, ...keys.slice(1).map(k => el("td", "num", d[k] == null ? "–" : (SERVER_STATS[k]?.[1] || whole)(d[k]))));
@@ -995,7 +1066,9 @@ function drawRoster() {
   const list = members.filter(m => (plain(m.name).includes(q) || useOld && formerly(m).length) && (!wanted || m.rank === wanted)
     && matches(m, "roster"))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
-  $("rows").replaceChildren(...list.flatMap(m => {
+  const shown = allMembers ? list : list.slice(0, 10);
+  $("mall").hidden = list.length <= 10; $("mall").textContent = allMembers ? "Show first 10" : `Show all ${list.length}`;
+  $("rows").replaceChildren(...shown.flatMap(m => {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
@@ -1009,7 +1082,7 @@ function drawRoster() {
     const more = el("tr"), td = el("td"); td.colSpan = keys.length; td.append(card(m)); more.append(td);
     return [tr, more];
   }));
-  $("count").textContent = list.length === members.length ? `All ${members.length} members. Select a name to see every stat.` : `${list.length} of ${members.length} members match.`;
+  $("count").textContent = (list.length === members.length ? shown.length < list.length ? `Showing ${shown.length} of ${members.length} members.` : `All ${members.length} members.` : `${list.length} of ${members.length} members match${shown.length < list.length ? `, showing ${shown.length}` : ""}.`) + (list.length ? " Select a name to see every stat." : "");
   $("norows").hidden = list.length > 0;
   const renamed = useOld ? [] : members.filter(m => formerly(m).length);
   if (!list.length && renamed.length) {
@@ -1303,7 +1376,7 @@ function drawActivity() {
 }
 
 // ---- Our server ----
-let pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
+let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
@@ -1384,7 +1457,9 @@ function drawDepth() {
     b.onclick = () => { depthSort = depthSort === one ? two : one; drawDepth(); $("drows").firstChild.children[i].firstChild.focus(); };
     n.append(b); return n;
   }));
-  $("drows").replaceChildren(head, ...list.map(a => {
+  const short = phone.matches && list.length > 7;
+  $("dall").hidden = !short; $("dall").textContent = allDepth ? "Show first 6" : `Show all ${list.length}`;
+  $("drows").replaceChildren(head, ...firstFew(list, 6, allDepth || !short, a => a.id === ours).map(a => {
     const row = el("div", "gain"), bar = el("div", "stack" + (a.id === ours ? " own" : ""));
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", bar.title = `Top 5: ${big(a.parts[0])}. Next 5: ${big(a.parts[1])}. Everyone else: ${big(a.parts[2])}.`);
     a.parts.forEach((v, i) => { if (!v) return; const n = el("i", "d" + (i + 1)); n.style.width = v / most * 100 + "%"; bar.append(n); });
@@ -1447,7 +1522,8 @@ function drawPvp() {
   $("vours").textContent = alliances[ours].name; $("vkey").hidden = !!who;
   const row = (left, n, most, own) => { const g = el("div", "gain"), bar = el("div", "stack" + (own ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill); g.append(left, bar, el("span", "num", fmt(n))); return g; };
   const list = Object.entries(teams).filter(([id]) => alliances[id]).sort((a, b) => b[1].n - a[1].n);
-  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? list.map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === ours)) : [el("p", "count", "Nobody yet.")]));
+  const short = phone.matches && list.length > 7; $("vall").hidden = !short; $("vall").textContent = allTeams ? "Show first 6" : `Show all ${list.length}`;
+  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? firstFew(list, 6, allTeams || !short, ([id]) => id === ours).map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === ours)) : [el("p", "count", "Nobody yet.")]));
   $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(el("b", "", pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === ours); }) : [el("p", "count", "Nobody yet.")]));
   $("vmore").hidden = fighters.length <= 10; $("vmore").textContent = allFighters ? "Show top 10" : `Show all ${fighters.length}`;
 }
@@ -1746,6 +1822,8 @@ async function tick() {
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
+  $("mall").onclick = () => { allMembers = !allMembers; drawRoster(); }; $("sall").onclick = () => { allServerRows = !allServerRows; drawServerTable(); };
+  $("dall").onclick = () => { allDepth = !allDepth; drawDepth(); }; $("vall").onclick = () => { allTeams = !allTeams; drawPvp(); };
   $("msearch").oninput = $("mwho").onchange = $("awho").onchange = $("mfrom").oninput = $("mto").oninput = () => drawMoves();
   for (const b of $("mby").children) b.onclick = () => { moveBy = b.dataset.by; drawMoves(); };
   for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
@@ -1760,6 +1838,10 @@ async function tick() {
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
+  addEventListener("scroll", () => { spying ||= requestAnimationFrame(spy); }, { passive: true });
+  $("jumps").addEventListener("scroll", fadeJumps, { passive: true });
+  new ResizeObserver(() => drawJump()).observe($("main"));
+  $("totop").onclick = () => { glide(0); $("switch").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
   addEventListener("hashchange", async () => {
     hideTip();
     if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } requestAnimationFrame(showSection); return; }

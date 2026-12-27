@@ -74,6 +74,10 @@ The **Servers** switch compares every US server on [stfc.pro/servers](https://st
 - **How often it checks:** edit `cron` in `.github/workflows/track.yml`. GitHub skips many scheduled runs, so it asks for three an hour; expect one every few hours. For reliable timing, start the workflow from another scheduler.
 - **Run the tests:** `python -m unittest discover tests`
 
+## Finding your way around
+
+A bar of icons stays at the top and jumps to each section on the tab. It highlights the one being read, and its arrow goes back to the top. Long lists open with their first rows and a "Show all" button; our own alliance or server is always included where the list is of alliances or servers.
+
 ## Visitor counts
 
 The public page counts visits with [GoatCounter](https://www.goatcounter.com/) at `stfc-s63.goatcounter.com`, which needs Billy's sign-in. Each tab counts once per visit as `/alliance`, `/our-server` or `/servers`; which alliance or player someone looks at isn't sent. No cookies are set. Copies and local tests aren't counted. To leave your own browser out, open the page once with `#toggle-goatcounter` at the end of the address, in a new tab; do it again to undo.
