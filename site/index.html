@@ -305,11 +305,12 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
           <label for="afrom">From</label><input id="afrom" type="date"><label for="ato">to</label><input id="ato" type="date">
           <span class="hint" id="adhint" role="status"></span>
         </div>
-        <div class="states"><span><i class="on"></i>Active</span><span><i class="off"></i>Quiet</span><span><i class="none"></i>No data, or nothing yet today</span></div>
+        <div class="states"><span><i class="on"></i>Active</span><span><i class="off"></i>Quiet</span><span><i class="none"></i>No data, or day not over</span></div>
+        <p class="count ptime"></p>
         <p class="count" id="alist" role="status"></p>
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
         <button id="amore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. A percentage with a + is a minimum, because we haven't seen that whole day. Days run midnight to midnight Pacific, so everyone sees the same boxes. "Over" beside a time means not seen active since we began tracking them.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is when a rise first appeared on stfc.pro, which can be up to about 9 hours after they played. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
       </section>
       <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
@@ -339,6 +340,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <h2>Balance of power</h2>
         <p class="lead" id="blead" role="status"></p>
         <div class="bar" style="margin-top: 1rem"><div class="views" id="bspan" role="group" aria-label="Time period" style="margin: 0"></div><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div>
+        <p class="count ptime"></p>
         <div id="bchart"></div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Each line is an alliance's share of all the power held by the alliances we follow, using the last check of each day. Power is what players have at that moment, so one strong player can move it a lot for a few hours. Max power is the most each player has ever had, so it is steadier.</p>
       </section>
@@ -360,13 +362,14 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>PvP</h2><div class="controls"><select id="vwho" aria-label="Alliance to show"></select><div class="switch unit" id="vshow" role="group" aria-label="Measure"><button type="button" data-show="ships">Ships destroyed</button><button type="button" data-show="damage">Damage</button></div></div></div>
         <p class="lead" id="vlead" role="status"></p>
         <div class="views" id="vspan" role="group" aria-label="Time period"></div>
+        <p class="count ptime"></p>
         <div id="vchart"></div>
         <p class="key" id="vkey"><span><i class="h"></i><span id="vours"></span></span><span><i></i>Other alliances</span></p>
         <div class="pair" style="margin-top: 1.5rem">
           <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div><button id="vall" class="plain more" type="button" hidden></button></div>
           <div><h3>Most active fighters</h3><div class="gains" id="vtop"></div><button id="vmore" class="plain more" type="button"></button></div>
         </div>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day. Days run midnight to midnight Pacific.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day.</p>
       </section>
       </div>
       <section class="panel chart" id="flow">
@@ -496,6 +499,7 @@ function clock(t) {
 // The reader's own time zone, such as "PST" or "GMT+1".
 const zone = t => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date(t)).find(p => p.type === "timeZoneName").value;
 function drawFresh() {
+  drawPacific();
   if (page === "servers") {
     const old = Date.now() - new Date(serverData.data_as_of) > 3 * 864e5;
     $("fresh").replaceChildren(el("div", "", `stfc.pro data from: ${clock(serverData.data_as_of)} ${zone(serverData.data_as_of)} (${ago(serverData.data_as_of)})`), el("div", "", "Refreshed once a day"));
@@ -1260,6 +1264,11 @@ function activity(m) {
   return { m, days: new Set(times.filter(t => t >= since).map(dayOf)), from: Math.max(dayOf(start), m.joined ? dateDay(m.joined) : 0), last, seen: last > 0, quiet: (latest - (last || since)) / DAY, fresh, sure: fresh(dayOf(latest)) };
 }
 const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a.from && a.fresh(d) ? "off" : "none";
+// stfc.pro refreshes most stats about three times a day, so the hour someone was active isn't known. A date
+// matches the boxes and means the same in every time zone, unlike "today".
+const sinceDay = t => dayName(dayOf(t));
+// Whole days are Pacific for every reader, so say what time it is there beside each chart of days.
+const drawPacific = () => { const now = new Date().toLocaleString(undefined, { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); for (const p of document.querySelectorAll(".ptime")) p.textContent = `Days are Pacific time, where it's now ${now}.`; };
 const daysText = n => `${n} day${n === 1 ? "" : "s"}`;
 function fitTable() {
   const box = $("ascroll"), table = box.firstChild, over = () => box.scrollWidth > box.clientWidth + 1;
@@ -1334,7 +1343,7 @@ function drawActivity() {
     ...[...new Set(active("activity").map(f => f.stat))].filter(k => !["level", "power"].includes(k)).map(k => [STATS[k][0], "num meta roomy", null, null, a => show(a.m, k)]),
     ["Last active", "date meta", "quiet", "recent", a => lastSeen(a)], ...(few ? [] : [["Active days", "num meta", "active", "days", a => a.on]]),
   ];
-  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? ago(a.last) : a.quiet < 1 ? "Not seen yet" : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
+  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? sinceDay(a.last) : a.quiet < 1 ? "Not seen yet" : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
   const head = el("tr"), heading = ([text, cls, one, two], i) => {
     const n = el("th", cls); n.scope = "col"; if (!one) { n.textContent = text; return n; }
     const b = el("button", "", text); b.type = "button"; n.append(b);
@@ -1361,7 +1370,7 @@ function drawActivity() {
   $("ahead").replaceChildren(head, bars);
   $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).toLowerCase() : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
+    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? (a.sure && a.seen ? "active " : "") + lastSeen(a).replace(/^(Not|Over)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
     who.append(planetImg(a.m.id, 24), words); name.append(who);
     tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);

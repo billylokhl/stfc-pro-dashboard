@@ -18,7 +18,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
 - **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so.
 - **Show stfc.pro's numbers as reported,** errors included; don't smooth or correct them. Only Activity, which draws a conclusion about a person, ignores rises that are taken back.
-- **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. `DAY_ZONE` in the tracker must match.
+- **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. The same goes for PvP and Balance of power. Show dates there, never "today", with a `ptime` line giving the time now in Pacific. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
 - **Visits are counted, people are not.** Our code sends GoatCounter the tab name only, never the alliance, player, search or filters. Keep the notice in the footer.
