@@ -290,6 +290,23 @@ class Tracker(unittest.TestCase):
         self.assertEqual(saved["1"], {"at": "2026-01-01T00:00:00Z", "max_power": [None, 70, 80]})
         self.assertEqual(saved["2"]["max_power"], [None] * 3)
 
+    def test_overview_counts_everyone_once(self):
+        def member(power, top=None):
+            return {"name": "x", "level": 9, "power": power, "stats": {"max_power": top}}
+        us = track.ALLIANCE_ID
+        self.assertEqual(track.record_overview("2026-01-02T05:00:00Z"), [])  # nothing recorded yet
+        track.save(track.ALLIANCES, {str(us): {}, "7": {}})
+        track.save(track.STATE, {"members": {"1": member(5, 9), "2": member(6)}})
+        track.save(track.folder(7) / "state.json", {"members": {"2": member(6), "3": member(1, 1)}})
+        track.save(track.MOVES, {"places": {"1": us, "2": 7, "3": 7}})  # 2 has moved but our page still lists them
+        track.record_overview("2026-01-02T05:00:00Z")  # still January 1 in the US
+        track.record_overview("2026-01-02T07:00:00Z")
+        track.record_overview("2026-01-02T09:00:00Z")
+        self.assertEqual([p[0] for p in track.load(track.OVERVIEW, [])], ["1", "2", "3"])
+        saved = track.load(track.BALANCE, {})
+        self.assertEqual(list(saved), ["2026-01-01", "2026-01-02"])
+        self.assertEqual(saved["2026-01-02"], {str(us): [1, 5, 9], "7": [2, 7, 7]})
+
     def alliances(self, hours, rosters, players=None, broken=(), down=False, names=None):
         """Run one check `hours` after the start. Rosters: {alliance: [(player, joined), ...]}."""
         now = track.iso(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=hours))

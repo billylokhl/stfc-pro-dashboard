@@ -105,6 +105,16 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .check input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--mark); }
 .range { margin-top: .75rem; }
 .gains { margin-top: .75rem; }
+.stack { display: flex; gap: 2px; height: 1.1rem; --c: var(--mark); } .stack i { display: block; min-width: 1px; background: var(--c); }
+.stack i:last-child { border-radius: 0 4px 4px 0; }
+.stack.own { --c: var(--home); }
+.stack .d2, .key i.d2 { opacity: .6; } .stack .d3, .key i.d3 { opacity: .3; }
+.gain .num, .gainhead .num { text-align: right; font-variant-numeric: tabular-nums; }
+.gain a { font-weight: 600; }
+.lines path { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .6; stroke-linejoin: round; } .lines.own path { stroke: var(--home); stroke-width: 3; opacity: 1; }
+.lines .dot { fill: var(--muted); r: 3px; } .lines.own .dot { fill: var(--home); r: 4px; } .lines .hush { opacity: 0; } .lines .pt.on .dot { opacity: 1; r: 6px; }
+.lines .lead1 { stroke: var(--line); }
+.lines:has(.pt.on) path { stroke: var(--mark); stroke-width: 3; opacity: 1; } .lines.own:has(.pt.on) path { stroke: var(--home); }
 .gain, .gainhead { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7rem; gap: 1.25rem; align-items: center; }
 .gain { border-top: 1px solid var(--line); padding: .3rem 0; }
 .gainhead { color: var(--muted); font-size: .9rem; padding-bottom: .3rem; }
@@ -215,7 +225,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 </head>
 <body>
 <div class="wrap">
-  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="servers">Servers</button><button type="button" data-view="moves">Moves</button></nav>
+  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav>
   <header class="head">
     <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
@@ -305,6 +315,28 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </div>
     </div>
     <div id="moves" hidden>
+      <div id="overview" hidden>
+      <section class="panel chart" id="power-balance">
+        <h2>Balance of power</h2>
+        <p class="lead" id="blead" role="status"></p>
+        <div class="bar" style="margin-top: 1rem"><div class="views" id="bspan" role="group" aria-label="Time period" style="margin: 0"></div><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div>
+        <div id="bchart"></div>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Each line is an alliance's share of all the power held by the alliances we follow, using the last check of each day. Power is what players have at that moment, so one strong player can move it a lot for a few hours. Max power is the most each player has ever had, so it is steadier.</p>
+      </section>
+      <section class="panel" id="depth">
+        <div class="bar"><h2>Depth</h2><div class="controls"><select id="dsort" aria-label="Order"><option value="power">Most power first</option><option value="top">Most reliant on top five first</option><option value="even">Least reliant on top five first</option></select><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
+        <p class="count">How much of each alliance's power its strongest members hold. Alliances with few members rely on them more.</p>
+        <div class="gains" id="drows"></div>
+        <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
+      </section>
+      <section class="panel" id="strongest">
+        <div class="bar"><h2>Strongest players</h2><div class="controls"><div class="switch unit" id="ttop" role="group" aria-label="How many players"><button type="button" data-top="50">Top 50</button><button type="button" data-top="100">Top 100</button><button type="button" data-top="200">Top 200</button></div><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
+        <p class="count" id="tlead" role="status"></p>
+        <div class="gains" id="tcounts"></div>
+        <div class="scroll" style="margin-top: 1.5rem"><table><thead><tr><th class="num">#</th><th class="first">Player</th><th class="wide">Alliance</th><th class="num wide">Ops</th><th class="num" id="tpower"></th></tr></thead><tbody id="trows"></tbody></table></div>
+        <button id="tmore" class="plain more" type="button"></button>
+      </section>
+      </div>
       <section class="panel chart" id="flow">
         <h2>Who moved where</h2>
         <p class="lead" id="mlead" role="status"></p>
@@ -636,6 +668,9 @@ const SETTINGS = {
     find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
     filter: filterSetting("roster"),
   },
+  "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
+  depth: { sort: pick("dsort"), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
+  strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
@@ -691,7 +726,7 @@ function drawPicker() {
 function drawPage() {
   const target = document.getElementById(linked().id);
   page = serverList.length && target?.closest("#servers") ? "servers" : alliances && target?.closest("#moves") ? "moves" : "alliance";
-  $("switch").lastChild.hidden = !alliances;
+  const tab = $("switch").querySelector("[data-view=moves]"); tab.hidden = !alliances; if (alliances) tab.textContent = `Server ${alliances[ours].server}`;
   $("footnote").hidden = page === "servers"; $("caret").hidden = $("pickalliance").hidden = page !== "alliance" || !(alliances && Object.keys(alliances).length > 1);
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers"; $("moves").hidden = page !== "moves";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
@@ -703,10 +738,10 @@ function drawPage() {
     $("source").href = a.url;
   } else if (page === "moves") {
     const known = Object.values(alliances).filter(a => a.members);
-    $("title").textContent = document.title = "Moves between alliances";
-    $("summary").textContent = `${known.length} alliances on server ${known[0].server}, ${whole(known.reduce((n, a) => n + a.members, 0))} members`;
+    $("title").textContent = document.title = `Server ${alliances[ours].server}`;
+    $("summary").textContent = `${known.length} alliances followed, ${whole(known.reduce((n, a) => n + a.members, 0))} members`;
     $("source").href = "https://stfc.pro/servers/" + known[0].server;
-    drawMoves();
+    drawOverview(); drawMoves();
   } else {
     $("title").textContent = document.title = `${serverData.region} servers`;
     $("summary").textContent = `${serverList.length} servers, ${whole(serverList.reduce((n, s) => n + s.players, 0))} players`;
@@ -1236,6 +1271,104 @@ function drawActivity() {
   $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
 }
 
+// ---- Our server ----
+let strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
+// A month once there is enough of it to see, a week until then.
+const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
+async function drawOverview() {
+  if (!everyone || overviewFor !== lastCheck) {
+    const fresh = !everyone, at = lastCheck;
+    const got = await Promise.all([get("overview"), get("balance")]).catch(() => null);
+    if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
+    else { [, balance] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; }
+    if (page !== "moves") return;
+    $("overview").hidden = false;
+    if (fresh) requestAnimationFrame(showSection);
+  }
+  for (const b of document.querySelectorAll("[data-strength] button")) b.setAttribute("aria-pressed", b.dataset.by === strength);
+  drawBalance(); drawDepth(); drawStrongest();
+}
+const tagOf = id => `[${alliances[id].tag}]`, fullName = id => `${tagOf(id)} ${alliances[id].name}`, powerWord = () => strength === "power" ? "power" : "max power";
+function allianceName(id, below) {
+  const box = el("div"), a = el("a", "", tagOf(id)); a.append(el("span", "wide", " " + alliances[id].name)); a.href = hashFor("alliance", id); a.setAttribute("aria-label", fullName(id));
+  box.append(a); if (below) box.append(el("span", "small", below)); return box;
+}
+function drawBalance() {
+  const box = $("bchart"), W = box.clientWidth; if (!W) return;
+  $("bspan").replaceChildren(...["7", "30", "90", "0"].map((k, i) => {
+    const b = el("button", "", MOVE_SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === String(balanceDays()));
+    b.onclick = () => { balanceSpan = k; drawBalance(); $("bspan").children[i].focus(); }; return b;
+  }));
+  const at = strength === "power" ? 1 : 2, all = Object.keys(balance).sort().map(d => ({ d: dateDay(d), row: balance[d] })), last = all.at(-1).d, first = all[0].d;
+  const span = +balanceDays() || Math.max(1, last - first), from = last - span, days = all.filter(x => x.d >= from);
+  for (const x of days) x.total = Object.values(x.row).reduce((n, v) => n + v[at], 0) || 1;
+  const share = (x, id) => x.row[id] ? x.row[id][at] / x.total * 100 : null, now = days.at(-1);
+  const ids = Object.keys(alliances).filter(id => days.some(x => share(x, id))).sort((a, b) => (share(now, b) || 0) - (share(now, a) || 0));
+  const top5 = ids.slice(0, 5).reduce((n, id) => n + (share(now, id) || 0), 0), start = days[0];
+  const change = ids.map(id => ({ id, by: (share(now, id) || 0) - (share(start, id) ?? NaN) })).filter(c => Math.abs(c.by) >= .05).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
+  const points = n => `${dec(Math.abs(n))} point${dec(Math.abs(n)) === "1.0" ? "" : "s"}`;
+  $("blead").replaceChildren(el("b", "", `${fullName(ids[0])} holds ${pct(share(now, ids[0]))}`), ` of the ${powerWord()}, and the top five alliances hold ${pct(top5)}.` + (change ? ` The biggest change since ${dayName(start.d)} is ${tagOf(change.id)}, ${change.by > 0 ? "up" : "down"} ${points(change.by)}.` : ""));
+  const H = 380, top = 14, left = 40, right = W < 420 ? 92 : 104, high = Math.max(...days.flatMap(x => ids.map(id => share(x, id) || 0))) * 1.08;
+  const X = d => left + (d - from) / span * (W - left - right), Y = v => top + H - v / high * H;
+  const s = svg("svg", { width: W, height: H + top + 28, viewBox: `0 0 ${W} ${H + top + 28}`, role: "group", "aria-label": `Share of ${powerWord()} by alliance` }), marks = [];
+  if (first > from) {
+    const p = svg("pattern", { id: "nodata", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }), defs = svg("defs", {});
+    p.append(svg("rect", { width: 6, height: 6, style: "fill: light-dark(#e6edf1, #1d303e)" }), svg("rect", { width: 2, height: 6, style: "fill: light-dark(#c3d0d9, #34495a)" })); defs.append(p);
+    s.append(defs, svg("rect", { x: left, y: top, width: X(first) - left, height: H, fill: "url(#nodata)", opacity: .6 }));
+    if (X(first) - left > 150) s.append(label((left + X(first)) / 2, top + H / 2, "No data yet", "middle", "strong"));
+  }
+  for (const t of ticks(0, high)) s.append(svg("line", { class: "grid", x1: left, x2: W - right, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, t + "%", "end"));
+  s.append(label(left, top + H + 20, dayName(from), "start"), label(W - right, top + H + 20, dayName(last)));
+  // Names sit beside the end of each line, spread out where lines are close together.
+  const ends = ids.map(id => ({ id, y: Y(share(now, id) || 0) })), room = Math.min(17, H / ids.length); let y = -99;
+  for (const e of ends) y = e.at = Math.max(e.y, y + room);
+  y = top + H + 4; for (const e of [...ends].reverse()) y = e.at = Math.min(e.at, y), y -= room;
+  const every = Math.ceil(days.length / 30);
+  for (const e of [...ends].sort((a, b) => (a.id === ours) - (b.id === ours))) {
+    const list = days.filter(x => share(x, e.id) !== null), g = svg("g", { class: "lines" + (e.id === ours ? " own" : "") });
+    g.append(svg("line", { class: "lead1", x1: W - right + 4, x2: W - right + 14, y1: e.y, y2: e.at }), svg("path", { d: list.map((x, i) => `${i ? "L" : "M"}${X(x.d)} ${Y(share(x, e.id))}`).join("") }),
+      label(W - right + 18, e.at + 4, `${alliances[e.id].tag} ${pct(share(now, e.id) || 0)}`, "start", e.id === ours ? "strong" : ""));
+    list.forEach((x, i) => {
+      if ((list.length - 1 - i) % every) return;
+      const pt = svg("g", { class: "pt" }), v = share(x, e.id), was = share(list[0], e.id);
+      pt.append(svg("circle", { class: "dot" + (i === list.length - 1 || list.length < 8 ? "" : " hush"), cx: X(x.d), cy: Y(v), r: 3 })); g.append(pt);
+      marks.push({ x: X(x.d), y: Y(v), g: pt, title: `${fullName(e.id)}, ${dayName(x.d)}`, home: e.id === ours && i === list.length - 1, text: `${pct(v)}, ${big(x.row[e.id][at])} ${powerWord()}, ${plural(x.row[e.id][0], "member", "members")}.` + (i && Math.abs(v - was) >= .05 ? ` ${v > was ? "Up" : "Down"} ${points(v - was)} since ${dayName(list[0].d)}.` : "") });
+    });
+    s.append(g);
+  }
+  mount(box, s, marks, { byX: false, start: marks.findIndex(m => m.home) });
+}
+function drawDepth() {
+  const list = Object.keys(alliances).map(id => {
+    const p = everyone.filter(x => x.a === id).map(x => x[strength]).sort((a, b) => b - a), sum = l => l.reduce((n, v) => n + v, 0), total = sum(p);
+    return { id, n: p.length, total, parts: [sum(p.slice(0, 5)), sum(p.slice(5, 10)), sum(p.slice(10))], top: total ? sum(p.slice(0, 5)) / total : 0 };
+  }).filter(a => a.n), most = Math.max(...list.map(a => a.total)), order = $("dsort").value;
+  list.sort((a, b) => order === "top" ? b.top - a.top : order === "even" ? a.top - b.top : b.total - a.total);
+  const head = el("div", "gainhead"); head.append(el("span", "", "Alliance"), el("span", "", strength === "power" ? "Power" : "Max power"), el("span", "num", "Top 5 hold"));
+  $("drows").replaceChildren(head, ...list.map(a => {
+    const row = el("div", "gain"), bar = el("div", "stack" + (a.id === ours ? " own" : ""));
+    bar.setAttribute("role", "img"); bar.setAttribute("aria-label", bar.title = `Top 5: ${big(a.parts[0])}. Next 5: ${big(a.parts[1])}. Everyone else: ${big(a.parts[2])}.`);
+    a.parts.forEach((v, i) => { if (!v) return; const n = el("i", "d" + (i + 1)); n.style.width = v / most * 100 + "%"; bar.append(n); });
+    row.append(allianceName(a.id, `${big(a.total)}, ${plural(a.n, "member", "members")}`), bar, el("span", "num", Math.round(a.top * 100) + "%")); return row;
+  }));
+}
+function drawStrongest() {
+  for (const b of $("ttop").children) b.setAttribute("aria-pressed", b.dataset.top === topCount);
+  const list = [...everyone].sort((a, b) => b[strength] - a[strength]).slice(0, +topCount), by = {}; for (const p of list) by[p.a] = (by[p.a] || 0) + 1;
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1] || alliances[b[0]].power - alliances[a[0]].power), most = rows[0][1];
+  $("tlead").textContent = `Where the ${list.length} players with the most ${powerWord()} are. Only players in the ${Object.values(alliances).filter(a => a.members).length} alliances we follow are counted.`;
+  $("tcounts").replaceChildren(...rows.map(([id, n]) => {
+    const row = el("div", "gain"), bar = el("div", "stack" + (id === ours ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill);
+    row.append(allianceName(id), bar, el("span", "num", n)); return row;
+  }));
+  $("tpower").textContent = strength === "power" ? "Power" : "Max power";
+  $("trows").replaceChildren(...(allTop ? list : list.slice(0, 10)).map((p, i) => {
+    const tr = el("tr", p.a === ours ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div", "", p.name);
+    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = alliances[p.a].name; td.append(a);
+    tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
+  }));
+  $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
+}
 // ---- Moves ----
 const MOVE_SPANS = { 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
 let arriveSpan = "all", moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", allMoves = false, movesFor;
@@ -1534,9 +1667,12 @@ async function tick() {
   $("msearch").oninput = $("mwho").onchange = $("awho").onchange = $("mfrom").oninput = $("mto").oninput = () => drawMoves();
   for (const b of $("mby").children) b.onclick = () => { moveBy = b.dataset.by; drawMoves(); };
   for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
+  for (const b of document.querySelectorAll("[data-strength] button")) b.onclick = () => { strength = b.dataset.by; drawOverview(); };
+  for (const b of $("ttop").children) b.onclick = () => { topCount = b.dataset.top; drawOverview(); };
+  $("dsort").onchange = () => drawOverview(); $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
-  let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawMoves(); } }).observe($("moves"));
+  let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawOverview(); drawMoves(); } }).observe($("moves"));
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });

@@ -57,6 +57,8 @@ OTHERS = {
 }
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
+OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
+BALANCE = DATA / "balance.json"  # {Pacific day: {alliance: [members, power, max power]}}
 JOINED = DATA / "joined.json"  # {alliance: {date: how many current members joined then}}
 ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
 # A list that suddenly shrinks or vanishes may be a site fault or a real merger. It is believed once
@@ -571,6 +573,26 @@ def record_alliances(now, get=None):
     return index, log, problems
 
 
+def record_overview(now):
+    """Everyone on the server that we can see, in one small file, and each alliance's totals for the day."""
+    index, places, players, totals = load(ALLIANCES, {}), load(MOVES, {}).get("places", {}), [], {}
+    if not index:
+        return players
+    for a in index:
+        path = STATE if int(a) == ALLIANCE_ID else folder(int(a)) / "state.json"
+        totals[a] = [0, 0, 0]
+        for i, m in load(path, {"members": {}})["members"].items():
+            if places.get(i, int(a)) not in (int(a), None):  # two pages can both list someone who has just moved
+                continue
+            top = m["stats"].get("max_power") or m["power"]
+            players.append([i, m["name"], m["level"], m["power"], top, int(a)])
+            totals[a] = [n + v for n, v in zip(totals[a], (1, m["power"], top))]
+    save(OVERVIEW, players, compact=True)
+    # The last check of each day stands for that day.
+    save(BALANCE, {**load(BALANCE, {}), str(parse_time(now).astimezone(DAY_ZONE).date()): totals}, compact=True)
+    return players
+
+
 def record_moves(now, index):
     """Compare where everyone is now with where they were, across all the alliances we read.
 
@@ -770,6 +792,9 @@ def main(command):
         print(f"{len(log['places'])} players, {len(log['moves'])} move(s), {sum('status' in m for m in log['moves'])} being followed")
         if problems:
             raise CheckError("; ".join(problems))
+        return
+    if command == "overview":
+        print(f"{len(record_overview(iso(datetime.now(timezone.utc))))} players across the alliances we follow")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":
