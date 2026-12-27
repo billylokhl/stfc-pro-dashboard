@@ -20,6 +20,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
+- **Visits are counted, people are not.** Our code sends GoatCounter the tab name only, never the alliance, player, search or filters. Keep the notice in the footer.
 - **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.
 
 ## Rules the tracker must keep

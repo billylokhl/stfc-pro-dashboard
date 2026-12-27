@@ -401,7 +401,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </section>
     </div>
   </main>
-  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span></footer>
+  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span> Visits are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>.</footer>
 </div>
 <div id="tip" hidden></div>
 <script>
@@ -749,7 +749,21 @@ function drawPage() {
     $("source").href = "https://stfc.pro/servers";
     drawServers();
   }
-  drawFresh();
+  drawFresh(); countVisit();
+}
+// Counts which tab was opened, once each, and nothing about the choices made there. Only on the
+// public site, so tests and copies aren't counted. If it's blocked, nothing else changes.
+const counted = new Set();
+function countVisit() {
+  if (counted.has(page) || !window.goatcounter?.count) return;
+  counted.add(page);
+  const [path, title] = { alliance: ["/alliance", "Alliance"], moves: ["/our-server", "Our server"], servers: ["/servers", "Servers"] }[page];
+  window.goatcounter.count({ path, title });
+}
+if (location.hostname === "billylokhl.github.io") {
+  window.goatcounter = { no_onload: true };
+  const s = el("script"); s.async = true; s.src = "https://gc.zgo.at/count.js"; s.dataset.goatcounter = "https://stfc-s63.goatcounter.com/count";
+  s.onload = () => { if (state) countVisit(); }; document.head.append(s);
 }
 
 function drawServers() {
