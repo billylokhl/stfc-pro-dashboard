@@ -53,10 +53,12 @@ Choose an alliance from the title on the Alliance view. Links to one carry its I
 
 The **Server 63** view (`#moves`, its original name) is about our server as a whole. "Balance of power" is each alliance's share of the power held by the alliances we follow, "Depth" is how much its strongest members hold, and "Strongest players" is where the top 50, 100 or 200 are. All three can use power, which is what players have at that moment and can swing by tens of billions in hours, or max power, the most they have ever had.
 
+"PvP" is player ships destroyed and player damage done each Pacific day, worked out from the rises in each player's totals, with rises that are taken back left out as in Activity. stfc.pro updates those totals about three times a day and doesn't say who was fought or on which server. Power destroyed isn't used because it often drops and returns by billions across whole alliances.
+
 Below those it shows who went where, each alliance's gains and losses, every move, and how many joined and left each month. Joining dates go back years; departures are only known since recording began, and the chart shades the months before that.
 
 - `data/directory.json` is the server's whole list. `data/alliances.json` summarises the ones we follow, with any former names. `data/alliances/<id>/` holds each one's roster, changes and history, in the same form as ours.
-- `data/balance.json` keeps each alliance's `[members, power, max power]` for every Pacific day, from the last check of that day. It began on December 26, 2026. `data/overview.json` lists everyone in the alliances we follow; it is rebuilt on every run and not committed.
+- `data/balance.json` keeps each alliance's `[members, power, max power]` for every Pacific day, from the last check of that day. It began on December 26, 2026. `data/overview.json` lists everyone in the alliances we follow, and `data/pvp.json` holds 90 days of PvP; both are rebuilt on every run and not committed.
 - `data/moves.json` logs who moved. `places` is each player's last known alliance and `moves` lists `from` and `to`. An ID of 0 means no alliance; a `from` of null means they came from one we don't follow. Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.
 - `data/joined.json` counts today's members by the date stfc.pro says they joined.
 - A list that suddenly shrinks by 30% or disappears is believed only after 12 hours, so a real merger is recorded and a site fault isn't. People who turn up in another alliance are logged straight away.

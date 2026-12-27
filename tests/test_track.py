@@ -307,6 +307,23 @@ class Tracker(unittest.TestCase):
         self.assertEqual(list(saved), ["2026-01-01", "2026-01-02"])
         self.assertEqual(saved["2026-01-02"], {str(us): [1, 5, 9], "7": [2, 7, 7]})
 
+    def test_pvp_days(self):
+        self.assertEqual(track.rises([(1, 5), (2, 9), (3, 9)]), [(2, 4)])
+        self.assertEqual(track.rises([(1, 5), (2, 90), (3, 6), (4, 7)]), [(3, 1), (4, 1)])  # a spike taken back
+        self.assertEqual(track.rises([(1, 50), (2, 3), (3, 52)]), [(3, 2)])  # a dip that returned
+        us = track.ALLIANCE_ID
+        def at(*values):
+            return {"ships_destroyed": [[n, v] for n, v in enumerate(values)], "player_damage": [[0, 7]]}
+        track.save(track.ALLIANCES, {str(us): {}, "7": {}})
+        # 1 moves from us to 7 with a kill in between; 2 only defends; days turn at 08:00 UTC.
+        track.save(track.HISTORY, {"times": ["2026-01-02T05:00:00Z", "2026-01-02T07:00:00Z"], "members": {"1": at(1, 3), "2": {"ships_destroyed": [[0, 4]], "player_damage": [[0, 1], [1, 6]]}}})
+        track.save(track.STATE, {"members": {"2": {"name": "Two"}}})
+        track.save(track.folder(7) / "history.json", {"times": ["2026-01-02T09:00:00Z"], "members": {"1": at(8)}})
+        track.save(track.folder(7) / "state.json", {"members": {"1": {"name": "One"}}})
+        got = track.record_pvp("2026-01-03T00:00:00Z")
+        self.assertEqual(got["days"], {"2026-01-01": [["1", us, 2, 0], ["2", us, 0, 5]], "2026-01-02": [["1", 7, 5, 0]]})
+        self.assertEqual(got["names"], {"1": "One", "2": "Two"})
+
     def alliances(self, hours, rosters, players=None, broken=(), down=False, names=None):
         """Run one check `hours` after the start. Rosters: {alliance: [(player, joined), ...]}."""
         now = track.iso(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=hours))

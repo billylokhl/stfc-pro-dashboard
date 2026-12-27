@@ -58,6 +58,7 @@ OTHERS = {
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
+PVP, PVP_DAYS = DATA / "pvp.json", 90  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
 BALANCE = DATA / "balance.json"  # {Pacific day: {alliance: [members, power, max power]}}
 JOINED = DATA / "joined.json"  # {alliance: {date: how many current members joined then}}
 ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
@@ -593,6 +594,53 @@ def record_overview(now):
     return players
 
 
+def rises(points):
+    """[(time, amount)] for each rise of a running total. The same rule as rises() on the page: one that
+    is taken back, or a dip that returns, doesn't count."""
+    out, best = [], points[0][1] if points else None
+    for n in range(1, len(points)):
+        t, v = points[n]
+        after = points[n + 1][1] if n + 1 < len(points) else None
+        later = points[n + 2][1] if n + 2 < len(points) else None
+        if v > best:
+            if after is None or after >= v or (later is not None and later >= v):
+                out.append((t, v - best))
+                best = v
+        elif after is not None and after < best:
+            best = v  # the lower number stuck
+    return out
+
+
+def record_pvp(now):
+    """{since: {alliance: first check}, names: {player: name}, days: {day: [[player, alliance, ships, damage]]}}"""
+    first, points, names, since = str((parse_time(now) - timedelta(days=PVP_DAYS)).astimezone(DAY_ZONE).date()), {}, {}, {}
+    for a in load(ALLIANCES, {}):
+        base = DATA if int(a) == ALLIANCE_ID else folder(int(a))
+        history, state = load(base / "history.json", None), load(base / "state.json", None)
+        if not history or not history["times"] or not state:
+            continue
+        since[a] = history["times"][0]
+        for i, m in state["members"].items():
+            names[i] = m["name"]
+        for i, stats in history["members"].items():
+            for k in ("ships_destroyed", "player_damage"):
+                for n, v in stats.get(k, []):
+                    if v is not None:
+                        points.setdefault((i, k), {}).setdefault(history["times"][n], (v, int(a)))
+    days = {}
+    for (i, k), found in points.items():  # one line per player, even if they changed alliance
+        for t, amount in rises([(t, found[t][0]) for t in sorted(found)]):
+            day = str(parse_time(t).astimezone(DAY_ZONE).date())
+            if day >= first:
+                row = days.setdefault(day, {}).setdefault(i, [i, found[t][1], 0, 0])
+                row[2 if k == "ships_destroyed" else 3] += int(amount)
+    kept = {r for day in days.values() for r in day}
+    past = {f: p.get("name") for f, p in load(FORMER, {"players": {}})["players"].items()} | {m["player"]: m["name"] for m in load(MOVES, {}).get("moves", [])}
+    result = {"since": since, "names": {i: names.get(i) or past.get(i) or "Unknown" for i in sorted(kept)}, "days": {d: list(days[d].values()) for d in sorted(days)}}
+    save(PVP, result, compact=True)
+    return result
+
+
 def record_moves(now, index):
     """Compare where everyone is now with where they were, across all the alliances we read.
 
@@ -794,7 +842,8 @@ def main(command):
             raise CheckError("; ".join(problems))
         return
     if command == "overview":
-        print(f"{len(record_overview(iso(datetime.now(timezone.utc))))} players across the alliances we follow")
+        now = iso(datetime.now(timezone.utc))
+        print(f"{len(record_overview(now))} players across the alliances we follow, {len(record_pvp(now)['names'])} seen in PvP")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

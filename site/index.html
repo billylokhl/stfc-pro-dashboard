@@ -111,6 +111,9 @@ time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums
 .stack .d2, .key i.d2 { opacity: .6; } .stack .d3, .key i.d3 { opacity: .3; }
 .gain .num, .gainhead .num { text-align: right; font-variant-numeric: tabular-nums; }
 .gain a { font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+.chart .rest1 { fill: var(--mark); } #vtop b { font-weight: 600; overflow-wrap: anywhere; } @media (min-width: 34.01rem) { #pvp .gain { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 4.5rem; } }
+@media (max-width: 56rem) { #vteams:not([hidden]) { margin-bottom: 1.75rem; } }
 .gainhead button { background: none; border: 0; padding: .3rem 0; color: inherit; cursor: pointer; } .gainhead button:hover { color: var(--ink); }
 .lines path { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .6; stroke-linejoin: round; } .lines.own path { stroke: var(--home); stroke-width: 3; opacity: 1; }
 .lines .dot { fill: var(--muted); r: 3px; } .lines.own .dot { fill: var(--home); r: 4px; } .lines .hush { opacity: 0; } .lines .pt.on .dot { opacity: 1; r: 6px; }
@@ -336,6 +339,18 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="gains" id="tcounts"></div>
         <div class="scroll" style="margin-top: 1.5rem"><table><thead><tr><th class="num">#</th><th class="first">Player</th><th class="wide">Alliance</th><th class="num wide">Ops</th><th class="num" id="tpower"></th></tr></thead><tbody id="trows"></tbody></table></div>
         <button id="tmore" class="plain more" type="button"></button>
+      </section>
+      <section class="panel chart" id="pvp">
+        <div class="bar"><h2>PvP</h2><div class="controls"><select id="vwho" aria-label="Alliance to show"></select><div class="switch unit" id="vshow" role="group" aria-label="Measure"><button type="button" data-show="ships">Ships destroyed</button><button type="button" data-show="damage">Damage</button></div></div></div>
+        <p class="lead" id="vlead" role="status"></p>
+        <div class="views" id="vspan" role="group" aria-label="Time period"></div>
+        <div id="vchart"></div>
+        <p class="key" id="vkey"><span><i class="h"></i><span id="vours"></span></span><span><i></i>Other alliances</span></p>
+        <div class="pair" style="margin-top: 1.5rem">
+          <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div></div>
+          <div><h3>Most active fighters</h3><div class="gains" id="vtop"></div><button id="vmore" class="plain more" type="button"></button></div>
+        </div>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day. Days run midnight to midnight Pacific.</p>
       </section>
       </div>
       <section class="panel chart" id="flow">
@@ -672,6 +687,7 @@ const SETTINGS = {
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "name", "name-z"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
+  pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: flag(() => allFighters, v => { allFighters = v; }) },
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
@@ -1287,21 +1303,21 @@ function drawActivity() {
 }
 
 // ---- Our server ----
-let depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
+let pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
   if (!everyone || overviewFor !== lastCheck) {
     const fresh = !everyone, at = lastCheck;
-    const got = await Promise.all([get("overview"), get("balance")]).catch(() => null);
+    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null)]).catch(() => null);
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
-    else { [, balance] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; }
+    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; }
     if (page !== "moves") return;
     $("overview").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
   }
   for (const b of document.querySelectorAll("[data-strength] button")) b.setAttribute("aria-pressed", b.dataset.by === strength);
-  drawBalance(); drawDepth(); drawStrongest();
+  drawBalance(); drawDepth(); drawStrongest(); drawPvp();
 }
 const tagOf = id => `[${alliances[id].tag}]`, fullName = id => `${tagOf(id)} ${alliances[id].name}`, powerWord = () => strength === "power" ? "power" : "max power";
 function allianceName(id, below) {
@@ -1391,6 +1407,49 @@ function drawStrongest() {
     tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
   }));
   $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
+}
+function drawPvp() {
+  $("pvp").hidden = !pvp || !Object.keys(pvp.since).length; const box = $("vchart"), W = box.clientWidth; if ($("pvp").hidden || !W) return;
+  const names = Object.entries(alliances).filter(([id]) => pvp.since[id]).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power);
+  const want = pvpWho || $("vwho").value; pvpWho = "";
+  $("vwho").replaceChildren(new Option(`All ${names.length} alliances`, ""), ...names.map(([id]) => new Option(fullName(id), id))); $("vwho").value = pvp.since[want] ? want : "";
+  const who = $("vwho").value, at = pvpShow === "ships" ? 2 : 3, fmt = pvpShow === "ships" ? whole : big, noun = n => pvpShow === "ships" ? plural(whole(n), "ship", "ships").replace(/^1 ships/, "1 ship") : big(n) + " damage";
+  for (const b of $("vshow").children) b.setAttribute("aria-pressed", b.dataset.show === pvpShow);
+  $("vspan").replaceChildren(...["7", "30", "90"].map((k, i) => { const b = el("button", "", daysText(+k)); b.type = "button"; b.setAttribute("aria-pressed", k === pvpSpan); b.onclick = () => { pvpSpan = k; drawPvp(); $("vspan").children[i].focus(); }; return b; }));
+  // For everyone together, start where we were watching nearly all of them. A day we joined in its last hours says nothing.
+  const starts = names.map(([id]) => +new Date(pvp.since[id])).sort((a, b) => a - b), begins = who ? +new Date(pvp.since[who]) : starts[starts.length >> 1];
+  const first = dayOf(begins + 8 * 36e5), today = dayOf(+new Date(lastCheck || Date.now())), from = today - pvpSpan + 1, days = [];
+  for (let d = Math.max(from, first); d <= today; d++) days.push({ d, rows: (pvp.days[isoDay(d)] || []).filter(x => x[at] > 0 && (!who || String(x[1]) === who)) });
+  const sum = l => l.reduce((n, x) => n + x[at], 0), all = days.flatMap(x => x.rows), total = sum(all), by = {}, teams = {};
+  for (const [i, a, ...v] of all) { const p = by[i] ??= { i, n: 0 }; p.n += v[at - 2]; p.a = String(a); const t = teams[a] ??= { n: 0, who: new Set() }; t.n += v[at - 2]; t.who.add(i); }
+  const fighters = Object.values(by).sort((a, b) => b.n - a.n), size = everyone.filter(p => !who || p.a === who).length, few = fighters.slice(0, 3), part = few.length === 3 && fighters.length > 5 ? Math.round(few.reduce((n, p) => n + p.n, 0) / total * 100) : 0;
+  const since = first > from ? `since ${dayName(Math.min(first, today))}` : `in the last ${pvpSpan} days`;
+  $("vlead").replaceChildren(...(total ? [el("b", "", `${fighters.length} of ${size} players`), pvpShow === "ships" ? ` destroyed ${whole(total)} player ship${total === 1 ? "" : "s"} ${since}.` : ` did ${big(total)} damage to other players ${since}.`, part ? ` Three of them account for ${part}%.` : ""] : [pvpShow === "ships" ? `No player ships destroyed ${since}.` : `No damage to other players ${since}.`]));
+  const head = 22, H = 200, step = W / pvpSpan, w = Math.max(1.5, Math.min(step - 2, 56)), max = Math.max(1, ...days.map(x => sum(x.rows))), base = head + H;
+  const s = svg("svg", { width: W, height: base + 24, viewBox: `0 0 ${W} ${base + 24}`, role: "group", "aria-label": pvpShow === "ships" ? "Player ships destroyed each day" : "Player damage each day" }), marks = [];
+  if (first > from) {
+    const p = svg("pattern", { id: "nopvp", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }), defs = svg("defs", {}), wide = Math.min(pvpSpan, first - from) * step;
+    p.append(svg("rect", { width: 6, height: 6, style: "fill: light-dark(#e6edf1, #1d303e)" }), svg("rect", { width: 2, height: 6, style: "fill: light-dark(#c3d0d9, #34495a)" })); defs.append(p);
+    s.append(defs, svg("rect", { x: 0, y: head, width: wide, height: H, fill: "url(#nopvp)", opacity: .6 })); if (wide > 150) s.append(label(wide / 2, head + H / 2, "No data yet", "middle", "strong"));
+  }
+  const gap = Math.ceil(56 / step);
+  for (let d = from; d <= today; d++) if ((today - d) % gap === 0) s.append(label(d === today && gap > 1 ? W : (d - from) * step + step / 2, base + 18, dayName(d), d === today && gap > 1 ? "end" : "middle"));
+  for (const { d, rows } of days) {
+    const n = sum(rows), mine = who ? (who === ours ? n : 0) : sum(rows.filter(x => String(x[1]) === ours)), x = (d - from) * step, X = x + (step - w) / 2, g = svg("g", { class: "col" }), h = n / max * H, own = mine / max * H, top = [...rows].sort((a, b) => b[at] - a[at]);
+    g.append(svg("rect", { class: "hit", x, y: head, width: step, height: H }));
+    if (n - mine) g.append(svg("path", { class: "rest1", d: barPath(X, base - Math.max(h, 1.5), w, Math.max(h, 1.5) - (own ? own + 2 : 0) > 1 ? Math.max(h, 1.5) - (own ? own + 2 : 0) : 1) }));
+    if (mine) g.append(n - mine ? svg("rect", { class: "homemark", x: X, y: base - Math.max(own, 1.5), width: w, height: Math.max(own, 1.5) }) : svg("path", { class: "homemark", d: barPath(X, base - Math.max(own, 1.5), w, Math.max(own, 1.5)) }));
+    marks.push({ x: x + step / 2, g, title: `${dayName(d)}${d === today ? ", so far" : ""}: ${n ? noun(n) : "none"}`, text: n ? `${plural(rows.length, "player", "players")}: ${top.slice(0, 5).map(x => `${pvp.names[x[0]]} ${fmt(x[at])}`).join(", ")}${top.length > 5 ? ` and ${top.length - 5} more` : ""}.` + (mine && n - mine ? ` ${tagOf(ours)} ${fmt(mine)}.` : "") : "" });
+    s.append(g); if (n && (step > 44 || n === max)) s.append(label(Math.min(Math.max(x + step / 2, 20), W - 20), base - h - 7, fmt(n), "middle", "strong"));
+  }
+  s.append(svg("line", { class: "grid", x1: 0, x2: W, y1: base, y2: base }));
+  if (marks.length) mount(box, s, marks, { start: marks.length - 1 }); else box.replaceChildren(s);
+  $("vours").textContent = alliances[ours].name; $("vkey").hidden = !!who;
+  const row = (left, n, most, own) => { const g = el("div", "gain"), bar = el("div", "stack" + (own ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill); g.append(left, bar, el("span", "num", fmt(n))); return g; };
+  const list = Object.entries(teams).filter(([id]) => alliances[id]).sort((a, b) => b[1].n - a[1].n);
+  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? list.map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === ours)) : [el("p", "count", "Nobody yet.")]));
+  $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(el("b", "", pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === ours); }) : [el("p", "count", "Nobody yet.")]));
+  $("vmore").hidden = fighters.length <= 10; $("vmore").textContent = allFighters ? "Show top 10" : `Show all ${fighters.length}`;
 }
 // ---- Moves ----
 const MOVE_SPANS = { 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
@@ -1693,6 +1752,8 @@ async function tick() {
   for (const b of document.querySelectorAll("[data-strength] button")) b.onclick = () => { strength = b.dataset.by; drawOverview(); };
   for (const b of $("ttop").children) b.onclick = () => { topCount = b.dataset.top; drawOverview(); };
   $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
+  for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
+  $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawOverview(); drawMoves(); } }).observe($("moves"));
