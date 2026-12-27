@@ -323,10 +323,22 @@ class Tracker(unittest.TestCase):
         got = track.record_pvp("2026-01-03T00:00:00Z")
         self.assertEqual(got["days"], {"2026-01-01": [["1", us, 2, 0], ["2", us, 0, 5]], "2026-01-02": [["1", 7, 5, 0]]})
         self.assertEqual(got["names"], {"1": "One", "2": "Two"})
-        one = {"after": None, "start": "2026-01-02T07:00:00Z", "end": "2026-01-02T09:00:00Z"}
-        self.assertEqual([{**u, "rows": sorted(u["rows"])} for u in got["updates"]], [{**one, "rows": [["1", us, 7, 0], ["2", us, 0, 5]]}])
-        track.save(track.folder(7) / "history.json", {"times": ["2026-01-02T15:00:00Z"], "members": {"1": at(8)}})
-        self.assertEqual([(u["after"], u["start"], u["rows"]) for u in track.record_pvp("2026-01-03T00:00:00Z")["updates"]][1:], [("2026-01-02T07:00:00Z", "2026-01-02T15:00:00Z", [["1", 7, 5, 0]])])
+
+    def test_pvp_updates_ignore_when_we_looked(self):
+        # Refreshes near hours 3 and 11. The second alliance is read late, so its first rise shows up at hour 9.
+        self.assertEqual(track.update_times([(0, 4), (2, 9), (8, 12), (9, 14)]), [4, 12])
+        us, crew = track.ALLIANCE_ID, "1234"
+        def roster(times, kills):
+            members = {i + str(us)[0] if times[1] == 4 else i: {"ships_destroyed": [[n, v] for n, v in enumerate(kills)], "hostiles_destroyed": [[n, v] for n, v in enumerate(kills)]} for i in crew}
+            return {"times": [f"2026-01-02T{t:02}:00:00Z" for t in times], "members": members}
+        track.save(track.ALLIANCES, {str(us): {}, "7": {}})
+        track.save(track.HISTORY, roster([0, 4, 12], [1, 2, 4]))
+        track.save(track.STATE, {"members": {}})
+        track.save(track.folder(7) / "history.json", roster([2, 9, 14], [1, 11, 31]))
+        track.save(track.folder(7) / "state.json", {"members": {}})
+        got = track.record_pvp("2026-01-03T00:00:00Z")["updates"]
+        self.assertEqual([(u["after"], u["end"], sum(r[2] for r in u["rows"])) for u in got],
+                         [(None, "2026-01-02T04:00:00Z", 44), ("2026-01-02T04:00:00Z", "2026-01-02T12:00:00Z", 88)])
         self.assertEqual(track.record_pvp("2026-02-03T00:00:00Z")["updates"], [])
 
     def alliances(self, hours, rosters, players=None, broken=(), down=False, names=None):

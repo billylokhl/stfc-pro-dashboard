@@ -1603,7 +1603,7 @@ function drawPvp() {
     const end = +new Date(pvp.updates.at(-1).end), found = pvp.updates.filter(u => +new Date(u.end) > end - (pvpSpan * 24 - 3) * 36e5 && +new Date(u.after || 0) >= begins - 36e5 && u.after);
     const late = begins > end - pvpSpan * 864e5, hour = t => new Date(t).toLocaleString(undefined, { weekday: "short", hour: "numeric" });
     blankDays = late ? Math.max(0, pvpSpan * 3 - found.length) : 0; slots = blankDays + found.length;
-    found.forEach((u, i) => days.push({ at: blankDays + i, rows: pickRows(u.rows), name: hour(u.end), title: `${hour(u.after)} to ${hour(u.end)}${Date.now() - new Date(u.start) < 4 * 36e5 ? ", so far" : ""}` }));
+    found.forEach((u, i) => days.push({ at: blankDays + i, rows: pickRows(u.rows), name: hour(u.end), title: `${hour(u.after)} to ${hour(u.end)}${Date.now() - new Date(u.end) < 4 * 36e5 ? ", so far" : ""}` }));
     sinceText = late ? `since ${hour(found[0]?.after || begins)}` : pvpSpan === "1" ? "in the last 24 hours" : `in the last ${pvpSpan} days`;
   } else {
     const first = dayOf(begins + 8 * 36e5), today = dayOf(+new Date(lastCheck || Date.now())), from = today - pvpSpan + 1;

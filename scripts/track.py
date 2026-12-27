@@ -611,16 +611,34 @@ def rises(points):
     return out
 
 
+def update_times(checked):
+    """When stfc.pro refreshed everyone's totals, about three times a day, as the first check that showed each one.
+
+    `checked` has (check before, check) for each time many of an alliance's members moved at once, so a refresh fell
+    between the two. All alliances refresh together: take the fewest times that explain every pair."""
+    times = []
+    for before, t in sorted(checked, key=lambda c: c[1]):
+        if not times or times[-1] <= before:
+            times.append(t)
+    return times
+
+
 def record_pvp(now):
     """{since: {alliance: first check}, names: {player: name}, days: {day: [[player, alliance, ships, damage]]},
-    updates: [{after, start, end, rows}]}: the last few days again, one entry for each batch of stfc.pro updates."""
-    first, points, names, since = str((parse_time(now) - timedelta(days=PVP_DAYS)).astimezone(DAY_ZONE).date()), {}, {}, {}
+    updates: [{after, end, rows}]}: the last few days again, one entry for each time stfc.pro refreshed these totals."""
+    first, points, names, since, checked = str((parse_time(now) - timedelta(days=PVP_DAYS)).astimezone(DAY_ZONE).date()), {}, {}, {}, []
     for a in load(ALLIANCES, {}):
         base = DATA if int(a) == ALLIANCE_ID else folder(int(a))
         history, state = load(base / "history.json", None), load(base / "state.json", None)
         if not history or not history["times"] or not state:
             continue
         since[a] = history["times"][0]
+        moved = {}  # how many members' hostiles or damage rose at each check: they refresh with ships destroyed, and more often move
+        for stats in history["members"].values():
+            for n in {n for k in ("hostiles_destroyed", "player_damage") for n, _ in stats.get(k, [])[1:]}:
+                moved[n] = moved.get(n, 0) + 1
+        checked += [(history["times"][n - 1], history["times"][n]) for n, count in moved.items()
+                    if n and count >= 3 and parse_time(now) - parse_time(history["times"][n]) <= PVP_RECENT]
         for i, m in state["members"].items():
             names[i] = m["name"]
         for i, stats in history["members"].items():
@@ -637,14 +655,13 @@ def record_pvp(now):
                 row[2 if k == "ships_destroyed" else 3] += int(amount)
             if parse_time(now) - parse_time(t) <= PVP_RECENT:
                 recent.append((t, i, found[t][1], 2 if k == "ships_destroyed" else 3, int(amount)))
-    # stfc.pro moves these totals about three times a day, and our checks see that over the next hour or two.
-    # Fights in a batch happened after the batch before it was first seen.
-    updates = []
-    for t, i, a, column, amount in sorted(recent):
-        if not updates or parse_time(t) - parse_time(updates[-1]["start"]) > timedelta(hours=4):
-            updates.append({"after": updates[-1]["start"] if updates else None, "start": t, "rows": {}})
-        updates[-1]["end"] = t
-        updates[-1]["rows"].setdefault(i, [i, a, 0, 0])[column] += amount
+    # A fight belongs to the last update at or before the check that showed it, however late that check was.
+    rounds = update_times(checked)
+    updates = [{"after": rounds[n - 1] if n else None, "end": t, "rows": {}} for n, t in enumerate(rounds)]
+    for t, i, a, column, amount in recent:
+        n = sum(r <= t for r in rounds) - 1
+        if n >= 0:
+            updates[n]["rows"].setdefault(i, [i, a, 0, 0])[column] += amount
     updates = [{**u, "rows": list(u["rows"].values())} for u in updates]
     kept = {r for day in days.values() for r in day}
     past = {f: p.get("name") for f, p in load(FORMER, {"players": {}})["players"].items()} | {m["player"]: m["name"] for m in load(MOVES, {}).get("moves", [])}
