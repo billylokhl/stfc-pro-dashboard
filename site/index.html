@@ -1252,6 +1252,9 @@ function moveEnd(m, end) {
   return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Smaller alliance", id, a };
 }
 const began = () => +new Date(moveLog.since || Math.min(...Object.entries(alliances).filter(([id]) => id !== ours).map(([, a]) => +new Date(a.tracking_since))));
+// When we began recording: one alliance's own start, or our own and the others' when they differ.
+const startOf = id => +new Date(alliances[id]?.tracking_since || began());
+const sinceWhen = who => { const mine = monthDay(startOf(ours)), rest = monthDay(began()); return who !== "all" ? monthDay(startOf(who)) : mine === rest ? rest : `${mine} for ${alliances[ours].name} and ${rest} for the others`; };
 async function drawMoves() {
   if (!moveLog || movesFor !== lastCheck) {
     const fresh = !moveLog;
@@ -1278,7 +1281,7 @@ async function drawMoves() {
   if (moveSpan === "custom") { from = +new Date($("mfrom").value + "T00:00"); to = +new Date($("mto").value + "T23:59:59"); }
   $("mhint").textContent = from <= to ? "" : "The first date must be before the second.";
   const inTime = all.filter(m => m.at >= from && m.at <= to), moved = inTime.filter(m => m.from !== m.to), people = new Set(moved.map(m => m.player)).size;
-  const short = from < began() - 864e5 ? ` We began recording on ${monthDay(began())}, so this covers less than ${+moveSpan ? MOVE_SPANS[moveSpan] : "you might expect"}.` : "";
+  const short = from < began() - 864e5 ? ` We began recording on ${sinceWhen("all")}, so this covers less than ${+moveSpan ? MOVE_SPANS[moveSpan] : "you might expect"}.` : "";
   $("mlead").replaceChildren(...(moved.length ? [el("b", "", plural(people, "player", "players")), ` left or changed alliance${moved.length > people ? `, ${moved.length} moves in all` : ""}.`] : ["Nobody has left or changed alliance in this period."]), short);
 
   const net = names.map(([id, a]) => ({ id, a, joined: moved.filter(m => String(m.to) === id).length, left: moved.filter(m => String(m.from) === id).length })).sort((a, b) => (b.joined - b.left) - (a.joined - a.left) || b.joined - a.joined || b.a.power - a.a.power);
@@ -1366,11 +1369,11 @@ function drawArrivals() {
     if (m.from && mine(m.from)) slot(m.time).left.push(m);
     if (m.to && mine(m.to) && moveLog.moves.some(x => x.player === m.player && x.from === m.to && x.time > m.time)) add(m.time.slice(0, 10), 1);
   }
-  const start = month(new Date(began()).toISOString()), now = month(new Date().toISOString()), every = Object.keys(joinedOn).flatMap(id => Object.keys(joinedOn[id])).map(month);
+  const start = month(new Date(who === "all" ? Math.min(began(), startOf(ours)) : startOf(who)).toISOString()), now = month(new Date().toISOString()), every = Object.keys(joinedOn).flatMap(id => Object.keys(joinedOn[id])).map(month);
   const hi = Math.max(now, ...every), lo = arriveSpan === "12" ? hi - 11 : Math.min(...every), count = hi - lo + 1, shown = Object.entries(by).filter(([k]) => +k >= lo).map(([, b]) => b);
   const total = shown.reduce((n, b) => n + b.n, 0), gone = shown.reduce((n, b) => n + b.left.length, 0), nice = d => new Date(d + "T12:00").toLocaleDateString(undefined, { dateStyle: "medium" });
   const top = shown.flatMap(b => Object.entries(b.days)).sort((a, b) => b[1] - a[1])[0];
-  $("acount").textContent = `${whole(total)} joined${arriveSpan === "12" ? " in the last 12 months" : ""}. ${gone ? whole(gone) : "Nobody has"} left since we began recording on ${monthDay(began())}.` + (top && top[1] > 1 ? ` The biggest single day was ${nice(top[0])}, when ${top[1]} joined.` : "");
+  $("acount").textContent = `${whole(total)} joined${arriveSpan === "12" ? " in the last 12 months" : ""}. ${gone ? whole(gone) : "Nobody has"} left since we began recording on ${sinceWhen(who)}.` + (top && top[1] > 1 ? ` The biggest single day was ${nice(top[0])}, when ${top[1]} joined.` : "");
   // Both directions share one scale, so equal bars mean equal numbers.
   const max = Math.max(1, ...shown.map(b => b.n)), low = Math.max(0, ...shown.map(b => b.left.length)), each = Math.min(200 / max, low ? 200 / low : Infinity), head = 22, H = max * each, D = Math.max(34, low * each + 18), step = W / count, zero = head + H, tall = zero + D + 24;
   const s = svg("svg", { width: W, height: tall, viewBox: `0 0 ${W} ${tall}`, role: "group", "aria-label": "Members who joined and left, by month" }), marks = [], stripes = svg("pattern", { id: "stripes", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
@@ -1380,7 +1383,7 @@ function drawArrivals() {
   const down = (x, y, w, h) => { const q = Math.min(4, w / 2, h); return `M${x} ${y}H${x + w}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}Z`; };
   for (let i = 0; i < count; i++) {
     const x = i * step, b = by[lo + i], year = Math.floor((lo + i) / 12), m = (lo + i) % 12;
-    if (count <= 12) s.append(label(x + step / 2, tall - 5, new Date(year, m, 15).toLocaleDateString(undefined, W < 420 ? { month: "narrow" } : { month: "short" }) + (m === 0 && W >= 420 ? " " + year : "")));
+    if (count <= 12) s.append(label(x + step / 2, tall - 5, new Date(year, m, 15).toLocaleDateString(undefined, W < 420 ? { month: "narrow" } : { month: "short" }) + (m === 0 && step >= 60 ? " " + year : "")));
     else if (m === 0) s.append(svg("line", { class: "grid", x1: x, x2: x, y1: zero + D, y2: zero + D + 6 }), label(x + 2, tall - 5, W < 420 ? "\u2019" + String(year).slice(2) : year, "start"));
     if (!b) continue;
     const h = b.n * each, l = b.left.length * each, w = Math.max(1.5, Math.min(step - 2, 56)), at = x + (step - w) / 2, g = svg("g", { class: "col" });
