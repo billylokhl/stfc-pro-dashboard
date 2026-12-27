@@ -144,6 +144,7 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .squares .who { white-space: nowrap; }
 /* fitTable() drops columns only when they don't fit: first rank, power and filtered stats, then the rest. */
 .tight .roomy, .tighter .meta { display: none; }
+.thin .other span { visibility: hidden; } .thin .pct { display: none; }
 .squares .instead { display: none; } .squares.tighter .instead { display: block; }
 .squares tbody td { white-space: nowrap; } .squares td.empty, .squares td.name { white-space: normal; }
 .squares .share td { border-top: 0; vertical-align: bottom; }
@@ -1320,16 +1321,18 @@ const square = (a, d, watched) => a.days.has(d) ? "on" : watched.has(d) && d > a
 // When someone was last active, no more exactly than we know it. Whole days are counted as in the quiet lengths.
 function lastWhen(a) {
   const hours = t => (Date.now() - t) / 36e5, near = Math.floor(hours(a.last)), far = Math.max(near + 1, Math.ceil(hours(a.after)));
-  return near < 24 || a.quiet < 1 ? `${near}\u2013${far} hours ago` : `${daysText(Math.floor(a.quiet))} ago`;
+  return near < 1 ? `Within ${far === 1 ? "an hour" : far + " hours"}` : near < 24 || a.quiet < 1 ? `${near}\u2013${far} hours ago` : `${daysText(Math.floor(a.quiet))} ago`;
 }
 // Whole days are Pacific for every reader, so say what time it is there beside each chart of days.
 const drawPacific = () => { const now = new Date().toLocaleString(undefined, { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); for (const p of document.querySelectorAll(".ptime")) p.textContent = `Days are Pacific time, where it's now ${now}.`; };
 const daysText = n => `${n} day${n === 1 ? "" : "s"}`;
 function fitTable() {
   const box = $("ascroll"), table = box.firstChild, over = () => box.scrollWidth > box.clientWidth + 1;
-  table.classList.remove("tight", "tighter");
+  table.classList.remove("tight", "tighter", "thin");
   if (over()) table.classList.add("tight");
   if (over()) table.classList.add("tighter");
+  // Too narrow for a number on every day: show every other date, and leave the percentages to the pop-ups.
+  if (over() || [...table.querySelectorAll(".dayhead:not(.sparse)")].some(n => n.offsetWidth < 22)) table.classList.add("thin");
   box.scrollLeft = box.scrollWidth; // newest days first in view
 }
 // Points at a box and says what's in it.
@@ -1416,7 +1419,7 @@ function drawActivity() {
     return n;
   };
   head.append(...columns.map(heading), ...days.map((d, i) => {
-    const n = el("th", "dayhead" + (every ? "" : " sparse")); n.scope = "col";
+    const n = el("th", "dayhead" + (every ? (to - d) % 2 ? " other" : "" : " sparse")); n.scope = "col";
     n.append(el("span", "", every ? new Date(d * DAY).getUTCDate() : (to - d) % 7 === 0 && (i > 3 || days.length < 4) ? dayName(d) : ""));
     n.style.width = 60 / days.length + "%"; n.title = dayName(d); n.setAttribute("aria-label", dayName(d)); return n;
   }));
@@ -1434,7 +1437,7 @@ function drawActivity() {
   $("ahead").replaceChildren(head, bars);
   $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).replace("hours", "hrs").replace(/^(Not|Over)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
+    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).replace("hours", "hrs").replace(/^(Not|Over|Within)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
     who.append(planetImg(a.m.id, 24), words); name.append(who);
     tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
