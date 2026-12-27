@@ -52,7 +52,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .home b { display: block; font-size: 1.7rem; font-stretch: 80%; line-height: 1.2; }
 .home span { display: block; font-size: .9rem; color: var(--muted); }
 .homepanel { margin-top: 2.25rem; border-left: 5px solid var(--home); }
-.chart svg:not(.link svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
+.chart svg:not(.link svg, .fold svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .chart text { fill: var(--muted); font-size: 13px; }
 .chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .chart .bar1 { fill: var(--mark); } .chart .homemark { fill: var(--home); }
@@ -70,7 +70,7 @@ tr.homerow td { background: color-mix(in srgb, var(--home) 18%, var(--surface));
 tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .6rem; }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
 .ladder { margin: 2.25rem 0 2.5rem; }
-.ladder svg:not(.link svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
+.ladder svg:not(.link svg, .fold svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
 .col, .pt { outline: none; }
 .pt:focus-visible .dot, .pt.on .dot { stroke: var(--ink); }
@@ -82,6 +82,13 @@ tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .
 #tip b { display: block; }
 #tip .both { display: flex; justify-content: space-between; gap: 1.25rem; font-variant-numeric: tabular-nums; }
 .panel { margin-top: 1.5rem; background: var(--surface); border-radius: 6px; padding: 1.25rem; }
+section[id] { position: relative; }
+.fold { position: absolute; top: 1rem; right: .75rem; width: 2.25rem; height: 2.25rem; padding: 0; background: none; border: 0; border-radius: 6px; color: var(--muted); cursor: pointer; display: grid; place-items: center; } .fold:hover { color: var(--ink); background: var(--bg); }
+.fold svg { width: 1.25rem; height: 1.25rem; margin: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .folded > .fold svg { transform: rotate(180deg); }
+@media (min-width: 34.01rem) { .panel > .fold { top: 1.35rem; } }
+.ladder > .fold { top: -.35rem; right: 0; }
+section[id] > .bar:first-child, section[id] > .heading { padding-right: 2.25rem; }
+.folded > :not(.fold, .heading, .bar:first-child), .folded > .bar:first-child > :not(.heading) { display: none !important; }
 .bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
 select, input, button { font: inherit; color: inherit; }
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -367,7 +374,8 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>PvP</h2><div class="controls"><select id="vwho" aria-label="Alliance to show"></select><div class="switch unit" id="vshow" role="group" aria-label="Measure"><button type="button" data-show="ships">Ships destroyed</button><button type="button" data-show="damage">Damage</button></div></div></div>
         <p class="lead" id="vlead" role="status"></p>
         <div class="views" id="vspan" role="group" aria-label="Time period"></div>
-        <p class="count ptime"></p>
+        <p class="count ptime" id="vtime"></p>
+        <p class="count" id="vbrief" hidden>Each bar is one round of stfc.pro updates, about three a day. Times are in your own time zone, and roughly when the fights happened.</p>
         <div id="vchart"></div>
         <p class="key" id="vkey"><span><i class="h"></i><span id="vours"></span></span><span><i></i>Other alliances</span></p>
         <div class="pair" style="margin-top: 1.5rem">
@@ -703,7 +711,7 @@ function drawJump() {
       a.onclick = e => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault(); window.history.replaceState(null, "", a.href);
-        aimed = s.id; const h = s.querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
+        unfold(s); aimed = s.id; const h = s.querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
         s.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); spy();
       };
       return a;
@@ -763,7 +771,7 @@ const SETTINGS = {
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "name", "name-z"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
-  pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: flag(() => allFighters, v => { allFighters = v; }) },
+  pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["1", "3", "7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: flag(() => allFighters, v => { allFighters = v; }) },
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]) },
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
@@ -789,9 +797,25 @@ function useLink() {
   }
 }
 // The page is drawn after it opens, so the browser can't jump to a section by itself.
+// Sections start open. Which ones someone closes is kept in their own browser; a link or the bar opens one without changing that.
+const shut = new Set(); try { for (const id of JSON.parse(localStorage.getItem("folded")) || []) shut.add(id); } catch { /* storage is off, or empty */ }
+function fold(s, closed) {
+  s.classList.toggle("folded", closed); const b = s.querySelector(":scope > .fold"); if (!b) return;
+  b.setAttribute("aria-expanded", !closed); b.title = closed ? "Show this section" : "Hide this section";
+}
+function unfold(s) { if (!s.classList.contains("folded")) return; fold(s, false); drawPage(); }
+function addFold(s, name) {
+  const b = el("button", "fold"); b.type = "button"; b.append(drawn("M6 15l6-6 6 6")); b.setAttribute("aria-label", name);
+  b.onclick = () => {
+    const closed = !s.classList.contains("folded"); shut[closed ? "add" : "delete"](s.id);
+    try { localStorage.setItem("folded", JSON.stringify([...shut])); } catch { /* it lasts until the page is closed */ }
+    hideTip(); if (closed) { fold(s, true); spy(); } else unfold(s);
+  };
+  s.append(b); fold(s, shut.has(s.id));
+}
 function showSection() {
   const s = document.getElementById(linked().id);
-  if (s?.matches("section") && s.offsetParent) s.scrollIntoView();
+  if (s?.matches("section") && s.offsetParent) { unfold(s); s.scrollIntoView(); }
 }
 function addShare() {
   for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
@@ -807,7 +831,7 @@ function addShare() {
       said.textContent = ok ? "Link copied" : "Copy it from the address bar";
       clearTimeout(timer); timer = setTimeout(() => { said.textContent = ""; }, 2500);
     };
-    h.replaceWith(box); box.append(h, b, said);
+    h.replaceWith(box); box.append(h, b, said); addFold(s, h.textContent);
   }
 }
 
@@ -1568,31 +1592,47 @@ function drawPvp() {
   $("vwho").replaceChildren(new Option(`All ${names.length} alliances`, ""), ...names.map(([id]) => new Option(fullName(id), id))); $("vwho").value = pvp.since[want] ? want : "";
   const who = $("vwho").value, at = pvpShow === "ships" ? 2 : 3, fmt = pvpShow === "ships" ? whole : big, noun = n => pvpShow === "ships" ? plural(whole(n), "ship", "ships").replace(/^1 ships/, "1 ship") : big(n) + " damage";
   for (const b of $("vshow").children) b.setAttribute("aria-pressed", b.dataset.show === pvpShow);
-  $("vspan").replaceChildren(...["7", "30", "90"].map((k, i) => { const b = el("button", "", daysText(+k)); b.type = "button"; b.setAttribute("aria-pressed", k === pvpSpan); b.onclick = () => { pvpSpan = k; drawPvp(); $("vspan").children[i].focus(); }; return b; }));
+  if (!pvp.updates?.length && pvpSpan < 7) pvpSpan = "7";
+  $("vspan").replaceChildren(...["1", "3", "7", "30", "90"].filter(k => k >= 7 || pvp.updates?.length).map((k, i) => { const b = el("button", "", k === "1" ? "24 hours" : daysText(+k)); b.type = "button"; b.setAttribute("aria-pressed", k === pvpSpan); b.onclick = () => { pvpSpan = k; drawPvp(); $("vspan").children[i].focus(); }; return b; }));
   // For everyone together, start where we were watching nearly all of them. A day we joined in its last hours says nothing.
   const starts = names.map(([id]) => +new Date(pvp.since[id])).sort((a, b) => a - b), begins = who ? +new Date(pvp.since[who]) : starts[starts.length >> 1];
-  const first = dayOf(begins + 8 * 36e5), today = dayOf(+new Date(lastCheck || Date.now())), from = today - pvpSpan + 1, days = [];
-  for (let d = Math.max(from, first); d <= today; d++) days.push({ d, rows: (pvp.days[isoDay(d)] || []).filter(x => x[at] > 0 && (!who || String(x[1]) === who)) });
-  const sum = l => l.reduce((n, x) => n + x[at], 0), all = days.flatMap(x => x.rows), total = sum(all), by = {}, teams = {};
+  const pickRows = l => (l || []).filter(x => x[at] > 0 && (!who || String(x[1]) === who)), brief = pvpSpan < 7, days = []; // each with its place on the chart
+  let slots = +pvpSpan, blankDays = 0, sinceText;
+  if (brief) {
+    // One bar for each batch of updates, about three a day. Finer bars would be made up.
+    const end = +new Date(pvp.updates.at(-1).end), found = pvp.updates.filter(u => +new Date(u.end) > end - (pvpSpan * 24 - 3) * 36e5 && +new Date(u.after || 0) >= begins - 36e5 && u.after);
+    const late = begins > end - pvpSpan * 864e5, hour = t => new Date(t).toLocaleString(undefined, { weekday: "short", hour: "numeric" });
+    blankDays = late ? Math.max(0, pvpSpan * 3 - found.length) : 0; slots = blankDays + found.length;
+    found.forEach((u, i) => days.push({ at: blankDays + i, rows: pickRows(u.rows), name: hour(u.end), title: `${hour(u.after)} to ${hour(u.end)}${Date.now() - new Date(u.start) < 4 * 36e5 ? ", so far" : ""}` }));
+    sinceText = late ? `since ${hour(found[0]?.after || begins)}` : pvpSpan === "1" ? "in the last 24 hours" : `in the last ${pvpSpan} days`;
+  } else {
+    const first = dayOf(begins + 8 * 36e5), today = dayOf(+new Date(lastCheck || Date.now())), from = today - pvpSpan + 1;
+    blankDays = Math.min(slots, Math.max(0, first - from));
+    for (let d = from; d <= today; d++) days.push({ at: d - from, rows: d < first ? null : pickRows(pvp.days[isoDay(d)]), name: dayName(d), title: `${dayName(d)}${d === today ? ", so far" : ""}` });
+    sinceText = first > from ? `since ${dayName(Math.min(first, today))}` : `in the last ${pvpSpan} days`;
+  }
+  $("vtime").hidden = brief; $("vbrief").hidden = !brief;
+  const sum = l => l.reduce((n, x) => n + x[at], 0), all = days.flatMap(x => x.rows || []), total = sum(all), by = {}, teams = {};
   for (const [i, a, ...v] of all) { const p = by[i] ??= { i, n: 0 }; p.n += v[at - 2]; p.a = String(a); const t = teams[a] ??= { n: 0, who: new Set() }; t.n += v[at - 2]; t.who.add(i); }
   const fighters = Object.values(by).sort((a, b) => b.n - a.n), size = everyone.filter(p => !who || p.a === who).length, few = fighters.slice(0, 3), part = few.length === 3 && fighters.length > 5 ? Math.round(few.reduce((n, p) => n + p.n, 0) / total * 100) : 0;
-  const since = first > from ? `since ${dayName(Math.min(first, today))}` : `in the last ${pvpSpan} days`;
+  const since = sinceText;
   $("vlead").replaceChildren(...(total ? [el("b", "", `${fighters.length} of ${size} players`), pvpShow === "ships" ? ` destroyed ${whole(total)} player ship${total === 1 ? "" : "s"} ${since}.` : ` did ${big(total)} damage to other players ${since}.`, part ? ` Three of them account for ${part}%.` : ""] : [pvpShow === "ships" ? `No player ships destroyed ${since}.` : `No damage to other players ${since}.`]));
-  const head = 22, H = 200, step = W / pvpSpan, w = Math.max(1.5, Math.min(step - 2, 56)), max = Math.max(1, ...days.map(x => sum(x.rows))), base = head + H;
-  const s = svg("svg", { width: W, height: base + 24, viewBox: `0 0 ${W} ${base + 24}`, role: "group", "aria-label": pvpShow === "ships" ? "Player ships destroyed each day" : "Player damage each day" }), marks = [];
-  if (first > from) {
-    const p = svg("pattern", { id: "nopvp", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }), defs = svg("defs", {}), wide = Math.min(pvpSpan, first - from) * step;
+  const head = 22, H = 200, step = W / Math.max(1, slots), w = Math.max(1.5, Math.min(step - 2, 56)), max = Math.max(1, ...days.map(x => sum(x.rows || []))), base = head + H;
+  const s = svg("svg", { width: W, height: base + 24, viewBox: `0 0 ${W} ${base + 24}`, role: "group", "aria-label": `${pvpShow === "ships" ? "Player ships destroyed" : "Player damage"} ${brief ? "in each update" : "each day"}` }), marks = [];
+  if (blankDays) {
+    const p = svg("pattern", { id: "nopvp", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }), defs = svg("defs", {}), wide = blankDays * step;
     p.append(svg("rect", { width: 6, height: 6, style: "fill: light-dark(#e6edf1, #1d303e)" }), svg("rect", { width: 2, height: 6, style: "fill: light-dark(#c3d0d9, #34495a)" })); defs.append(p);
     s.append(defs, svg("rect", { x: 0, y: head, width: wide, height: H, fill: "url(#nopvp)", opacity: .6 })); if (wide > 150) s.append(label(wide / 2, head + H / 2, "No data yet", "middle", "strong"));
   }
-  const gap = Math.ceil(56 / step);
-  for (let d = from; d <= today; d++) if ((today - d) % gap === 0) s.append(label(d === today && gap > 1 ? W : (d - from) * step + step / 2, base + 18, dayName(d), d === today && gap > 1 ? "end" : "middle"));
-  for (const { d, rows } of days) {
-    const n = sum(rows), mine = who ? (who === ours ? n : 0) : sum(rows.filter(x => String(x[1]) === ours)), x = (d - from) * step, X = x + (step - w) / 2, g = svg("g", { class: "col" }), h = n / max * H, own = mine / max * H, top = [...rows].sort((a, b) => b[at] - a[at]);
+  const gap = Math.ceil((brief ? 70 : 56) / step);
+  days.forEach((x, i) => { const back = days.length - 1 - i; if (back % gap === 0) s.append(label(!back && gap > 1 ? W : x.at * step + step / 2, base + 18, x.name, !back && gap > 1 ? "end" : "middle")); });
+  for (const { at: place, rows, title } of days) {
+    if (!rows) continue;
+    const n = sum(rows), mine = who ? (who === ours ? n : 0) : sum(rows.filter(x => String(x[1]) === ours)), x = place * step, X = x + (step - w) / 2, g = svg("g", { class: "col" }), h = n / max * H, own = mine / max * H, top = [...rows].sort((a, b) => b[at] - a[at]);
     g.append(svg("rect", { class: "hit", x, y: head, width: step, height: H }));
     if (n - mine) g.append(svg("path", { class: "rest1", d: barPath(X, base - Math.max(h, 1.5), w, Math.max(h, 1.5) - (own ? own + 2 : 0) > 1 ? Math.max(h, 1.5) - (own ? own + 2 : 0) : 1) }));
     if (mine) g.append(n - mine ? svg("rect", { class: "homemark", x: X, y: base - Math.max(own, 1.5), width: w, height: Math.max(own, 1.5) }) : svg("path", { class: "homemark", d: barPath(X, base - Math.max(own, 1.5), w, Math.max(own, 1.5)) }));
-    marks.push({ x: x + step / 2, g, title: `${dayName(d)}${d === today ? ", so far" : ""}: ${n ? noun(n) : "none"}`, text: n ? `${plural(rows.length, "player", "players")}: ${top.slice(0, 5).map(x => `${pvp.names[x[0]]} ${fmt(x[at])}`).join(", ")}${top.length > 5 ? ` and ${top.length - 5} more` : ""}.` + (mine && n - mine ? ` ${tagOf(ours)} ${fmt(mine)}.` : "") : "" });
+    marks.push({ x: x + step / 2, g, title: `${title}: ${n ? noun(n) : "none"}`, text: n ? `${plural(rows.length, "player", "players")}: ${top.slice(0, 5).map(x => `${pvp.names[x[0]]} ${fmt(x[at])}`).join(", ")}${top.length > 5 ? ` and ${top.length - 5} more` : ""}.` + (mine && n - mine ? ` ${tagOf(ours)} ${fmt(mine)}.` : "") : "" });
     s.append(g); if (n && (step > 44 || n === max)) s.append(label(Math.min(Math.max(x + step / 2, 20), W - 20), base - h - 7, fmt(n), "middle", "strong"));
   }
   s.append(svg("line", { class: "grid", x1: 0, x2: W, y1: base, y2: base }));

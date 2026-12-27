@@ -53,7 +53,7 @@ Choose an alliance from the title on the Alliance view. Links to one carry its I
 
 The **Server 63** view (`#moves`, its original name) is about our server as a whole. "Balance of power" is each alliance's share of the power held by the alliances we follow, "Depth" is how much its strongest members hold, and "Strongest players" is where the top 50, 100 or 200 are. All three can use power, which is what players have at that moment and can swing by tens of billions in hours, or max power, the most they have ever had.
 
-"PvP" is player ships destroyed and player damage done each Pacific day, worked out from the rises in each player's totals, with rises that are taken back left out as in Activity. stfc.pro updates those totals about three times a day and doesn't say who was fought or on which server. Power destroyed isn't used because it often drops and returns by billions across whole alliances.
+"PvP" is player ships destroyed and player damage done each Pacific day, worked out from the rises in each player's totals, with rises that are taken back left out as in Activity. stfc.pro updates those totals about three times a day and doesn't say who was fought or on which server. The 24-hour and 3-day views have one bar for each batch of updates instead of one a day, in the reader's own time zone. Power destroyed isn't used because it often drops and returns by billions across whole alliances.
 
 Below those it shows who went where, each alliance's gains and losses, every move, and how many joined and left each month. Joining dates go back years; departures are only known since recording began, and the chart shades the months before that.
 
@@ -77,6 +77,8 @@ The **Servers** switch compares every US server on [stfc.pro/servers](https://st
 ## Finding your way around
 
 A bar of icons stays at the top and jumps to each section on the tab. It highlights the one being read, and its arrow goes back to the top. Long lists open with their first rows and a "Show all" button; our own alliance or server is always included where the list is of alliances or servers.
+
+Each section has an arrow that hides it. The choice is kept in that browser only, and a link or a tap on the bar opens the section anyway.
 
 ## Visitor counts
 

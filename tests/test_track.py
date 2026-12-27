@@ -323,6 +323,11 @@ class Tracker(unittest.TestCase):
         got = track.record_pvp("2026-01-03T00:00:00Z")
         self.assertEqual(got["days"], {"2026-01-01": [["1", us, 2, 0], ["2", us, 0, 5]], "2026-01-02": [["1", 7, 5, 0]]})
         self.assertEqual(got["names"], {"1": "One", "2": "Two"})
+        one = {"after": None, "start": "2026-01-02T07:00:00Z", "end": "2026-01-02T09:00:00Z"}
+        self.assertEqual([{**u, "rows": sorted(u["rows"])} for u in got["updates"]], [{**one, "rows": [["1", us, 7, 0], ["2", us, 0, 5]]}])
+        track.save(track.folder(7) / "history.json", {"times": ["2026-01-02T15:00:00Z"], "members": {"1": at(8)}})
+        self.assertEqual([(u["after"], u["start"], u["rows"]) for u in track.record_pvp("2026-01-03T00:00:00Z")["updates"]][1:], [("2026-01-02T07:00:00Z", "2026-01-02T15:00:00Z", [["1", 7, 5, 0]])])
+        self.assertEqual(track.record_pvp("2026-02-03T00:00:00Z")["updates"], [])
 
     def alliances(self, hours, rosters, players=None, broken=(), down=False, names=None):
         """Run one check `hours` after the start. Rosters: {alliance: [(player, joined), ...]}."""

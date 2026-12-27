@@ -58,7 +58,7 @@ OTHERS = {
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
-PVP, PVP_DAYS = DATA / "pvp.json", 90  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
+PVP, PVP_DAYS, PVP_RECENT = DATA / "pvp.json", 90, timedelta(days=5)  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
 BALANCE = DATA / "balance.json"  # {Pacific day: {alliance: [members, power, max power]}}
 JOINED = DATA / "joined.json"  # {alliance: {date: how many current members joined then}}
 ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
@@ -612,7 +612,8 @@ def rises(points):
 
 
 def record_pvp(now):
-    """{since: {alliance: first check}, names: {player: name}, days: {day: [[player, alliance, ships, damage]]}}"""
+    """{since: {alliance: first check}, names: {player: name}, days: {day: [[player, alliance, ships, damage]]},
+    updates: [{after, start, end, rows}]}: the last few days again, one entry for each batch of stfc.pro updates."""
     first, points, names, since = str((parse_time(now) - timedelta(days=PVP_DAYS)).astimezone(DAY_ZONE).date()), {}, {}, {}
     for a in load(ALLIANCES, {}):
         base = DATA if int(a) == ALLIANCE_ID else folder(int(a))
@@ -627,16 +628,27 @@ def record_pvp(now):
                 for n, v in stats.get(k, []):
                     if v is not None:
                         points.setdefault((i, k), {}).setdefault(history["times"][n], (v, int(a)))
-    days = {}
+    days, recent = {}, []
     for (i, k), found in points.items():  # one line per player, even if they changed alliance
         for t, amount in rises([(t, found[t][0]) for t in sorted(found)]):
             day = str(parse_time(t).astimezone(DAY_ZONE).date())
             if day >= first:
                 row = days.setdefault(day, {}).setdefault(i, [i, found[t][1], 0, 0])
                 row[2 if k == "ships_destroyed" else 3] += int(amount)
+            if parse_time(now) - parse_time(t) <= PVP_RECENT:
+                recent.append((t, i, found[t][1], 2 if k == "ships_destroyed" else 3, int(amount)))
+    # stfc.pro moves these totals about three times a day, and our checks see that over the next hour or two.
+    # Fights in a batch happened after the batch before it was first seen.
+    updates = []
+    for t, i, a, column, amount in sorted(recent):
+        if not updates or parse_time(t) - parse_time(updates[-1]["start"]) > timedelta(hours=4):
+            updates.append({"after": updates[-1]["start"] if updates else None, "start": t, "rows": {}})
+        updates[-1]["end"] = t
+        updates[-1]["rows"].setdefault(i, [i, a, 0, 0])[column] += amount
+    updates = [{**u, "rows": list(u["rows"].values())} for u in updates]
     kept = {r for day in days.values() for r in day}
     past = {f: p.get("name") for f, p in load(FORMER, {"players": {}})["players"].items()} | {m["player"]: m["name"] for m in load(MOVES, {}).get("moves", [])}
-    result = {"since": since, "names": {i: names.get(i) or past.get(i) or "Unknown" for i in sorted(kept)}, "days": {d: list(days[d].values()) for d in sorted(days)}}
+    result = {"since": since, "names": {i: names.get(i) or past.get(i) or "Unknown" for i in sorted(kept)}, "days": {d: list(days[d].values()) for d in sorted(days)}, "updates": updates}
     save(PVP, result, compact=True)
     return result
 
