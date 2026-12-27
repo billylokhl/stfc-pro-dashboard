@@ -49,7 +49,7 @@ Everyone who leaves is looked up on their own stfc.pro page every few hours, so 
 
 Each check reads the server's own page, which lists every alliance on it, then the page of each alliance we follow. An alliance is followed once it has 20 members (`FOLLOW_FROM` in `scripts/track.py`), up to 30 alliances, and from then on even if it shrinks. New alliances are picked up, renamed ones keep their history because everything goes by ID, and one that disbands keeps its history but isn't read again unless it returns.
 
-Choose an alliance from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. For other alliances, Activity gives totals without names, and none at all when fewer than 5 members match.
+Choose an alliance from the title on the Alliance view. Links to one carry its ID, as in `#roster?a=1800252084`. The page loads only the alliance shown. Activity lists every alliance's members by name, the same way as ours.
 
 The **Moves** view shows who went where, each alliance's gains and losses, every move, and how many joined and left each month. Joining dates go back years; departures are only known since recording began, and the chart shades the months before that.
 

@@ -1148,17 +1148,16 @@ function drawActivity() {
   else { const label = el("label", "", "or"); label.htmlFor = "adays"; const tail = el("span", "check"); tail.append(label, box, " days"); $("aquiet").replaceChildren(el("span", "check", "Quiet for at least"), ...buttons, tail); }
   $("ahint").textContent = valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.`;
 
-  // For other alliances the page gives totals, never names, and never for a handful of people.
-  const totals = !!chosen, few5 = list => totals && list.length < 5, soon = tracked < 1;
-  $("asearch").hidden = totals; for (const id of ["aonly", "asort"]) $(id).closest(id === "aonly" ? "label" : "select").hidden = totals;
-  const q = totals ? "" : plain($("asearch").value.trim()), rank = $("arank").value, filtered = !!(q || rank || active("activity").length);
+  const soon = tracked < 1;
+  $("aonly").closest("label").hidden = soon; // nobody can be called quiet yet
+  const q = plain($("asearch").value.trim()), rank = $("arank").value, filtered = !!(q || rank || active("activity").length);
   $("aclear").hidden = !filtered && !FILTERS.activity.list.length;
   // Everything below describes the members who match the filters.
   const all = members.filter(m => plain(m.name).includes(q) && (!rank || m.rank === rank) && matches(m, "activity")).map(activity), isQuiet = a => valid && a.sure && a.quiet >= limit, quiet = all.filter(isQuiet), unsure = all.filter(a => !a.sure).length;
   const playing = all.filter(a => a.sure && a.seen && a.quiet < limit).length, fresh = all.length - playing - quiet.length - unsure;
   const power = list => list.reduce((n, m) => n + m.power, 0), share = power(members) ? power(quiet.map(a => a.m)) / power(members) * 100 : 0, some = (n, one, many) => ` ${n} ${n === 1 ? one : many}`;
   $("aquiet").hidden = soon; if (soon) $("ahint").textContent = "";
-  $("alead").replaceChildren(...(!all.length ? ["No members match these filters."] : few5(all) ? ["Fewer than 5 members match, so totals aren't shown."] : soon ? [
+  $("alead").replaceChildren(...(!all.length ? ["No members match these filters."] : soon ? [
     el("b", "", `${all.filter(a => a.seen).length} of ${all.length} ${filtered ? "matching " : ""}members`), ` have been active since tracking began on ${monthDay(at[0])}. Quiet totals start after a full day.`,
   ] : valid ? [
     ...(filtered ? [`Of the ${all.length} matching member${all.length === 1 ? "" : "s"}, `, el("b", "", playing)] : [el("b", "", `${playing} of ${all.length} members`)]), ` ${playing === 1 ? "has" : "have"} been active in the last ${limit === 1 ? "day" : daysText(limit)}. `,
@@ -1184,9 +1183,9 @@ function drawActivity() {
     "ops-low": (a, b) => a.m.level - b.m.level, rank: (a, b) => level(a.m) - level(b.m), name: (a, b) => a.m.name.localeCompare(b.m.name),
   }, flip = f => (a, b) => f(b, a);
   const orders = { ...up, active: flip(up.days), quiet: flip(up.recent), power: flip(up["power-low"]), ops: flip(up["ops-low"]), "rank-low": flip(up.rank), "name-z": flip(up.name) };
-  const only = $("aonly").checked, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
+  const only = $("aonly").checked && !soon, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
   const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
-  $("alist").textContent = totals ? "Totals only: names are shown for our own alliance." : !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
+  $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
   const every = few && (!phone.matches || days.length <= 7);
 
   // Selecting a heading sorts by it, and again turns it round. The menu does the same on phones.
@@ -1196,7 +1195,7 @@ function drawActivity() {
     ...[...new Set(active("activity").map(f => f.stat))].filter(k => !["level", "power"].includes(k)).map(k => [STATS[k][0], "num meta roomy", null, null, a => show(a.m, k)]),
     ["Last active", "date meta", "quiet", "recent", a => lastSeen(a)], ...(few ? [] : [["Active days", "num meta", "active", "days", a => a.on]]),
   ];
-  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? ago(a.last) : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
+  const lastSeen = a => !a.sure ? "Not sure" : a.seen ? ago(a.last) : a.quiet < 1 ? "Not seen yet" : `Over ${daysText(Math.floor(a.quiet))} ago`, now = $("asort").value;
   const head = el("tr"), heading = ([text, cls, one, two], i) => {
     const n = el("th", cls); n.scope = "col"; if (!one) { n.textContent = text; return n; }
     const b = el("button", "", text); b.type = "button"; n.append(b);
@@ -1220,9 +1219,8 @@ function drawActivity() {
     if (any) { const i = el("i"); i.style.height = p + "%"; bar.append(i); if (few) td.append(el("span", "pct wide", p + "%" + more)); }
     td.append(bar); return td;
   }));
-  if (totals) { head.replaceChildren(head.firstChild, ...[...head.children].slice(columns.length)); head.firstChild.textContent = ""; bars.replaceChildren(bars.firstChild, ...[...bars.children].slice(columns.length)); }
-  $("ahead").replaceChildren(head, ...(few5(all) ? [] : [bars]));
-  $("arows").replaceChildren(...(totals ? [] : shown).map(a => {
+  $("ahead").replaceChildren(head, bars);
+  $("arows").replaceChildren(...shown.map(a => {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
     words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).toLowerCase() : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
     who.append(planetImg(a.m.id, 24), words); name.append(who);
@@ -1233,9 +1231,9 @@ function drawActivity() {
     }));
     return tr;
   }));
-  if (!shown.length && !totals) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
+  if (!shown.length) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
   fitTable();
-  $("amore").hidden = totals || list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
+  $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
 }
 
 // ---- Moves ----

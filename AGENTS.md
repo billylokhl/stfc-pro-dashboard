@@ -31,7 +31,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
 - **Don't stop tracking an alliance that shrinks or merges.** Its history is what a merger discussion needs.
-- **Don't publish names of other alliances' quiet members** without Billy's say-so; totals are fine.
+- **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
