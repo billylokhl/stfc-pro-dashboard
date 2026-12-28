@@ -36,6 +36,7 @@ h2 { font-size: 1.5rem; }
 .teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .teams button { display: flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; } .teams button svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(180deg); } .teams button[aria-expanded=true] svg { transform: none; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
+.gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -438,6 +439,12 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="nspan" role="group" aria-label="Time period"></div>
         <div id="nchart"></div>
         <p class="count" id="nnote" style="margin-top: 1rem; max-width: 80ch"></p>
+        <div id="grades" hidden>
+          <h3 style="margin-top: 1.75rem">By grade</h3>
+          <p class="count" id="gnote" role="status"></p>
+          <div class="gains" id="glist"></div>
+          <p class="count" id="gwhy" style="margin-top: 1rem; max-width: 80ch"></p>
+        </div>
       </section>
       <section class="panel chart" id="flow">
         <h2>Who moved where</h2>
@@ -1119,7 +1126,33 @@ function drawPopulation() {
   const id = alliances && alliances[ours].server, d = id && popSeries(id); $("population").hidden = !d; if (!d) return;
   popButtons($("nspan"), drawPopulation);
   $("nlead").replaceChildren(el("b", "", `${whole(d.last.v)} players`), ` on Server ${id}${popMove(d)}.`);
-  popChart($("nchart"), d, `Server ${id}`, true); $("nnote").textContent = popNotes(d) + POP_NOTE;
+  popChart($("nchart"), d, `Server ${id}`, true); $("nnote").textContent = popNotes(d) + POP_NOTE; drawGrades(id);
+}
+// Grade: first and last ops level. Ops 15 for G2 is our best guess; the rest come from Scopely.
+const GRADES = [[7, 71, 80], [6, 61, 70], [5, 51, 60], [4, 40, 50], [3, 26, 39], [2, 15, 25], [1, 1, 14]], gradeOf = n => (GRADES.find(g => n >= g[1]) || GRADES.at(-1))[0];
+let opsDays = null;
+function drawGrades(server) {
+  const days = Object.keys(opsDays || {}).sort().map(d => ({ t: +new Date(d + "T12:00"), ...opsDays[d] })); $("grades").hidden = !days.length; if (!days.length) return;
+  const tally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
+  const last = days.at(-1), from = +popSpan ? last.t - popSpan * 864e5 : days[0].t, shown = days.filter(d => d.t >= from - 72e5), first = shown[0], counts = shown.map(d => ({ t: d.t, n: tally(d.levels) }));
+  const total = Object.values(last.levels).reduce((n, k) => n + k, 0), most = Math.max(...Object.values(counts.at(-1).n)), many = shown.length > 1;
+  const up = {}, down = {}, joined = {}, left = {}, add = (box, more) => { for (const g in more) box[g] = (box[g] || 0) + more[g]; };
+  for (const d of shown.slice(1)) {
+    add(joined, tally(d.joined)); add(left, tally(d.left));
+    for (const [m, k] of Object.entries(d.moved || {})) { const [a, b] = m.split(">").map(n => gradeOf(+n)); if (a !== b) { add(up, { [b]: k }); add(down, { [a]: k }); } }
+  }
+  const lines = GRADES.map(([g]) => counts.map(c => [c.t, (c.n[g] || 0) - (counts[0].n[g] || 0)])), all = lines.flat().map(p => p[1]), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  $("gnote").textContent = `${whole(total)} players in an alliance on Server ${server}.${many ? ` Changes are since ${popDay(first.t)}${first.t > from + 864e5 ? ", when we began counting" : ""}.` : ` We began counting on ${popDay(first.t)}, so trends appear from the next day.`}`;
+  $("glist").replaceChildren(...GRADES.map(([g, a, b], i) => {
+    const row = el("div", "gain grade"), who = el("div"), mid = el("div"), bar = el("div", "gradebar"), num = el("div", "num"), n = counts.at(-1).n[g] || 0, by = lines[i].at(-1)[1];
+    who.append(el("b", "", `G${g}`), el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%"; mid.append(bar);
+    if (many) mid.append(spark(lines[i], { from: first.t, to: last.t }, lo, hi, 22, `G${g}: ${signed(by, whole)} since ${popDay(first.t)}`));
+    num.append(el("b", "", whole(n)), el("span", "small", `${(n / total * 100).toFixed(0)}%${many ? `, ${by ? signed(by, whole) : "no change"}` : ""}`)); row.append(who, mid, num);
+    const why = [up[g] && `${up[g]} moved up from G${g - 1}`, down[g] && `${down[g]} moved up to G${g + 1}`, joined[g] && `${joined[g]} joined`, left[g] && `${left[g]} left`].filter(Boolean);
+    if (why.length) row.append(el("div", "small why", why.join(", "))); return row;
+  }));
+  const whole63 = serverData?.servers[server]?.players;
+  $("gwhy").textContent = `${whole63 ? `stfc.pro counts ${whole(whole63)} players on the server, so this covers about ${Math.round(total / whole63 * 100)}% of them. ` : ""}Players without an alliance aren't included, and they are probably lower level, so the lower grades are likely undercounted. Joined and left mean joining or leaving the server's alliances as a whole.`;
 }
 function drawPopulations() {
   const all = popSeries(); $("server-population").hidden = !all; if (!all) return;
@@ -1777,7 +1810,8 @@ const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length
 async function drawOverview() {
   if (!everyone || overviewFor !== lastCheck) {
     const fresh = !everyone, at = lastCheck;
-    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null)]).catch(() => null);
+    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null)]).catch(() => null);
+    if (got) { opsDays = got[3]; drawPopulation(); }
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
     else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); }
     if (page !== "moves") return;

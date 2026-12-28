@@ -61,6 +61,8 @@ US = DATA / "us"  # days/<Pacific day>.json and names/<server>.json; not publish
 US_LIMIT, US_EVERY, US_QUIET = 25, timedelta(hours=20), timedelta(minutes=30)  # servers per run; how often each; how long to stay clear of our own checks
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
+OPS = DATA / "ops.json"  # how many people in our server's alliances are at each ops level, a day at a time
+OPS_BASE = DATA / "ops_base.json"  # everyone's level at the end of the day before, and now; not published
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
 PVP, PVP_DAYS, PVP_RECENT = DATA / "pvp.json", 90, timedelta(days=5)  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
 SMALLER = DATA / "smaller.json"  # who is in the alliances too small to follow, as of their last daily reading
@@ -758,6 +760,29 @@ def record_overview(now):
     return players
 
 
+def record_ops(now, players):
+    """Count everyone in an alliance on our server by ops level, and what changed since the day before.
+
+    Levels are kept rather than grades, so the page can change where a grade begins. Nothing is saved until
+    every small alliance has been read once: a trend must count the same alliances throughout."""
+    small, day = load(SMALLER, {}), str(parse_time(now).astimezone(DAY_ZONE).date())
+    if not players or not small.get("listed") or len(small["alliances"]) < small["listed"]:
+        return None
+    seen = {m: v[1] for a in small["alliances"].values() for m, v in a["members"].items()}
+    seen.update({p[0]: p[2] for p in players})  # read more often, so it wins
+    base = load(OPS_BASE, None)
+    before = None if not base else base["now"] if base["day"] != day else base["before"]
+    count = lambda levels: {str(n): k for n, k in sorted(Counter(levels).items())}
+    row = {"levels": count(seen.values())}
+    if before:
+        row["joined"] = count(v for i, v in seen.items() if i not in before)
+        row["left"] = count(v for i, v in before.items() if i not in seen)
+        row["moved"] = dict(sorted(Counter(f"{before[i]}>{v}" for i, v in seen.items() if before.get(i, v) != v).items()))
+    save(OPS, {**load(OPS, {}), day: row}, compact=True)
+    save(OPS_BASE, {"day": day, "before": before, "now": seen}, compact=True)
+    return row
+
+
 def rises(points):
     """[(time, amount)] for each rise of a running total. The same rule as rises() on the page: one that
     is taken back, or a dip that returns, doesn't count."""
@@ -1054,7 +1079,9 @@ def main(command):
         return
     if command == "overview":
         now = iso(datetime.now(timezone.utc))
-        print(f"{len(record_overview(now))} players across the alliances we follow, {len(record_pvp(now)['names'])} seen in PvP")
+        everyone = record_overview(now)
+        record_ops(now, everyone)
+        print(f"{len(everyone)} players across the alliances we follow, {len(record_pvp(now)['names'])} seen in PvP")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
     if command == "notify":

@@ -503,6 +503,21 @@ class Tracker(unittest.TestCase):
         down.append(2)
         self.assertEqual((run(27)[0], asked), ([], [2]))  # it stops at the first refusal
 
+    def test_ops_levels_are_counted_by_day_with_the_reasons_for_change(self):
+        P = lambda **levels: [[i, i, n, 0, 0, 1] for i, n in levels.items()]
+        def small(listed, **levels):
+            track.save(track.SMALLER, {"listed": listed, "alliances": {"5": {"members": {i: [i, n, 0, 0] for i, n in levels.items()}}}})
+        small(2, z=20)
+        self.assertIsNone(track.record_ops("2026-01-01T20:00:00Z", P(a=50, b=60)))  # not every small alliance has been read
+        small(1, z=20, b=59)
+        self.assertEqual(track.record_ops("2026-01-01T20:00:00Z", P(a=50, b=60)), {"levels": {"20": 1, "50": 1, "60": 1}})
+        track.record_ops("2026-01-02T20:00:00Z", P(a=51, b=60, c=30))
+        small(1)
+        row = track.record_ops("2026-01-02T23:00:00Z", P(a=52, b=60, c=30))  # later that day: still compared with the day before
+        self.assertEqual(row, {"levels": {"30": 1, "52": 1, "60": 1}, "joined": {"30": 1}, "left": {"20": 1}, "moved": {"50>52": 1}})
+        self.assertEqual(track.record_ops("2026-01-03T20:00:00Z", P(a=52, b=60, c=30))["moved"], {})
+        self.assertEqual(list(track.load(track.OPS, {})), ["2026-01-01", "2026-01-02", "2026-01-03"])
+
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
