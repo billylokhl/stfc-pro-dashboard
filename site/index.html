@@ -18,6 +18,7 @@
   --line: light-dark(#cbd7df, #294152);
   --mark: light-dark(#2270cd, #4a94ea);
   --home: light-dark(#b45309, #c98500);
+  --some: light-dark(#ad7b00, #c08f10); --quiet: light-dark(#c23a5e, #d9668a); /* with --mark, the three groups in Activity; told apart by color-blind readers too */
   --good: light-dark(#0b7a3e, #4cc584);
   --bad: light-dark(#b8302b, #f08a82);
   --warn-bg: light-dark(#fdeec8, #47360f);
@@ -172,8 +173,8 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .lead b { font-weight: 600; }
 .within input { width: 4.5rem; margin: 0 .25rem; } .tally { font-size: 1.7rem; font-weight: 600; font-stretch: 80%; line-height: 1.2; margin: .9rem 0 .6rem; }
 .stale { opacity: .45; } .split { display: flex; gap: 3px; height: .7rem; } .split i { display: block; min-width: 3px; border-radius: 2px; border: 1px solid transparent; }
-.split .on, .crew .on, .week .on { background: var(--mark); } .split .off, .crew .off, .week .off { border-color: light-dark(#8fa3b1, #5a7386); } .split .some { background: color-mix(in srgb, var(--mark) 50%, transparent); } .crew .some { background: linear-gradient(90deg, var(--mark) 50%, transparent 50%) border-box; border-color: var(--mark); } .split .none, .crew .none, .week .none { background: repeating-linear-gradient(135deg, light-dark(#c3d0d8, #35536a) 0 1px, transparent 1px 4px); }
-#slists h3 { font-size: 1rem; margin: 1.5rem 0 0; } #slists .note { margin: 0 0 .4rem; } .crew .figure { margin-left: auto; flex: none; color: var(--muted); font-size: .9rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.split .on, .crew .on, .week .on, #slists h3 .on { background: var(--mark); } .week .off { border-color: light-dark(#8fa3b1, #5a7386); } .split .off { background: var(--quiet); } .crew .off, #slists h3 .off { border-color: var(--quiet); } .split .some { background: var(--some); } .crew .some, #slists h3 .some { background: linear-gradient(90deg, var(--some) 50%, transparent 50%) border-box; border-color: var(--some); } .split .none, .crew .none, #slists h3 .none, .week .none { background: repeating-linear-gradient(135deg, light-dark(#c3d0d8, #35536a) 0 1px, transparent 1px 4px); }
+#slists h3 { font-size: 1.05rem; margin: 1.5rem 0 0; display: flex; align-items: center; gap: .55rem; } #slists h3 i { width: .9rem; height: .9rem; border-radius: 50%; border: 2.5px solid transparent; } #slists .note { margin: 0 0 .4rem; } .crew .figure { margin-left: auto; flex: none; color: var(--muted); font-size: .9rem; font-weight: 400; font-variant-numeric: tabular-nums; }
 /* The open player's details take the whole width under their row; "dense" lets the names after them fill that row up. */
 .crew { list-style: none; margin: 0 -.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); grid-auto-flow: dense; gap: .1rem .75rem; }
 .crew button { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 2.25rem; padding: .3rem .5rem; margin: 0; background: none; border: 0; border-radius: 4px; text-align: left; cursor: pointer; overflow-wrap: anywhere; line-height: 1.25; }
@@ -1428,19 +1429,21 @@ function drawSimple() {
   $("slists").dataset.of = state.tracking_since + state.alliance.id;
   const watched = watchedDays(), all = members.map(activity).sort((a, b) => a.m.name.localeCompare(b.m.name)); if (valid) for (const a of all) a.pace = pace(a, limit, watched);
   const kind = a => soon ? a.seen ? "on" : "none" : !a.sure ? "none" : a.quiet >= limit ? "off" : !a.seen ? "none" : limit === 1 || a.pace.days === limit ? "on" : "some";
-  // Quiet comes first: it is usually shorter, and what people look for. Within a group, the ones seen least recently do too.
+  // Quiet comes first: it is usually shorter, and what people look for.
   const streaks = "Active streak in days, as counted by stfc.pro or by us, whichever is longer.", groups = !valid ? [] : [
     ["off", "Quiet", "Days since they were last seen active.", a => whole(Math.floor(a.quiet)) + (a.seen ? "" : "+")],
     ["some", "Some days", `Days they played, out of the last ${limit}.`, a => `${a.pace.days}${a.pace.unsure ? "+" : ""} of ${limit}`],
     ["on", soon ? "Active so far" : limit === 1 ? "Active" : "Every day", soon ? "" : streaks, a => soon ? "" : a.pace.streak],
     ["none", soon ? "Not seen yet" : "Not sure yet", soon ? "" : "They joined too recently, or stfc.pro's data for them is out of date.", () => ""],
   ].map(([k, title, note, figure]) => [k, title, all.filter(a => kind(a) === k), note, figure]).filter(g => g[2].length);
-  for (const g of groups) if (g[0] === "off" || g[0] === "some") g[2].sort((a, b) => Math.floor(b.quiet) - Math.floor(a.quiet) || (g[0] === "some" ? a.pace.days - b.pace.days : 0));
+  // By the number beside the name, then A to Z: longest quiet, fewest days played, longest streak.
+  const order = { off: a => -Math.floor(a.quiet), some: a => a.pace.days, on: a => soon ? 0 : -a.pace.length, none: () => 0 };
+  for (const [k, , list] of groups) list.sort((a, b) => order[k](a) - order[k](b)); // `all` is already A to Z, and sorting keeps ties in order
   const count = k => groups.find(g => g[0] === k)?.[2].length || 0, on = count("on") + count("some");
   $("slead").textContent = !valid ? "" : soon ? `${on} of ${all.length} members active since tracking began on ${dayName(dayOf(at[0]))}` : `${on} of ${all.length} members active`;
   $("sbar").replaceChildren(...["on", "some", "off", "none"].filter(count).map(k => { const i = el("i", k); i.style.flex = `${count(k)} 0 0`; return i; }));
   $("slists").replaceChildren(...groups.flatMap(([k, title, list, note, figure]) => {
-    const ul = el("ul", "crew"), h = el("h3", "", `${title}: ${list.length}`);
+    const ul = el("ul", "crew"), h = el("h3"); h.append(el("i", k), `${title}: ${list.length}`);
     // Two columns of 80 names is a long way to scroll on a phone, so the active ones start short there.
     const short = k === "on" && phone.matches && list.length > 24 && !allActive, more = k === "on" && phone.matches && list.length > 24 ? el("button", "plain more", short ? `Show all ${list.length}` : "Show first 20") : null;
     if (more) { more.type = "button"; more.onclick = () => { allActive = !allActive; drawActivity(); if (!allActive) $("slists").querySelector(".more").scrollIntoView({ block: "center" }); }; }

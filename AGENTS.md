@@ -37,7 +37,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
 - **Don't stop tracking an alliance that shrinks or merges.** Its history is what a merger discussion needs.
 - **Activity says whether someone played, not how well.** Mining and hostile damage count as signs of life, but their amounts aren't shown there, and ISO contributed isn't used (players' feedback, December 27, 2026).
-- **Keep Activity's Simple view simple.** One number of days decides all three groups; don't add a second. Readers found the daily table overwhelming (December 27, 2026). New filters, stats and columns belong in Day by day.
+- **Keep Activity's Simple view simple.** One number of days decides all three groups; don't add a second. The groups differ by color and by the shape of their dot, so color is never the only sign. Readers found the daily table overwhelming (December 27, 2026). New filters, stats and columns belong in Day by day.
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
