@@ -4,10 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alliance roster</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23142735'/%3E%3Cg fill='none' stroke='%23c98500' stroke-width='3.5' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='7.5'/%3E%3Cpath d='M8 24 24 8'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <script>try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<script>
+// Counts visits and script errors with GoatCounter. Only on the public site, so tests and copies
+// aren't counted. First on the page, so it also hears about an error that stops everything below.
+const errors = new Set();
+function sendErrors() { if (window.goatcounter?.count) for (const e of errors) if (!e.sent) { e.sent = true; window.goatcounter.count({ path: e.text, title: e.text, event: true }); } }
+function report(text) {
+  text = "error: " + String(text).slice(0, 150);
+  if (errors.size < 3 && ![...errors].some(e => e.text === text)) { errors.add({ text }); sendErrors(); }
+}
+if (location.hostname === "billylokhl.github.io") {
+  // Browser extensions run here too, so only errors from this page's own address are sent.
+  const own = location.origin + location.pathname;
+  addEventListener("error", e => { if (e.filename?.startsWith(own)) report(`${e.message} (line ${e.lineno})`); });
+  addEventListener("unhandledrejection", e => { const at = e.reason?.stack?.split(own)[1]?.match(/:(\d+):\d+/); if (at) report(`${e.reason.message} (line ${at[1]})`); });
+  window.goatcounter = { no_onload: true };
+  const s = document.createElement("script"); s.async = true; s.src = "https://gc.zgo.at/count.js"; s.dataset.goatcounter = "https://stfc-s63.goatcounter.com/count";
+  s.onload = () => { sendErrors(); window.onCounter?.(); }; document.head.append(s);
+}
+</script>
 <style>
 :root {
   color-scheme: dark;
@@ -37,6 +57,7 @@ h2 { font-size: 1.5rem; }
 .teams button { display: flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; } .teams button svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(180deg); } .teams button[aria-expanded=true] svg { transform: none; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
 .g7 { fill: light-dark(#c4166e, #f0509a); } i.g7, .gradebar.g7 { background: light-dark(#c4166e, #f0509a) !important; } .g6 { fill: light-dark(#a04bd0, #cf97fa); } i.g6, .gradebar.g6 { background: light-dark(#a04bd0, #cf97fa) !important; } .g5 { fill: light-dark(#3b3fb0, #6460e4); } i.g5, .gradebar.g5 { background: light-dark(#3b3fb0, #6460e4) !important; } .g4 { fill: light-dark(#4aa3ea, #5fb8f7); } i.g4, .gradebar.g4 { background: light-dark(#4aa3ea, #5fb8f7) !important; } .g3 { fill: light-dark(#1b9e86, #24a38b); } i.g3, .gradebar.g3 { background: light-dark(#1b9e86, #24a38b) !important; } .g2 { fill: light-dark(#9fce45, #a5cf4c); } i.g2, .gradebar.g2 { background: light-dark(#9fce45, #a5cf4c) !important; } .g1 { fill: light-dark(#a9b7c2, #5f717d); } i.g1, .gradebar.g1 { background: light-dark(#a9b7c2, #5f717d) !important; } #ucolumns [class^=g] { stroke: var(--surface); stroke-width: .75; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
+.cut { fill: var(--surface); }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -526,7 +547,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </div>
     </div>
   </main>
-  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span> Visits are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>.</footer>
+  <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span> Visits and page errors are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>.</footer>
 </div>
 <div id="tip" hidden></div>
 <script>
@@ -1004,8 +1025,8 @@ function drawPage() {
   }
   drawFresh(); countVisit(); drawJump();
 }
-// Counts which tab was opened, once each, and nothing about the choices made there. Only on the
-// public site, so tests and copies aren't counted. If it's blocked, nothing else changes.
+// Counts which tab was opened, once each, and nothing about the choices made there.
+// If the counter is blocked or missing, nothing else changes.
 const counted = new Set();
 function countVisit() {
   if (counted.has(page) || !window.goatcounter?.count) return;
@@ -1013,11 +1034,7 @@ function countVisit() {
   const [path, title] = { alliance: ["/alliance", "Alliance"], moves: ["/our-server", "Our server"], servers: ["/servers", "Servers"] }[page];
   window.goatcounter.count({ path, title });
 }
-if (location.hostname === "billylokhl.github.io") {
-  window.goatcounter = { no_onload: true };
-  const s = el("script"); s.async = true; s.src = "https://gc.zgo.at/count.js"; s.dataset.goatcounter = "https://stfc-s63.goatcounter.com/count";
-  s.onload = () => { if (state) countVisit(); }; document.head.append(s);
-}
+window.onCounter = () => { if (state) countVisit(); };
 
 function drawServers() {
   drawHome(); drawRanking(); drawPopulations(); drawScatter(); drawOpened(); drawServerTable();
@@ -1207,11 +1224,21 @@ function drawColumns() {
   } else {
     const list = serverList.map(d => ({ d, p: popSeries(d.id) })).filter(x => x.p?.points.length > 1).map(x => ({ ...x, v: percent ? popShare(x.p) : x.p.gain })).sort((a, b) => b.v - a.v || a.d.id - b.d.id);
     if (!list.length) { $("ucount").textContent = "Changes appear after the next daily reading."; $("ucolumns").replaceChildren(); $("ukey").replaceChildren(); return drawPicked(); }
-    const lo = Math.min(0, ...list.map(x => x.v)), hi = Math.max(0, ...list.map(x => x.v)), col = place(list.length), Y = v => top + (hi - v) / (hi - lo || 1) * H, f = v => percent ? popPct(v) : signed(v, whole);
+    // A few servers far beyond the rest would flatten every other column, so theirs are cut short and labelled.
+    const edge = sign => {
+      const v = list.map(x => x.v * sign).sort((a, b) => b - a), rest = n => Math.max(v[n], -v.at(-1) / 2), n = [3, 2, 1].find(n => v[n] !== undefined && v[n - 1] > 0 && v[n - 1] > 3 * rest(n) && rest(n) > 0);
+      return sign * Math.max(0, n ? rest(n) * 1.3 : v[0]);
+    };
+    const lo = edge(-1), hi = edge(1), cuts = list.filter(x => x.v > hi || x.v < lo), above = cuts.length === 1 && cuts[0].v > 0 ? 14 : 0, col = place(list.length), Y = v => top + above + (hi - Math.min(hi, Math.max(lo, v))) / (hi - lo || 1) * (H - above), f = v => percent ? popPct(v) : signed(v, whole);
     for (const t of new Set([0, ...ticks(lo, hi)])) s.append(svg("line", { class: "grid" + (t ? "" : " zero"), x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, percent ? t + "%" : whole(t), "end"));
     list.forEach(({ d, p, v }, i) => {
       const c = svg("g", { class: "col" }), a = Math.min(Y(0), Y(v)), h = Math.max(1.5, Math.abs(Y(v) - Y(0))), jump = popJump(p);
       c.append(svg("rect", { class: (isHome(d) ? "homemark" : "bar1") + (jump ? " merged" : ""), x: col.x(i), y: a, width: col.w, height: h, rx: Math.min(2, col.w / 3) }));
+      if (v > hi || v < lo) {
+        const y = v > 0 ? a + 16 : a + h - 16, x = col.x(i) - 2, w = col.w + 4;
+        c.append(svg("path", { class: "cut", d: `M${x} ${y + 4}l${w} -8v5l${-w} 8z` }));
+        if (above) c.append(label(Math.min(Math.max(x + w / 2, left + 20), W - 20), a - 6, f(v), "middle", "strong"));
+      }
       marks.push({ x: col.x(i) + col.w / 2, g: c, id: String(d.id), title: `Server ${d.id}, ${d.name}`, text: `${f(v)} since ${popDay(p.first.t)}, now ${whole(p.last.v)} players.${jump ? " Sudden jump, probably a merger." : ""}` });
       s.append(c); finish(list, col, i, a, a + h, String(d.id));
     });
@@ -1220,7 +1247,7 @@ function drawColumns() {
     const start = popSeries().first.t, late = list.filter(x => x.p.first.t > start + 864e5), groups = {};
     for (const x of late) (groups[popDay(x.p.first.t)] ||= []).push(x.d.id);
     const names = new Intl.ListFormat("en"), since = Object.entries(groups).map(([day, ids]) => `${ids.length === 1 ? "Server" : "Servers"} ${names.format(ids.sort((a, b) => a - b).map(String))} ${ids.length === 1 ? "is" : "are"} counted from ${day}, our first reading of ${ids.length === 1 ? "it" : "them"}.`).join(" ");
-    $("ucount").replaceChildren(el("b", "", `Since ${popDay(start)}`), `, ${list.filter(x => x.v > 0).length} servers grew and ${list.filter(x => x.v < 0).length} shrank. ${since ? since + " " : ""}Select a column to see that server below.`);
+    $("ucount").replaceChildren(el("b", "", `Since ${popDay(start)}`), `, ${list.filter(x => x.v > 0).length} servers grew and ${list.filter(x => x.v < 0).length} shrank. ${since ? since + " " : ""}${cuts.length ? `${names.format(cuts.map(x => `Server ${x.d.id} (${f(x.v)})`))} ${cuts.length === 1 ? "is" : "are"} far beyond the rest, so ${cuts.length === 1 ? "its column is" : "their columns are"} cut short. ` : ""}Select a column to see that server below.`);
     const k = (c, t) => { const n = el("span"); n.append(el("i", c), t); return n; };
     $("ukey").replaceChildren(k("", "Other servers"), k("h", `Server ${homeId()}`), ...(merged ? [k("merged", "Sudden jump, probably a merger")] : []));
   }
@@ -2033,8 +2060,8 @@ function drawPvp() {
   $("vours").textContent = alliances[ours].name; $("vkey").hidden = !!who;
   const row = (left, n, most, own) => { const g = el("div", "gain"), bar = el("div", "stack" + (own ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill); g.append(left, bar, el("span", "num", fmt(n))); return g; };
   const list = Object.entries(teams).filter(([id]) => alliances[id]).sort((a, b) => b[1].n - a[1].n);
-  const short = phone.matches && list.length > 7; $("vall").hidden = !short; $("vall").textContent = allTeams ? "Show first 6" : `Show all ${list.length}`;
-  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? firstFew(list, 6, allTeams || !short, ([id]) => id === ours).map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === ours)) : [el("p", "count", "Nobody yet.")]));
+  const most = phone.matches ? 6 : 8, short = list.length > most + 1; $("vall").hidden = !short; $("vall").textContent = allTeams ? `Show top ${most}` : `Show all ${list.length}`;
+  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? firstFew(list, most, allTeams || !short, ([id]) => id === ours).map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === ours)) : [el("p", "count", "Nobody yet.")]));
   $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(el("b", "", pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === ours); }) : [el("p", "count", "Nobody yet.")]));
   $("vmore").hidden = fighters.length <= 10; $("vmore").textContent = allFighters ? "Show top 10" : `Show all ${fighters.length}`;
 }
@@ -2323,7 +2350,7 @@ async function tick() {
   }
   addShare();
   try { await load(); }
-  catch { $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
+  catch (e) { report(`the roster data didn't load (${e.message})`); $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
   $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
   for (const where in FILTERS) $(FILTERS[where].add).onclick = () => addFilter(where);
   for (const b of $("punit").children) b.onclick = () => { unit = b.dataset.unit; drawProgress(); };

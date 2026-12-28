@@ -2,18 +2,24 @@
 
 Not part of the automatic tests, because it needs a browser:
   pip install playwright && playwright install chromium
+
+With an address, it checks that published page instead, at one phone and one desktop size, and
+also reports files that didn't load. The Track roster workflow does this after publishing:
+  python tests/check_layout.py https://billylokhl.github.io/stfc-pro-dashboard/
 """
 import functools
 import http.server
 import json
+import os
 import shutil
 import sys
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = [(360, 740), (390, 844), (430, 932), (600, 960), (820, 1180), (844, 390), (1024, 768), (1280, 720), (1440, 900), (1920, 1080)]
@@ -62,7 +68,57 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def check(browser, base, view, width, height):
+    """Open one view at one size, open what can be opened, and list what's wrong."""
+    page = browser.new_page(viewport={"width": width, "height": height})
+    problems = []
+    page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
+    page.on("response", lambda r: problems.append(f"didn't load ({r.status}): {r.url.split('?')[0]}") if r.status >= 400 and r.url.startswith(base) else None)
+    page.route("**/*fonts.g*/**", lambda route: route.abort())  # same result with or without a network
+    page.route("https://gc.zgo.at/**", lambda route: route.abort())  # our own checks aren't visits
+    try:
+        page.goto(f"{base}?check={time.time():.0f}#{view}")
+        page.wait_for_selector("#main:not([hidden])")
+        page.wait_for_timeout(200)
+        if view in SMALL and page.locator("#smalls button").count():  # every small alliance in the second row
+            page.locator("#smalls button").first.click()
+        if view == "alliance":  # open one of everything
+            page.click("#pspan button:last-child")
+            page.click("#add")
+            for part in ("#slists button", "#aview button:last-child"):  # both views of Activity
+                page.locator(part).first.click()
+                problems += page.evaluate(PROBLEMS)
+            for part in ("#gains", "#rows", "#frows"):
+                if page.locator(f"{part} button").count():
+                    page.locator(f"{part} button").first.click()
+        problems += page.evaluate(PROBLEMS)
+    except Error as e:
+        problems.append("couldn't finish: " + str(e).splitlines()[0])
+    page.close()
+    return list(dict.fromkeys(problems))
+
+
+def run(browser, base, sizes, tries=1):
+    failed = 0
+    for width, height in sizes:
+        for view in ("alliance", "servers", "moves", *SMALL):
+            problems = check(browser, base, view, width, height)
+            for _ in range(tries - 1):  # a passing network problem isn't worth an email
+                if problems:
+                    time.sleep(20)
+                    problems = check(browser, base, view, width, height)
+            failed += bool(problems)
+            print(f"{'FAIL' if problems else 'ok  '} {width}x{height} {view} {'; '.join(problems)}")
+            if problems and os.environ.get("GITHUB_ACTIONS"):  # shown at the top of the run's page
+                print(f"::error title=Problem on the page::{view} at {width}x{height}: {'; '.join(problems)}")
+    return failed
+
+
 def main():
+    if len(sys.argv) > 1:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
+            return 1 if run(browser, sys.argv[1], [(390, 844), (1440, 900)], tries=3) else 0
     folder = Path(tempfile.mkdtemp())
     shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
     shutil.copytree(ROOT / "data", folder / "data")
@@ -70,34 +126,8 @@ def main():
     (folder / "data" / "status.json").write_text(json.dumps({"checked_at": now}))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    failed = 0
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        for width, height in SIZES:
-            for view in ("alliance", "servers", "moves", *SMALL):
-                page = browser.new_page(viewport={"width": width, "height": height})
-                problems = []
-                page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
-                page.route("**/*fonts.g*/**", lambda route: route.abort())  # same result with or without a network
-                page.goto(f"http://127.0.0.1:{server.server_port}/#{view}")
-                page.wait_for_selector("#main:not([hidden])")
-                page.wait_for_timeout(200)
-                if view in SMALL and page.locator("#smalls button").count():  # every small alliance in the second row
-                    page.locator("#smalls button").first.click()
-                if view == "alliance":  # open one of everything
-                    page.click("#pspan button:last-child")
-                    page.click("#add")
-                    for part in ("#slists button", "#aview button:last-child"):  # both views of Activity
-                        page.locator(part).first.click()
-                        problems += page.evaluate(PROBLEMS)
-                    for part in ("#gains", "#rows", "#frows"):
-                        if page.locator(f"{part} button").count():
-                            page.locator(f"{part} button").first.click()
-                problems += page.evaluate(PROBLEMS)
-                failed += bool(problems)
-                print(f"{'FAIL' if problems else 'ok  '} {width}x{height} {view} {'; '.join(problems)}")
-                page.close()
-        browser.close()
+        failed = run(p.chromium.launch(channel=os.environ.get("CHECK_BROWSER")), f"http://127.0.0.1:{server.server_port}/", SIZES)
     shutil.rmtree(folder)
     return 1 if failed else 0
 

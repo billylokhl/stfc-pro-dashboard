@@ -1,0 +1,28 @@
+name: Checks
+
+# Tests a pull request before it can reach the public page. Publishes nothing and reads nothing from stfc.pro.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Tracker tests
+        run: python -m unittest discover tests
+      - name: Rebuild the files that aren't saved in the project
+        run: python scripts/track.py overview
+      - run: pip install --quiet playwright
+      - name: Page at 10 screen sizes
+        run: python tests/check_layout.py
+        env:
+          CHECK_BROWSER: chrome  # already on GitHub's machines

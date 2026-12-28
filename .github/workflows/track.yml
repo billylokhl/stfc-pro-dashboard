@@ -124,3 +124,24 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DASHBOARD_URL: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
           TEST_DISCORD: ${{ inputs.test_discord }}
+
+  # Opens the page people see, on a phone and a desktop size. If something is broken the run fails,
+  # so GitHub emails about it. The page is already published by then. Reads nothing from stfc.pro.
+  look:
+    needs: track
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet playwright
+      - name: Look at the live page
+        run: python tests/check_layout.py https://billylokhl.github.io/stfc-pro-dashboard/
+        env:
+          CHECK_BROWSER: chrome  # already on GitHub's machines

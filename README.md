@@ -91,4 +91,8 @@ Each section has an arrow that hides it. The choice is kept in that browser only
 
 ## Visitor counts
 
-The public page counts visits with [GoatCounter](https://www.goatcounter.com/) at `stfc-s63.goatcounter.com`, which needs Billy's sign-in. Each tab counts once per visit as `/alliance`, `/our-server` or `/servers`; which alliance or player someone looks at isn't sent. No cookies are set. Copies and local tests aren't counted. To leave your own browser out, open the page once with `#toggle-goatcounter` at the end of the address, in a new tab; do it again to undo.
+Code changes go through a pull request, where `checks.yml` runs the tracker tests and opens the page at 10 screen sizes. Nothing is published until it is merged.
+
+After each run, a second job named `look` opens the published page at a phone and a desktop size and checks for script errors, files that don't load, empty tables and layout problems. If it finds any, the run fails and GitHub emails about it; the details are at the top of the run's page.
+
+The public page counts visits with [GoatCounter](https://www.goatcounter.com/) at `stfc-s63.goatcounter.com`, which needs Billy's sign-in. Each tab counts once per visit as `/alliance`, `/our-server` or `/servers`; which alliance or player someone looks at isn't sent. Script errors on a reader's device are counted there too, as events starting with `error:`, with the message and line number only. No cookies are set. Copies and local tests aren't counted. To leave your own browser out, open the page once with `#toggle-goatcounter` at the end of the address, in a new tab; do it again to undo.

@@ -4,7 +4,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 
 ## Ask first
 
-- **Pushing to `main` updates the public site.** Show Billy the change and get his OK before pushing.
+- **Anything that reaches `main` updates the public site.** Code changes get there through a pull request. Show Billy the change and get his OK before merging, or before any direct push.
 - The site and repo are public. Never commit secrets or anything private. The Discord webhook lives only in the `DISCORD_WEBHOOK_URL` secret and must never be printed.
 
 ## Requirements for every dashboard change
@@ -28,7 +28,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. The same goes for PvP and Balance of power. Show dates there, never "today", with a `ptime` line giving the time now in Pacific. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
-- **Visits are counted, people are not.** Our code sends GoatCounter the tab name only, never the alliance, player, search or filters. Keep the notice in the footer.
+- **Visits are counted, people are not.** Our code sends GoatCounter the tab name, and for a script error its message and line number (at most three a visit). Never the alliance, player, search or filters. Keep the notice in the footer.
 - **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.
 
 ## Rules the tracker must keep
@@ -58,11 +58,25 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - The workflow commits to `main` too: run `git pull --rebase` before pushing.
 - Update the README when behaviour changes, and this file when a requirement does.
 
+## Pull requests
+
+Every code change gets one, so its history can be found among the automatic data updates. Those updates still go straight to `main`, so don't turn on a rule that would block them. Squash when merging, unless separate commits would be easier to review or undo.
+
+Fill in `.github/pull_request_template.md` from the actual diff, not from memory of the work.
+
+- **It has to stand alone.** Readers can't see the chat. Start with what this part of the dashboard is for, then what was wrong, with a number, date or example. Explain game and project terms, and don't leave the point of a link behind the link.
+- **Describe the result, not the journey.** Group by what people will see rather than by file, and give the reason for each item.
+- **Facts are checked again just before posting.** Recount numbers and re-read dates and names. Keep what was measured, what someone told us and what we assume apart. Give a cause only if something showed it; otherwise say it isn't known.
+- **Checks lists only what was run, with the result,** and says what wasn't tested. "Please look at" names the riskiest or least tested part. "Not covered" names what is still wrong.
+- **Keep it current.** After more commits, reread it against the new diff.
+- **It is public.** No secrets, no merger talks, and no feedback or requests credited to a named person.
+
 ## Before calling a change done
 
 ```bash
 python -m unittest discover tests     # tracker logic; also runs in GitHub Actions
 python tests/check_layout.py          # page at 10 screen sizes; needs: pip install playwright && playwright install chromium
+python tests/check_layout.py URL      # the published page, as the "look" job does after every run
 ```
 
 Add a test for every tracker bug you fix. Look at the page as well: passing checks don't prove it reads well.
