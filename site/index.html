@@ -30,7 +30,11 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 S
 h1, h2 { font-stretch: 80%; font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 h2 { font-size: 1.5rem; }
-/* The title is the alliance picker: a real menu lies invisibly over the text, so it works as usual on every device. */
+/* Every alliance, one tap away. */
+.teams { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.5rem 0 1.5rem; }
+.teams a { display: grid; place-items: center; min-width: 3rem; min-height: 2.25rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 4px; text-decoration: none; font-weight: 600; font-size: .95rem; }
+.teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+/* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
 .titlebar { position: relative; display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; border-radius: 6px; margin-bottom: .4rem; }
 .head > div { min-width: 0; } .titlebar h1 { min-width: 0; overflow-wrap: anywhere; }
 .titlebar select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
@@ -200,7 +204,11 @@ section h2:focus { outline: none; }
 .jump svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .jump a[aria-current] svg { color: var(--mark); }
 #totop { display: none; background: none; border: 0; border-right: 1px solid var(--line); margin-right: .4rem; padding: 0 .7rem 0 .2rem; color: var(--muted); cursor: pointer; } .stuck #totop { display: block; } #totop:hover { color: var(--ink); }
-@media (max-width: 34rem) { .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
+/* Once the buttons have scrolled away, the bar has a small menu of alliances that keeps your place on the page. */
+.quick { position: relative; display: none; flex: none; align-items: center; align-self: center; gap: .5rem; height: 2.1rem; margin-right: .5rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); } .stuck .quick:not([hidden]) { display: flex; }
+.quick::after { content: ""; width: .4rem; height: .4rem; margin-top: -.2rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .quick b { font-weight: 600; font-size: .9rem; }
+.quick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; } .quick option { background: var(--surface); color: var(--ink); } .quick:hover { border-color: var(--muted); } .quick:focus-within { outline: 2px solid var(--mark); outline-offset: 2px; }
+@media (max-width: 34rem) { .quick { height: 1.9rem; gap: .35rem; padding: 0 .45rem; margin-right: .3rem; } .quick b { font-size: .82rem; } #totop { padding: 0 .45rem 0 0; margin-right: .4rem; } .teams { gap: .3rem; margin: -.75rem 0 1rem; } .teams a { min-width: 0; min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
 .heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .link { background: none; border: 1px solid var(--line); cursor: pointer; margin-left: .5rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 4px; color: var(--muted); font-size: .85rem; }
 .link:hover { color: var(--ink); }
@@ -270,13 +278,14 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 </head>
 <body>
 <div class="wrap">
-  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliance</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav>
+  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliances</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav>
+  <nav class="teams" id="teams" aria-label="Alliance to show" hidden></nav>
   <header class="head">
     <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
-  <nav class="jump" id="jump" aria-label="Sections on this page" hidden><button type="button" id="totop" aria-label="Back to the top" title="Back to the top"></button><div id="jumps"></div></nav>
+  <nav class="jump" id="jump" aria-label="Sections on this page" hidden><button type="button" id="totop" aria-label="Back to the top" title="Back to the top"></button><span class="quick" id="quick" hidden><b id="quicktag" aria-hidden="true"></b><select id="quickpick" aria-label="Alliance to show, staying in this section"></select></span><div id="jumps"></div></nav>
   <main id="main" hidden>
     <div id="alliance">
     <section class="ladder" id="ops-levels">
@@ -285,31 +294,20 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <div id="ladder"></div>
     </section>
     <div>
-      <section class="panel" id="changes">
-        <div class="bar"><h2>Changes</h2>
-          <select id="period" aria-label="Period">
-            <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
-            <option value="30" selected>Last 30 days</option><option value="0">All time</option>
-          </select></div>
-        <div class="types" id="types" role="group" aria-label="Type of change"></div>
-        <div id="log"></div>
-      </section>
-      <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
-      <section class="panel" id="progress">
-        <div class="bar"><h2>Progress</h2>
+      <section class="panel" id="roster">
+        <div class="bar"><h2>Roster</h2>
           <div class="controls">
-            <select id="pstat" aria-label="Stat"></select>
-            <div class="switch unit" id="punit" role="group" aria-label="Show gains as"><button type="button" data-unit="amount">Amount</button><button type="button" data-unit="percent">Percent</button></div>
+            <input id="search" type="search" placeholder="Find a member" aria-label="Find a member">
+            <label class="check"><input id="oldnames" type="checkbox"> Old names too</label>
+            <select id="rank" aria-label="Rank"></select>
+            <button id="add" class="plain" type="button">Add stat filter</button>
           </div></div>
-        <div class="views" id="pspan" role="group" aria-label="Time period"></div>
-        <div class="controls range" id="pdates" hidden>
-          <label for="pfrom">From</label><input id="pfrom" type="date"><label for="pto">to</label><input id="pto" type="date">
-          <span class="hint" id="phint" role="status"></span>
-        </div>
-        <p id="pnote" class="count" role="status"></p>
-        <div class="gains" id="gains"></div>
-        <button id="pmore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them. A brief dip or spike that reverses is usually an error in its data.</p>
+        <div id="filters" class="filters"></div>
+        <div class="views" id="views" role="group" aria-label="Stats to show"></div>
+        <p id="count" class="count" role="status"></p>
+        <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+        <button id="mall" class="plain more" type="button" hidden></button>
+        <div id="norows" class="empty" hidden></div>
       </section>
       <section class="panel" id="activity">
         <div class="bar"><h2>Activity</h2><div class="controls"><div class="switch unit" id="aview" role="group" aria-label="View"><button type="button" data-view="simple">Simple</button><button type="button" data-view="daily">Day by day</button></div></div></div>
@@ -350,20 +348,31 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, RSS contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is a range because stfc.pro updates most numbers only about three times a day. They may have played since the last update. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
         </div>
       </section>
-      <section class="panel" id="roster">
-        <div class="bar"><h2>Roster</h2>
+      <section class="panel" id="progress">
+        <div class="bar"><h2>Progress</h2>
           <div class="controls">
-            <input id="search" type="search" placeholder="Find a member" aria-label="Find a member">
-            <label class="check"><input id="oldnames" type="checkbox"> Old names too</label>
-            <select id="rank" aria-label="Rank"></select>
-            <button id="add" class="plain" type="button">Add stat filter</button>
+            <select id="pstat" aria-label="Stat"></select>
+            <div class="switch unit" id="punit" role="group" aria-label="Show gains as"><button type="button" data-unit="amount">Amount</button><button type="button" data-unit="percent">Percent</button></div>
           </div></div>
-        <div id="filters" class="filters"></div>
-        <div class="views" id="views" role="group" aria-label="Stats to show"></div>
-        <p id="count" class="count" role="status"></p>
-        <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
-        <button id="mall" class="plain more" type="button" hidden></button>
-        <div id="norows" class="empty" hidden></div>
+        <div class="views" id="pspan" role="group" aria-label="Time period"></div>
+        <div class="controls range" id="pdates" hidden>
+          <label for="pfrom">From</label><input id="pfrom" type="date"><label for="pto">to</label><input id="pto" type="date">
+          <span class="hint" id="phint" role="status"></span>
+        </div>
+        <p id="pnote" class="count" role="status"></p>
+        <div class="gains" id="gains"></div>
+        <button id="pmore" class="plain more" type="button"></button>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them. A brief dip or spike that reverses is usually an error in its data.</p>
+      </section>
+      <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
+      <section class="panel" id="changes">
+        <div class="bar"><h2>Changes</h2>
+          <select id="period" aria-label="Period">
+            <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option><option value="0">All time</option>
+          </select></div>
+        <div class="types" id="types" role="group" aria-label="Type of change"></div>
+        <div id="log"></div>
       </section>
       <section class="panel" id="former-members">
         <h2>Former members</h2>
@@ -866,14 +875,17 @@ function addShare() {
 
 function drawPicker() {
   const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power);
-  $("pickalliance").replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}: ${plural(a.members, "member", "members")}, ${big(a.power)} power`, id)));
-  $("pickalliance").value = chosen || ours || "";
+  for (const menu of ["pickalliance", "quickpick"]) $(menu).replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}: ${plural(a.members, "member", "members")}, ${big(a.power)} power`, id)));
+  $("pickalliance").value = $("quickpick").value = chosen || ours || ""; const shown = alliances?.[chosen || ours]; $("quicktag").textContent = shown ? shown.tag || shown.name : "";
+  const now = String(chosen || ours), key = list.map(([id, a]) => id + a.tag).join(); // kept in place when nothing changed, so the keyboard doesn't lose its spot
+  if ($("teams").dataset.key !== key) { $("teams").dataset.key = key; $("teams").replaceChildren(...list.map(([id, a]) => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", id); n.dataset.id = id; n.title = a.name; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}`); return n; })); }
+  for (const n of $("teams").children) if (n.dataset.id === now) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
 }
 function drawPage() {
   const target = document.getElementById(linked().id);
   page = serverList.length && target?.closest("#servers") ? "servers" : alliances && target?.closest("#moves") ? "moves" : "alliance";
   const tab = $("switch").querySelector("[data-view=moves]"); tab.hidden = !alliances; if (alliances) tab.textContent = `Server ${alliances[ours].server}`;
-  $("footnote").hidden = page === "servers"; $("caret").hidden = $("pickalliance").hidden = page !== "alliance" || !(alliances && Object.keys(alliances).length > 1);
+  $("footnote").hidden = page === "servers"; $("teams").hidden = $("quick").hidden = $("caret").hidden = $("pickalliance").hidden = page !== "alliance" || !(alliances && Object.keys(alliances).length > 1);
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers"; $("moves").hidden = page !== "moves";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
   if (page === "alliance") {
@@ -2080,6 +2092,7 @@ async function tick() {
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawOverview(); drawMoves(); } }).observe($("moves"));
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
+  $("quickpick").onchange = e => { location.hash = hashFor($("jumps").querySelector("[aria-current]")?.dataset.to || "alliance", e.target.value); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
   addEventListener("scroll", () => { spying ||= requestAnimationFrame(spy); }, { passive: true });
