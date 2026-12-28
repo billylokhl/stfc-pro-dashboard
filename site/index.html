@@ -756,13 +756,28 @@ function drawJump() {
 }
 function fadeJumps() { const b = $("jumps"); b.classList.toggle("cutl", b.scrollLeft > 4); b.classList.toggle("cutr", b.scrollLeft < b.scrollWidth - b.clientWidth - 4); }
 // Marks the section being read: the last one whose top has reached the bar.
+// The section being read: the one just jumped to, while it still sits where the jump put it, or else the one filling most of the screen.
+function reading() {
+  const list = inView(), from = $("jump").offsetHeight, box = s => s.getBoundingClientRect(), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  const chose = list.find(s => s.id === aimed); if (chose && (Math.abs(box(chose).top - from - parseFloat(getComputedStyle(chose).fontSize) * .75) < 5 || end && box(chose).top >= 0 && box(chose).top < innerHeight)) return chose;
+  const seen = s => Math.min(box(s).bottom, innerHeight) - Math.max(box(s).top, from); // of two side by side, the first
+  return list.reduce((best, s) => seen(s) > (best ? seen(best) + 1 : 0) ? s : best, null);
+}
+// Changing alliance from the bar keeps the same section at the same height on screen.
+let spot = null, noted = null;
+const noteSpot = () => { const s = reading(); noted = s && { id: s.id, top: s.getBoundingClientRect().top }; };
+function keepSpot() {
+  const at = spot, all = inView(); spot = null; if (!at) return;
+  // Some alliances lack a section: too new for Activity, or nobody has left.
+  const s = all.find(s => s.id === at.id) || ($("soon").offsetParent ? $("soon") : all.at(-1)), from = $("jump").offsetHeight; if (!s) return;
+  const high = s.getBoundingClientRect().height, half = from + (innerHeight - from) / 2; // a shorter one still fills half the screen
+  const top = s.id === at.id ? Math.max(at.top, Math.min(half - high, from + 12)) : from + 12;
+  aimed = s.id; scrollBy({ top: s.getBoundingClientRect().top - top, behavior: "instant" }); spy();
+}
 function spy() {
   spying = 0; if ($("jump").hidden) return;
-  const line = $("jump").offsetHeight + 40, list = inView(), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2, bar = $("jumps");
-  $("jump").classList.toggle("stuck", $("jump").getBoundingClientRect().top <= 0 && scrollY > 0);
-  const top = s => s.getBoundingClientRect().top, last = end && scrollY > 0 ? list.at(-1) : list.filter(s => top(s) <= line).at(-1);
-  // Sections side by side, or all in view at the end of the page: the one that was chosen, else the first beside it.
-  const chose = list.find(s => s.id === aimed), now = last && (chose && (Math.abs(top(chose) - top(last)) < 5 || end && top(chose) >= 0) ? chose : list.find(s => Math.abs(top(s) - top(last)) < 5));
+  const bar = $("jumps"), stuck = $("jump").getBoundingClientRect().top <= 0 && scrollY > 0; $("jump").classList.toggle("stuck", stuck);
+  const now = stuck ? reading() : null;
   for (const a of bar.children) {
     if ((a.dataset.to === now?.id) === a.hasAttribute("aria-current")) continue;
     if (a.dataset.to !== now?.id) { a.removeAttribute("aria-current"); continue; }
@@ -2092,7 +2107,9 @@ async function tick() {
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawOverview(); drawMoves(); } }).observe($("moves"));
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
-  $("quickpick").onchange = e => { location.hash = hashFor($("jumps").querySelector("[aria-current]")?.dataset.to || "alliance", e.target.value); };
+  // Noted when the menu opens too, in case the page moves behind a phone's picker.
+  for (const e of ["pointerdown", "focus"]) $("quickpick").addEventListener(e, noteSpot);
+  $("quickpick").onchange = e => { if (!noted) noteSpot(); spot = noted; noted = null; location.hash = hashFor(spot?.id || "alliance", e.target.value); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
   addEventListener("scroll", () => { spying ||= requestAnimationFrame(spy); }, { passive: true });
@@ -2101,7 +2118,7 @@ async function tick() {
   $("totop").onclick = () => { glide(0); $("switch").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
   addEventListener("hashchange", async () => {
     hideTip();
-    if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } requestAnimationFrame(showSection); return; }
+    if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(showSection); return; }
     useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
   if (location.hash) {
