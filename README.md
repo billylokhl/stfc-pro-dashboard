@@ -71,7 +71,7 @@ The **Servers** switch compares every US server on [stfc.pro/servers](https://st
 ## Change things
 
 - **Another alliance:** change `ALLIANCE_ID` in `scripts/track.py`, then delete `data/state.json` and `data/events.json`.
-- **How often it checks:** edit `cron` in `.github/workflows/track.yml`. GitHub skips many scheduled runs, so it asks for three an hour; expect one every few hours. For reliable timing, start the workflow from another scheduler.
+- **How often it checks:** edit `cron` in `.github/workflows/track.yml`. GitHub skips many scheduled runs, so it asks for three an hour; expect one every few hours. Pushing a change also starts a run, but no alliance's page is read again within about two hours (`ALLIANCE_EVERY`), ours included. For reliable timing, start the workflow from another scheduler.
 - **Run the tests:** `python -m unittest discover tests`
 
 ## Finding your way around

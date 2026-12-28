@@ -53,6 +53,25 @@ class Tracker(unittest.TestCase):
         self.assertEqual(len(track.load(track.EVENTS, [])), 3)
         self.assertEqual(track.load(track.STATE, {})["tracking_since"], "t1")
 
+    def test_our_page_is_not_read_twice_in_two_hours(self):
+        def run(at, big_drop="false"):  # a run in Actions starts without the files that aren't committed
+            for f in (track.STATUS, track.PENDING):
+                f.unlink(missing_ok=True)
+            with patch.object(track, "datetime", wraps=datetime) as clock, patch.object(track, "fetch", return_value=page([player(i) for i in range(10)])) as fetch, \
+                    patch.dict(os.environ, ALLOW_BIG_DROP=big_drop), patch("builtins.print"):
+                clock.now.return_value = datetime.fromisoformat(at + "+00:00")
+                track.main("check")
+            track.save(track.DIRECTORY, {"checked_at": "2099-01-01T00:00:00Z", "alliances": {}})
+            with patch.object(track, "followed", return_value=[]):
+                track.record_alliances(at + "Z", get=lambda url: self.fail(url))
+            return fetch.call_count, track.load(track.STATUS, {})["checked_at"], track.load(track.PENDING, None), track.load(track.ALLIANCES, {})[str(track.ALLIANCE_ID)]["checked_at"]
+        first, later = "2026-01-02T12:00:00Z", "2026-01-02T14:00:00Z"
+        self.assertEqual(run("2026-01-02T12:00:00"), (1, first, [], first))
+        self.assertEqual(run("2026-01-02T12:20:00"), (0, first, [], first))
+        self.assertEqual(run("2026-01-02T13:50:00"), (0, first, [], first))  # skipping doesn't restart the clock
+        self.assertEqual(run("2026-01-02T14:00:00"), (1, later, [], later))
+        self.assertEqual(run("2026-01-02T14:05:00", "true")[0], 1)  # accepting a drop always reads
+
     def test_bad_pages_never_touch_saved_data(self):
         track.record(page([player(i) for i in range(10)]), "t1")
         saved = track.STATE.read_text("utf-8")

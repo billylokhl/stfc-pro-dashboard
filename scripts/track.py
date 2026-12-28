@@ -229,6 +229,15 @@ def record(html, now, allow_big_drop=False):
     return state, new_events
 
 
+def last_check(now):
+    """When our own page was last read, if that was too recent to read it again. Otherwise None.
+
+    Every push starts a run, so without this a busy evening of changes would keep asking for the same page.
+    The time comes from ALLIANCES, which is committed; STATUS isn't, so each run starts without it."""
+    at = load(ALLIANCES, {}).get(str(ALLIANCE_ID), {}).get("checked_at")
+    return at if at and STATE.exists() and parse_time(now) - parse_time(at) <= ALLIANCE_EVERY else None
+
+
 def extend_history(history, state):
     """Add this refresh. Each stat is stored as [time index, value] pairs, only when it changes."""
     times, members, now = history["times"], history["members"], state["data_as_of"]
@@ -560,7 +569,7 @@ def record_alliances(now, get=None):
         except CheckError as e:
             problems.append(f"{index.get(str(i), {}).get('tag') or OTHERS.get(i, i)}: {e}")
     if ours:
-        index[str(ALLIANCE_ID)] = {**renamed(index.get(str(ALLIANCE_ID), {}), ours, now), "ours": True, "checked_at": now, **summary(ours)}
+        index[str(ALLIANCE_ID)] = {**renamed(index.get(str(ALLIANCE_ID), {}), ours, now), "ours": True, "checked_at": load(STATUS, {}).get("checked_at", now), **summary(ours)}
     save(ALLIANCES, index)
     save(JOINED, {i: dict(sorted(Counter(m["joined"] for m in rosters(int(i)) if m["joined"]).items())) for i in index}, compact=True)
     log = record_moves(now, index)
@@ -840,8 +849,14 @@ def post_discord(webhook, content):
 
 def main(command):
     if command == "check":
-        now = iso(datetime.now(timezone.utc))
-        state, events = record(fetch(), now, os.environ.get("ALLOW_BIG_DROP") == "true")
+        now, big_drop = iso(datetime.now(timezone.utc)), os.environ.get("ALLOW_BIG_DROP") == "true"
+        recent = None if big_drop else last_check(now)
+        if recent:
+            save(STATUS, {"checked_at": recent})  # the page and the later steps go by the real check
+            save(PENDING, [])
+            print(f"Our roster was read at {recent}, less than two hours ago; not asking again.")
+            return
+        state, events = record(fetch(), now, big_drop)
         print(f"{len(state['members'])} members, {len(events)} change(s), site data as of {state['data_as_of']}")
         for e in events:
             print(" ", e["type"], e["name"], e.get("from", ""), e["level"])

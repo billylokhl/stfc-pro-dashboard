@@ -45,6 +45,7 @@ jobs:
       - name: Test
         run: python -m unittest discover tests
 
+      # Skipped if our page was read in the last two hours, so publishing a change doesn't ask stfc.pro again.
       - name: Check roster
         run: python scripts/track.py check
         env:
