@@ -432,6 +432,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         </div>
         <div id="mflow"></div>
         <p class="key" id="mkey"><span><i></i>Between other alliances</span><span><i class="h"></i><span id="mours"></span></span></p>
+        <p class="count" id="melse" hidden>Elsewhere means we hadn't seen them in an alliance on this server. They may have had none, come from another server, or be new to the game. Until late December 2026 it could also mean a smaller alliance, because we didn't read those yet.</p>
       </section>
       <section class="panel" id="move-list">
         <div class="bar"><h2>Every move</h2>
@@ -1626,15 +1627,15 @@ function drawActivity() {
 }
 
 // ---- Our server ----
-let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, balance, overviewFor;
+let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, smaller = {}, smallPlayers = [], smallListed = 0, balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
   if (!everyone || overviewFor !== lastCheck) {
     const fresh = !everyone, at = lastCheck;
-    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null)]).catch(() => null);
+    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("smaller").catch(() => null)]).catch(() => null);
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
-    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; }
+    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(got[3]); }
     if (page !== "moves") return;
     $("overview").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
@@ -1642,7 +1643,13 @@ async function drawOverview() {
   for (const b of document.querySelectorAll("[data-strength] button")) b.setAttribute("aria-pressed", b.dataset.by === strength);
   drawBalance(); drawDepth(); drawStrongest(); drawPvp();
 }
-const tagOf = id => `[${alliances[id].tag}]`, fullName = id => `${tagOf(id)} ${alliances[id].name}`, powerWord = () => strength === "power" ? "power" : "max power";
+// Alliances too small to follow are read once a day, only for Strongest players. Someone also in one we follow belongs there.
+function readSmaller(file) {
+  const seen = new Set(everyone.map(p => p.id));
+  smaller = file?.alliances || {}; smallListed = file?.listed || 0;
+  smallPlayers = Object.entries(smaller).flatMap(([a, x]) => alliances[a]?.members ? [] : Object.entries(x.members).filter(([id]) => !seen.has(id)).map(([id, [name, level, power, max_power]]) => ({ id, name, level, power, max_power, a })));
+}
+const tagOf = id => `[${(alliances[id] || smaller[id]).tag}]`, fullName = id => `${tagOf(id)} ${alliances[id].name}`, powerWord = () => strength === "power" ? "power" : "max power";
 function allianceName(id, below) {
   const box = el("div"), a = el("a", "", tagOf(id)); a.append(el("span", "wide", " " + alliances[id].name)); a.href = hashFor("alliance", id); a.setAttribute("aria-label", fullName(id));
   box.append(a); if (below) box.append(el("span", "small", below)); return box;
@@ -1718,17 +1725,18 @@ function drawDepth() {
 }
 function drawStrongest() {
   for (const b of $("ttop").children) b.setAttribute("aria-pressed", b.dataset.top === topCount);
-  const list = [...everyone].sort((a, b) => b[strength] - a[strength]).slice(0, +topCount), by = {}; for (const p of list) by[p.a] = (by[p.a] || 0) + 1;
-  const rows = Object.entries(by).sort((a, b) => b[1] - a[1] || alliances[b[0]].power - alliances[a[0]].power), most = rows[0][1];
-  $("tlead").textContent = `Where the ${list.length} players with the most ${powerWord()} are. Only players in the ${Object.values(alliances).filter(a => a.members).length} alliances we follow are counted.`;
+  const list = [...everyone, ...smallPlayers].sort((a, b) => b[strength] - a[strength]).slice(0, +topCount), by = {}; for (const p of list) { const k = alliances[p.a] ? p.a : "small"; by[k] = (by[k] || 0) + 1; }
+  const rows = Object.entries(by).sort((a, b) => (a[0] === "small") - (b[0] === "small") || b[1] - a[1] || alliances[b[0]].power - alliances[a[0]].power), most = Math.max(...rows.map(r => r[1]));
+  const followed = Object.values(alliances).filter(a => a.members).length, read = Object.values(smaller).filter(a => Object.keys(a.members).length).length;
+  $("tlead").textContent = `Where the ${list.length} players with the most ${powerWord()} are. ${!read ? `Only players in the ${followed} alliances we follow are counted.` : `This covers the ${followed} alliances we follow and ${read < smallListed ? `${read} of the ${smallListed}` : `all ${read}`} smaller ones, which are read about once a day. Players without an alliance aren't included.`}`;
   $("tcounts").replaceChildren(...rows.map(([id, n]) => {
     const row = el("div", "gain"), bar = el("div", "stack" + (id === ours ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill);
-    row.append(allianceName(id), bar, el("span", "num", n)); return row;
+    row.append(id === "small" ? el("div", "", "Smaller alliances") : allianceName(id), bar, el("span", "num", n)); return row;
   }));
   $("tpower").textContent = strength === "power" ? "Power" : "Max power";
   $("trows").replaceChildren(...(allTop ? list : list.slice(0, 10)).map((p, i) => {
     const tr = el("tr", p.a === ours ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div", "", p.name);
-    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = alliances[p.a].name; td.append(a);
+    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = alliances[p.a] ? hashFor("alliance", p.a) : "https://stfc.pro/alliances/" + encodeURIComponent(p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
     tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
   }));
   $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
@@ -1801,7 +1809,7 @@ function moveEnd(m, end) {
   const id = m[end], a = moveLog.alliances[id];
   if (id === 0) return { key: "none", text: "No alliance" };
   if (id === null || id === undefined) return end === "from" ? { key: "elsewhere", text: "Elsewhere" }
-    : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : m.status ? { key: "waiting", text: "Not known yet" } : { key: "unknown", text: "Not known" };
+    : m.end === "none" ? { key: "none", text: "No alliance" } : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : m.status ? { key: "waiting", text: "Not known yet" } : { key: "unknown", text: "Not known" };
   if (alliances[id]) return { key: String(id), text: `[${alliances[id].tag}]`, name: alliances[id].name, id, tracked: true };
   const home = alliances[ours]?.server;
   return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Smaller alliance", id, a };
@@ -1864,7 +1872,7 @@ async function drawMoves() {
     t.dateTime = m.time; li.append(who, path, t); return li;
   }));
   $("mmore").hidden = list.length <= 15; $("mmore").textContent = allMoves ? "Show newest 15" : `Show all ${list.length}`;
-  drawFlow(moved); $("mkey").hidden = !moved.length;
+  drawFlow(moved); $("mkey").hidden = !moved.length; $("melse").hidden = !moved.some(m => moveEnd(m, "from").key === "elsewhere");
   drawArrivals();
 }
 // Bands from the alliances people left, on the left, to those they joined, on the right.

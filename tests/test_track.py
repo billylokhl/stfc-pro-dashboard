@@ -408,7 +408,7 @@ class Tracker(unittest.TestCase):
         gone, where = change(drop=[21, 22, 23], add={7: [(99, "2026-01-02")]}), {21: 555, 22: 0}
         self.assertEqual(self.alliances(30, gone, where)[1][1:], [("99", None, 7, None, None)])  # not confirmed yet
         after = self.alliances(35, gone, where)[1][2:]
-        self.assertEqual(after, [("21", 8, 555, None, None), ("22", 8, None, "waiting", None), ("23", 8, None, "waiting", "unlisted")])
+        self.assertEqual(after, [("21", 8, 555, None, None), ("22", 8, None, "waiting", "none"), ("23", 8, None, "waiting", "unlisted")])
         self.alliances(38, gone, {21: 555, 22: 0})
         end = self.alliances(120, gone, {22: 0})[1][2:]
         self.assertEqual(end, [("21", 8, 555, None, None), ("22", 8, 0, None, None), ("23", 8, None, None, "unlisted")])
@@ -416,6 +416,43 @@ class Tracker(unittest.TestCase):
         base = gone
         last = self.alliances(125, change(add={7: [(22, "2026-01-06")], 8: [(21, "2026-01-06")]}))[1][5:]
         self.assertEqual(sorted(last), [("21", 555, 8, None, None), ("22", 0, 7, None, None)])
+
+    def test_smaller_alliances_are_read_daily_and_name_where_people_came_from(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        base = {us: [(1, old)], 7: [(i, old) for i in range(11, 21)], 8: [(i, old) for i in range(21, 31)], 50: [(51, old), (52, old)], 60: [(61, old)]}
+        small = lambda: json.loads(track.SMALLER.read_text())
+        self.alliances(0, base)
+        self.assertEqual({i: sorted(a["members"]) for i, a in small()["alliances"].items()}, {"50": ["51", "52"], "60": ["61"]})
+        self.assertEqual(small()["listed"], 2)
+        self.assertNotIn("50", json.loads(track.ALLIANCES.read_text()))  # read, but not followed
+        self.alliances(5, base)
+        self.assertFalse([u for u in self.asked if u.endswith(("/50", "/60"))])  # once a day is enough
+        # 51 joins A before their old alliance is read again. 61 leaves and their alliance closes, then they join B.
+        now = {**base, 7: base[7] + [(51, "2026-01-01")], 50: [(52, old)], 60: []}
+        self.assertEqual(self.alliances(10, now)[1], [("51", 50, 7, None, None)])
+        self.assertEqual(small()["gone"]["61"][0], 60)
+        now[8] = base[8] + [(61, "2026-01-02")]
+        self.assertEqual(self.alliances(25, now)[1][1:], [("61", 60, 8, None, None)])
+        self.assertEqual(sorted(small()["alliances"]["50"]["members"]), ["52"])
+        self.assertEqual(json.loads(track.MOVES.read_text())["alliances"]["60"]["name"], "N60")
+        # 61 leaves for no alliance, later joins A: the old reading of 60 is out of date by then.
+        now[8] = base[8]
+        for h in (30, 35, 110):
+            last = self.alliances(h, now, {61: 0})[1][-1]
+        self.assertEqual(last, ("61", 8, 0, None, None))
+        self.assertNotIn("61", small()["gone"])
+        now[7] = now[7] + [(61, "2026-01-05")]
+        self.assertEqual(self.alliances(115, now)[1][-1], ("61", 0, 7, None, None))
+
+    def test_an_outage_leaves_smaller_alliances_alone(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        base = {us: [(1, old)], 7: [(i, old) for i in range(11, 21)], 8: [(i, old) for i in range(21, 31)], 50: [(51, old)]}
+        self.alliances(0, base)
+        before = track.SMALLER.read_text()
+        self.alliances(30, base, down=True)
+        self.assertEqual(track.SMALLER.read_text(), before)
+        self.alliances(31, base, broken=(50,))  # a page with nobody on it: keep who we had
+        self.assertEqual(list(json.loads(track.SMALLER.read_text())["alliances"]["50"]["members"]), ["51"])
 
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID

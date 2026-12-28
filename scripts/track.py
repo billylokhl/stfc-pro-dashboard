@@ -59,6 +59,7 @@ DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
 PVP, PVP_DAYS, PVP_RECENT = DATA / "pvp.json", 90, timedelta(days=5)  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
+SMALLER = DATA / "smaller.json"  # who is in the alliances too small to follow, as of their last daily reading
 BALANCE = DATA / "balance.json"  # {Pacific day: {alliance: [members, power, max power]}}
 JOINED = DATA / "joined.json"  # {alliance: {date: how many current members joined then}}
 ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between pages; how often to read each
@@ -67,6 +68,7 @@ ALLIANCE_PAUSE, ALLIANCE_EVERY = 5, timedelta(hours=1.9)  # seconds between page
 BELIEVE_AFTER = timedelta(hours=12)
 MOVE_LIMIT, MOVE_EVERY = 15, timedelta(hours=2.5)  # leavers looked up per run, and how often each
 SETTLED_AFTER = timedelta(days=3)  # people often spend a while between alliances
+SMALL_LIMIT, SMALL_EVERY = 35, timedelta(hours=20)  # alliances too small to follow: read per run, and how often each
 PAST_LIMIT = 5  # new members per run whose earlier max power is read
 
 # Our name for each stat -> the site's field.
@@ -540,7 +542,7 @@ def followed(index, listed):
 
 def record_alliances(now, get=None):
     """Read the other alliances, then work out who moved. One bad page doesn't hold up the rest."""
-    index, problems, read = load(ALLIANCES, {}), [], 0
+    index, problems, read, down = load(ALLIANCES, {}), [], 0, False
     directory, ours, old = load(DIRECTORY, {"alliances": {}}), load(STATE, None), "2000-01-01T00:00:00Z"
     if ours and parse_time(now) - parse_time(directory.get("checked_at", old)) > ALLIANCE_EVERY:
         server = ours["alliance"]["server"]
@@ -563,6 +565,7 @@ def record_alliances(now, get=None):
             html = "Alliance Not Found"
         except CheckError as e:  # the site is down or refusing: stop rather than keep knocking
             problems.append(str(e))
+            down = True
             break
         try:
             index[str(i)] = record_other(html, i, index.get(str(i), {}), now)
@@ -579,8 +582,82 @@ def record_alliances(now, get=None):
         follow_moves(log, now, get)
     except CheckError as e:
         problems.append(str(e))
+        down = True
     save(MOVES, log, compact=True)
+    # After the moves, so someone who has just joined us is still on their old alliance's list.
+    if ours and not down:
+        try:
+            record_small(now, directory["alliances"], index, ours["alliance"]["server"], get)
+        except CheckError as e:
+            problems.append(str(e))
     return index, log, problems
+
+
+def record_small(now, listed, index, server, get=None):
+    """Read who is in the alliances too small to follow, a share of them each run and each about once a day.
+
+    `gone` remembers people who dropped off a list, as [alliance, last seen there, noticed], for as
+    long as a move takes to settle: they may turn up in an alliance we follow."""
+    small = load(SMALLER, {"alliances": {}, "gone": {}})
+    known, gone, old = small["alliances"], small["gone"], "2000-01-01T00:00:00Z"
+    wanted = {i: a for i, a in listed.items() if i not in index and a["members"] and i != str(ALLIANCE_ID)}
+
+    def let_go(a, staying=()):
+        for i in [i for i in a["members"] if i not in staying]:
+            del a["members"][i]
+            gone[i] = [a["id"], a["checked_at"], now]
+
+    for i, a in list(known.items()):
+        if i in index:  # big enough to follow now
+            del known[i]
+        elif listed and i not in wanted:
+            let_go(a)
+    due = sorted((i for i in wanted if parse_time(now) - parse_time(known.get(i, {}).get("checked_at", old)) > SMALL_EVERY),
+                 key=lambda i: (known.get(i, {}).get("checked_at", old), -wanted[i]["power"]))[:SMALL_LIMIT]
+    empty, problem = 0, None
+    for i in due:
+        time.sleep(ALLIANCE_PAUSE)
+        try:
+            html = (get or fetch)(f"https://stfc.pro/alliances/{i}")
+        except NotFound:
+            html = ""
+        except CheckError as e:  # stop rather than keep knocking; the rest are read next time
+            problem = e
+            break
+        players = parse_players(html, int(i))
+        a = known.setdefault(i, {"id": int(i), "members": {}, "checked_at": now})
+        if players:
+            members = build_state(players, trust_count=True)["members"]
+            if len(players) >= max(number(p.get("alliance_totalplayers")) or 0 for p in players.values()):
+                let_go(a, members)
+            for m in members:
+                gone.pop(m, None)
+                for other in known.values():
+                    other["members"].pop(m, None)
+            a["members"].update({m: [v["name"], v["level"], v["power"], v["stats"].get("max_power") or v["power"]] for m, v in members.items()})
+        else:  # a slip, or it has just closed: the server's list decides that
+            empty += 1
+        a["checked_at"] = now
+    if empty > 2 and empty == len(due):
+        raise CheckError("none of the smaller alliances' pages had any players")
+    for i in [i for i, g in gone.items() if parse_time(now) - parse_time(g[2]) > SETTLED_AFTER]:
+        del gone[i]
+    for i, a in known.items():  # their names come from the server's list
+        a.update({k: listed[i][k] for k in ("tag", "name") if i in listed}, server=server)
+    kept = {g[0] for g in gone.values()}
+    small["alliances"] = {i: a for i, a in known.items() if i in wanted or int(i) in kept}
+    small["listed"] = len(wanted)
+    save(SMALLER, small, compact=True)
+    if problem:
+        raise problem
+
+
+def small_places():
+    """{player: (alliance, when last seen there)} for the alliances too small to follow, and their names."""
+    small = load(SMALLER, {"alliances": {}, "gone": {}})
+    where = {i: (g[0], g[1]) for i, g in small["gone"].items()}
+    where.update({i: (a["id"], a["checked_at"]) for a in small["alliances"].values() for i in a["members"]})
+    return where, {i: {k: a.get(k, "") for k in ("tag", "name", "server")} for i, a in small["alliances"].items()}
 
 
 def record_overview(now):
@@ -683,7 +760,7 @@ def record_moves(now, index):
     """Compare where everyone is now with where they were, across all the alliances we read.
 
     `places` is each player's last known alliance: 0 for none, null while we are finding out. In a
-    move, `from` is null when they came from somewhere we don't read.
+    move, `from` is null when we hadn't seen them in any alliance on the server.
     """
     first_time, everyone = not MOVES.exists(), [ALLIANCE_ID, *(int(i) for i in index if int(i) != ALLIANCE_ID)]
     log = load(MOVES, {"alliances": {}, "places": {}, "moves": []})
@@ -707,6 +784,7 @@ def record_moves(now, index):
             else:
                 seen.setdefault(i, []).append((m["joined"], places.get(i) == a, a, m))
     waiting = {m["player"]: m for m in moves if m.get("status")}
+    moved, (small, small_names) = {m["player"]: m["time"] for m in moves}, small_places()
     for i, options in seen.items():
         # Two pages can both list someone while one is behind: the newer joining date wins, or where they were.
         _, _, a, m = max(options, key=lambda o: o[:2])
@@ -715,7 +793,12 @@ def record_moves(now, index):
         if i in waiting:
             finish(waiting[i], a)
         elif i in places or a in started:
-            moves.append({"time": now, "player": i, "name": m["name"], "level": m["level"], "power": m["power"], "from": places.get(i), "to": a})
+            before = places.get(i)
+            # A smaller alliance they were seen in since their last move is where they came from.
+            if before not in everyone and i in small and small[i][0] != a and small[i][1] > moved.get(i, ""):
+                before = small[i][0]
+                log["alliances"].setdefault(str(before), small_names[str(before)])
+            moves.append({"time": now, "player": i, "name": m["name"], "level": m["level"], "power": m["power"], "from": before, "to": a})
         places[i] = a
     ours, latest = set(everyone), {m["player"]: m["time"] for m in moves}
     for i, a in list(places.items()):
@@ -744,7 +827,7 @@ def follow_moves(log, now, get=None):
     """Look up people who left and haven't turned up in an alliance we read.
 
     `status` says a move is still open; `to` stays null with an `end` when we never found out.
-    An open move also has `end: unlisted` while stfc.pro has no page for the player.
+    An open move also has an `end` for what stfc.pro says so far: `none` for no alliance, `unlisted` for no page.
     """
     places, former = log["places"], load(FORMER, {"players": {}})["players"]
     due = [m for m in log["moves"] if m.get("status") and (not m.get("checked_at") or parse_time(now) - parse_time(m["checked_at"]) > MOVE_EVERY)]
@@ -779,8 +862,8 @@ def follow_moves(log, now, get=None):
             m.pop("end", None)
             if m["to"] is None:
                 m["end"] = "unlisted" if f["status"] == "unlisted" else "unknown"
-        elif f["status"] == "unlisted":
-            m["end"] = "unlisted"
+        elif f["status"] in ("none", "unlisted"):
+            m["end"] = f["status"]
         else:
             m.pop("end", None)
 
