@@ -19,7 +19,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Sections start open.** Only the reader closes them, and links must always open the section they point to.
 - **Order columns by what the table is for,** with background details last. Words and dates align left, numbers right, and a heading aligns with its column.
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
-- **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so.
+- **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so. That is why the page says "quiet", not "inactive".
 - **Show stfc.pro's numbers as reported,** errors included; don't smooth or correct them. Only Activity, which draws a conclusion about a person, ignores rises that are taken back.
 - **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. The same goes for PvP and Balance of power. Show dates there, never "today", with a `ptime` line giving the time now in Pacific. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
@@ -36,6 +36,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
 - **Don't stop tracking an alliance that shrinks or merges.** Its history is what a merger discussion needs.
+- **Keep Activity's Simple view simple.** Readers found the daily table overwhelming (December 27, 2026). New filters, stats and columns belong in Day by day.
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 

@@ -73,6 +73,9 @@ def main():
                 if view == "alliance":  # open one of everything
                     page.click("#pspan button:last-child")
                     page.click("#add")
+                    for part in ("#slists button", "#aview button:last-child"):  # both views of Activity
+                        page.locator(part).first.click()
+                        problems += page.evaluate(PROBLEMS)
                     for part in ("#gains", "#rows", "#frows"):
                         if page.locator(f"{part} button").count():
                             page.locator(f"{part} button").first.click()

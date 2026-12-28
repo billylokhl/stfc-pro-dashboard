@@ -168,6 +168,19 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .states i { width: 1rem; height: 1rem; border-radius: 2px; border: 1px solid transparent; }
 .lead { font-size: 1.15rem; margin: .9rem 0 .25rem; max-width: 60ch; }
 .lead b { font-weight: 600; }
+.within input { width: 4.5rem; margin: 0 .25rem; } .tally { font-size: 1.7rem; font-weight: 600; font-stretch: 80%; line-height: 1.2; margin: .9rem 0 .6rem; }
+.stale { opacity: .45; } .split { display: flex; gap: 3px; height: .7rem; } .split i { display: block; min-width: 3px; border-radius: 2px; border: 1px solid transparent; }
+.split .on, .crew .on, .week .on { background: var(--mark); } .split .off, .crew .off, .week .off { border-color: light-dark(#8fa3b1, #5a7386); } .split .none, .crew .none, .week .none { background: repeating-linear-gradient(135deg, light-dark(#c3d0d8, #35536a) 0 1px, transparent 1px 4px); }
+#slists h3 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+/* The open player's details take the whole width under their row; "dense" lets the names after them fill that row up. */
+.crew { list-style: none; margin: 0 -.5rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr)); grid-auto-flow: dense; gap: .1rem .75rem; }
+.crew button { display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 2.25rem; padding: .3rem .5rem; margin: 0; background: none; border: 0; border-radius: 4px; text-align: left; cursor: pointer; overflow-wrap: anywhere; line-height: 1.25; }
+.crew button:hover, .crew button[aria-expanded=true] { background: var(--bg); } .crew button[aria-expanded=true] { font-weight: 600; }
+.crew button > i { flex: none; width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid transparent; } .crew button > span { min-width: 0; }
+.crew button svg { flex: none; width: .9rem; height: .9rem; margin-left: auto; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .crew button[aria-expanded=true] svg { transform: rotate(180deg); }
+.crew .open { grid-column: 1 / -1; background: var(--bg); border-radius: 6px; padding: 1rem; margin: .15rem 0 .6rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: 0; } .facts dt { font-size: .9rem; color: var(--muted); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 30rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--muted); text-align: center; white-space: nowrap; } .week i { display: block; height: 1.15rem; border-radius: 2px; border: 1px solid transparent; margin-bottom: .2rem; }
 .views button:disabled { opacity: 1; color: var(--muted); border-style: dashed; cursor: default; }
 .views .check { cursor: default; } .views #adays { width: 5rem; height: auto; }
 .narrow { display: none; }
@@ -249,7 +262,7 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .movelist li { grid-template-columns: minmax(0, 1fr) auto; } .movelist .path { grid-column: 1 / -1; grid-row: 2; } .switch button { padding-inline: 1rem; } .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .movelist li { grid-template-columns: minmax(0, 1fr) auto; } .movelist .path { grid-column: 1 / -1; grid-row: 2; } .switch button { padding-inline: 1rem; } .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } .crew { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem .2rem; margin: 0 -.25rem; } .crew button { padding-inline: .25rem; gap: .35rem; font-size: .9rem; letter-spacing: -.01em; } .crew button svg { width: .75rem; height: .75rem; } .crew .open { padding: .8rem; } .facts { gap: .6rem 1.4rem; } #search { width: 100%; } }
 </style>
 </head>
 <body>
@@ -296,7 +309,16 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them. A brief dip or spike that reverses is usually an error in its data.</p>
       </section>
       <section class="panel" id="activity">
-        <h2>Activity</h2>
+        <div class="bar"><h2>Activity</h2><div class="controls"><div class="switch unit" id="aview" role="group" aria-label="View"><button type="button" data-view="simple">Simple</button><button type="button" data-view="daily">Day by day</button></div></div></div>
+        <div id="asimple">
+          <p class="lead within"><label for="sdays">Active in the last</label> <input id="sdays" type="number" min="1" step="1" inputmode="numeric" aria-describedby="shint"> <span id="sunit">days</span></p>
+          <p class="hint" id="shint" role="status"></p>
+          <p class="tally" id="slead" role="status"></p>
+          <div class="split" id="sbar" aria-hidden="true"></div>
+          <div id="slists"></div>
+          <p class="count" style="margin-top: 1.25rem; max-width: 80ch">Select a name for details. Active means a player's own numbers went up on stfc.pro, such as hostiles, mining, helps or missions. Someone can be online without any of these changing, and a change can show up a day late.</p>
+        </div>
+        <div id="adaily">
         <p class="lead" id="alead" role="status"></p>
         <div class="views" id="aquiet" role="group" aria-label="Quiet for at least"></div>
         <p class="hint" id="ahint" role="status"></p>
@@ -323,6 +345,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
         <button id="amore" class="plain more" type="button"></button>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is a range because stfc.pro updates most numbers only about three times a day. They may have played since the last update. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
+        </div>
       </section>
       <section class="panel" id="roster">
         <div class="bar"><h2>Roster</h2>
@@ -759,7 +782,8 @@ const SETTINGS = {
     from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
   },
   activity: {
-    quiet: [() => /^[1-9]\d*$/.test($("adays")?.value) ? $("adays").value : "", v => { if (/^[1-9]\d{0,3}$/.test(v)) quietFor = +v; }],
+    view: oneOf(() => activityView, v => { activityView = v; }, () => ["simple", "daily"]),
+    quiet: [() => { const { limit, valid } = quietLimit(); return valid ? String(limit) : ""; }, v => { if (/^[1-9]\d{0,3}$/.test(v)) quietFor = +v; }],
     days: oneOf(() => gridDays, v => { gridDays = v; }, () => ["7", "14", "30", "custom"]), from: date("afrom", () => gridDays === "custom"), to: date("ato", () => gridDays === "custom"),
     show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), rank: rankSetting("arank"), find: words("asearch"), filter: filterSetting("activity"), all: flag(() => allSquares, v => { allSquares = v; }),
   },
@@ -784,12 +808,14 @@ const SETTINGS = {
 const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
 function shareLink(id) {
   const q = new URLSearchParams(chosen && $(id).closest("#alliance") ? { a: chosen } : {});
-  for (const [name, [read]] of Object.entries(SETTINGS[id] || {})) for (const v of [read()].flat()) if (v) q.append(name, v);
+  const all = Object.entries(SETTINGS[id] || {}), used = id === "activity" && activityView === "simple" ? all.filter(([name]) => ["view", "quiet"].includes(name)) : all;
+  for (const [name, [read]] of used) for (const v of [read()].flat()) if (v) q.append(name, v);
   return `${location.origin}${location.pathname}#${id}${q.size ? "?" + q : ""}`;
 }
 // Settings the link doesn't mention go back to off or empty where that is a choice.
 function useLink() {
   const { id, settings } = linked(), known = SETTINGS[id]; settings.delete("a"); if (!known || !settings.size) return;
+  if (id === "activity" && !settings.has("view")) activityView = "daily"; // the only view there was when the link was made
   for (const [name, [, set]] of Object.entries(known)) {
     if (name === "filter") set(settings.getAll(name));
     else if (settings.has(name)) set(settings.get(name));
@@ -1284,7 +1310,9 @@ function pacific(t) {
 }
 const dayOf = t => pacific(t).day, dateDay = text => Math.floor(new Date(text) / DAY), dayName = d => new Date(d * DAY).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
 const isoDay = d => new Date(d * DAY).toISOString().slice(0, 10);
-let quietFor = null, gridDays = "14", allSquares = false;
+let quietFor = null, gridDays = "14", allSquares = false, openMember = null;
+// Simple lists everyone once, as quiet or active. A reader's choice is kept in their own browser; a link can override it.
+let allActive = false, activityView = "simple"; try { if (localStorage.getItem("activity") === "daily") activityView = "daily"; } catch { /* storage is off */ }
 
 // Seeing someone active settles a day at once. Calling a day quiet needs all of it: not the first
 // or the latest, and with a check in its second half.
@@ -1366,12 +1394,68 @@ function hold(td) {
   tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
   tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
 }
+// How long counts as quiet, in both views. Lengths we haven't tracked for yet can't be chosen.
+function quietLimit() {
+  const at = history?.at || [0], tracked = (at[at.length - 1] - at[0]) / DAY, most = Math.floor(tracked), limit = quietFor ?? ([7, 3].find(n => n <= tracked) || Math.max(1, most));
+  const valid = Number.isInteger(limit) && limit >= 1 && limit <= Math.max(1, most);
+  return { tracked, most, limit, valid, hint: valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.` };
+}
+function drawSimple() {
+  const at = history.at, { tracked, most, limit, valid, hint } = quietLimit(), soon = tracked < 1, box = $("sdays");
+  if (document.activeElement !== box) box.value = Number.isNaN(limit) ? "" : limit;
+  box.max = Math.max(1, most); box.closest("p").hidden = soon; $("sunit").textContent = limit === 1 ? "day" : "days";
+  $("shint").textContent = soon ? "" : hint;
+  // While a number is being typed, the last good lists stay put.
+  for (const id of ["slead", "sbar", "slists"]) $(id).classList.toggle("stale", !valid);
+  if (!valid && $("slists").dataset.of === state.tracking_since + state.alliance.id) return;
+  $("slists").dataset.of = state.tracking_since + state.alliance.id;
+  const all = members.map(activity).sort((a, b) => a.m.name.localeCompare(b.m.name)), kind = a => soon ? a.seen ? "on" : "none" : !a.sure ? "none" : a.quiet >= limit ? "off" : a.seen ? "on" : "none";
+  // Quiet comes first: it is usually shorter, and what people look for.
+  const groups = !valid ? [] : [["off", "Quiet"], ["on", soon ? "Active so far" : "Active"], ["none", soon ? "Not seen yet" : "Not sure yet"]].map(([k, title]) => [k, title, all.filter(a => kind(a) === k)]).filter(g => g[2].length);
+  const count = k => groups.find(g => g[0] === k)?.[2].length || 0, on = count("on");
+  $("slead").textContent = !valid ? "" : soon ? `${on} of ${all.length} members active since tracking began on ${dayName(dayOf(at[0]))}` : `${on} of ${all.length} members active`;
+  $("sbar").replaceChildren(...["on", "off", "none"].filter(count).map(k => { const i = el("i", k); i.style.flex = `${count(k)} 0 0`; return i; }));
+  $("slists").replaceChildren(...groups.flatMap(([k, title, list]) => {
+    const ul = el("ul", "crew"), h = el("h3", "", `${title}: ${list.length}`);
+    // Two columns of 80 names is a long way to scroll on a phone, so the active ones start short there.
+    const short = k === "on" && phone.matches && list.length > 24 && !allActive, more = k === "on" && phone.matches && list.length > 24 ? el("button", "plain more", short ? `Show all ${list.length}` : "Show first 20") : null;
+    if (more) { more.type = "button"; more.onclick = () => { allActive = !allActive; drawActivity(); if (!allActive) $("slists").querySelector(".more").scrollIntoView({ block: "center" }); }; }
+    ul.append(...(short ? list.slice(0, 20) : list).map(a => {
+      const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = a.m.id; b.setAttribute("aria-expanded", false);
+      b.append(el("i", k), el("span", "", a.m.name), drawn("M6 9l6 6 6-6")); b.onclick = () => openDetails(b, a); li.append(b); return li;
+    }));
+    const why = k === "none" && !soon ? el("p", "count", "They joined too recently, or stfc.pro's data for them is out of date.") : null; if (why) why.style.margin = "0 0 .4rem";
+    return [h, ...(why ? [why] : []), ul, ...(more ? [more] : [])];
+  }));
+  if (openMember) { const a = all.find(a => a.m.id === openMember), b = a && $("slists").querySelector(`[data-id="${CSS.escape(a.m.id)}"]`); openMember = null; if (b) openDetails(b, a); }
+}
+// One player's details at a time. Selecting the name again closes them.
+function openDetails(b, a) {
+  const was = $("slists").querySelector("[aria-expanded=true]"), top = b.getBoundingClientRect().top;
+  if (was) { was.setAttribute("aria-expanded", false); was.removeAttribute("aria-controls"); $("smore")?.remove(); }
+  openMember = was === b ? null : a.m.id;
+  if (openMember) {
+    const box = el("li", "open"), facts = el("dl", "facts"), today = dayOf(history.at[history.at.length - 1]), watched = watchedDays(), week = el("ul", "week"); box.id = "smore";
+    const last = !a.sure ? "Not sure: stfc.pro's data is out of date" : a.seen ? lastWhen(a) : `Not since ${dayName(a.from)}, when we began tracking them`;
+    facts.append(...[["Last active", last], ["Rank", a.m.rank || "–"], ["Ops", a.m.level], ["Power", big(a.m.power)]].map(([k, v]) => { const n = el("div"); n.append(el("dt", "", k), el("dd", "", v)); return n; }));
+    week.setAttribute("aria-label", "The last 7 days");
+    week.append(...Array.from({ length: 7 }, (_, i) => {
+      const d = today - 6 + i, s = square(a, d, watched), n = el("li"), box = el("i", s); box.setAttribute("role", "img");
+      box.setAttribute("aria-label", `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "nothing yet" : "no data"}`); n.append(box, i && new Date(d * DAY).getUTCDate() > 1 ? new Date(d * DAY).getUTCDate() : dayName(d)); return n;
+    }));
+    const key = el("div", "states"); key.append(...[["on", "Active"], ["off", "Quiet"], ["none", "No data, or day not over"]].map(([k, text]) => { const n = el("span"); n.append(el("i", k), text); return n; }));
+    box.append(facts, week, key, el("p", "count ptime")); b.parentNode.after(box); drawPacific();
+    b.setAttribute("aria-expanded", true); b.setAttribute("aria-controls", "smore");
+  }
+  const moved = b.getBoundingClientRect().top - top; if (was && Math.abs(moved) > 1) scrollBy({ top: moved, behavior: "instant" }); // closing one above mustn't move this one
+}
 function drawActivity() {
   hideTip();
   $("activity").hidden = !history; if (!history) return;
-  const at = history.at, latest = at[at.length - 1], tracked = (latest - at[0]) / DAY, most = Math.floor(tracked), today = dayOf(latest), firstDay = dayOf(at[0]);
-  // How long counts as quiet. Lengths we haven't tracked for yet can't be chosen.
-  const presets = [3, 7, 14, 30], limit = quietFor ?? ([7, 3].find(n => n <= tracked) || Math.max(1, most)), valid = Number.isInteger(limit) && limit >= 1 && limit <= Math.max(1, most);
+  const simple = activityView === "simple"; $("asimple").hidden = !simple; $("adaily").hidden = simple;
+  for (const b of $("aview").children) b.setAttribute("aria-pressed", b.dataset.view === activityView);
+  if (simple) return drawSimple();
+  const at = history.at, latest = at[at.length - 1], today = dayOf(latest), firstDay = dayOf(at[0]), { tracked, most, limit, valid, hint } = quietLimit(), presets = [3, 7, 14, 30];
   const box = $("adays") || el("input"), typing = document.activeElement === box;
   if (!box.id) Object.assign(box, { id: "adays", type: "number", min: 1, step: 1, inputMode: "numeric", oninput: () => { quietFor = box.value === "" ? NaN : +box.value; drawActivity(); } });
   if (!typing) box.value = Number.isNaN(limit) ? "" : limit;
@@ -1384,7 +1468,7 @@ function drawActivity() {
   });
   if (box.isConnected) { $("aquiet").querySelectorAll("button").forEach((b, i) => b.replaceWith(buttons[i])); }
   else { const label = el("label", "", "or"); label.htmlFor = "adays"; const tail = el("span", "check"); tail.append(label, box, " days"); $("aquiet").replaceChildren(el("span", "check", "Quiet for at least"), ...buttons, tail); }
-  $("ahint").textContent = valid ? "" : `Enter a whole number from 1 to ${Math.max(1, most)}. We have tracked for ${daysText(most)} so far.`;
+  $("ahint").textContent = hint;
 
   const soon = tracked < 1;
   $("aonly").closest("label").hidden = soon; // nobody can be called quiet yet
@@ -1938,6 +2022,11 @@ async function tick() {
   $("asearch").oninput = $("arank").onchange = drawActivity;
   $("aclear").onclick = () => { $("asearch").value = $("arank").value = ""; FILTERS.activity.list = []; drawFilters("activity"); drawActivity(); $("asearch").focus(); };
   $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
+  $("sdays").oninput = () => { const v = $("sdays").value; quietFor = v === "" ? NaN : +v; drawActivity(); };
+  for (const b of $("aview").children) b.onclick = () => {
+    activityView = b.dataset.view; try { localStorage.setItem("activity", activityView); } catch { /* it lasts until the page is closed */ }
+    drawActivity();
+  };
   $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
   $("ssearch").oninput = drawServerTable;
   $("mall").onclick = () => { allMembers = !allMembers; drawRoster(); }; $("sall").onclick = () => { allServerRows = !allServerRows; drawServerTable(); };
