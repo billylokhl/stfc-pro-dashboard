@@ -14,6 +14,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
 - **One page.** Alliance, our server and Servers are a switch (`#moves` is our server's view, `#servers` compares servers), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
+- **Small alliances stay out of the way.** They are behind one button, closed until asked for, and the menus list only the one being viewed. Their page says when it was read and what we don't track; never show them an empty chart.
 - **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
 - **PvP is never finer than one bar for each batch of stfc.pro updates,** about three a day. Hourly bars would be made up.
 - **Sections start open.** Only the reader closes them, and links must always open the section they point to.

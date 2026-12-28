@@ -34,6 +34,9 @@ h2 { font-size: 1.5rem; }
 .teams { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.5rem 0 1.5rem; }
 .teams a { display: grid; place-items: center; min-width: 3rem; min-height: 2.25rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 4px; text-decoration: none; font-weight: 600; font-size: .95rem; }
 .teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.teams button { display: flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; } .teams button svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(180deg); } .teams button[aria-expanded=true] svg { transform: none; }
+.teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
+#alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
 .titlebar { position: relative; display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; border-radius: 6px; margin-bottom: .4rem; }
 .head > div { min-width: 0; } .titlebar h1 { min-width: 0; overflow-wrap: anywhere; }
@@ -208,7 +211,7 @@ section h2:focus { outline: none; }
 .quick { position: relative; display: none; flex: none; align-items: center; align-self: center; gap: .5rem; height: 2.1rem; margin-right: .5rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); } .stuck .quick:not([hidden]) { display: flex; }
 .quick::after { content: ""; width: .4rem; height: .4rem; margin-top: -.2rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .quick b { font-weight: 600; font-size: .9rem; }
 .quick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; } .quick option { background: var(--surface); color: var(--ink); } .quick:hover { border-color: var(--muted); } .quick:focus-within { outline: 2px solid var(--mark); outline-offset: 2px; }
-@media (max-width: 34rem) { .quick { height: 1.9rem; gap: .35rem; padding: 0 .45rem; margin-right: .3rem; } .quick b { font-size: .82rem; } #totop { padding: 0 .45rem 0 0; margin-right: .4rem; } .teams { gap: .3rem; margin: -.75rem 0 1rem; } .teams a { min-width: 0; min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
+@media (max-width: 34rem) { .quick { height: 1.9rem; gap: .35rem; padding: 0 .45rem; margin-right: .3rem; } .quick b { font-size: .82rem; } #totop { padding: 0 .45rem 0 0; margin-right: .4rem; } .teams { gap: .3rem; margin: -.75rem 0 1rem; } .teams button { min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .teams.second { margin-top: -.4rem; padding: .5rem; } .teams a { min-width: 0; min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
 .heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .link { background: none; border: 1px solid var(--line); cursor: pointer; margin-left: .5rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 4px; color: var(--muted); font-size: .85rem; }
 .link:hover { color: var(--ink); }
@@ -280,6 +283,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 <div class="wrap">
   <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliances</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav>
   <nav class="teams" id="teams" aria-label="Alliance to show" hidden></nav>
+  <nav class="teams second" id="smalls" aria-label="Small alliance to show" hidden></nav>
   <header class="head">
     <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
     <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
@@ -288,6 +292,12 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
   <nav class="jump" id="jump" aria-label="Sections on this page" hidden><button type="button" id="totop" aria-label="Back to the top" title="Back to the top"></button><span class="quick" id="quick" hidden><b id="quicktag" aria-hidden="true"></b><select id="quickpick" aria-label="Alliance to show, staying in this section"></select></span><div id="jumps"></div></nav>
   <main id="main" hidden>
     <div id="alliance">
+    <section class="panel" id="small-roster">
+      <h2>Members</h2>
+      <p class="count" style="max-width: 80ch">Small alliances are read about once a day, only to see who is in them. We don't track their activity, progress or changes.</p>
+      <div class="scroll"><table><thead><tr><th class="first">Name</th><th class="num wide">Ops</th><th class="num">Power</th><th class="num">Max power</th></tr></thead><tbody id="srows"></tbody></table></div>
+      <button id="smore" class="plain more" type="button"></button>
+    </section>
     <section class="ladder" id="ops-levels">
       <h2>Members by ops level</h2>
       <p class="muted">Every member has their own planet.</p>
@@ -432,7 +442,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         </div>
         <div id="mflow"></div>
         <p class="key" id="mkey"><span><i></i>Between other alliances</span><span><i class="h"></i><span id="mours"></span></span></p>
-        <p class="count" id="melse" hidden>Elsewhere means we hadn't seen them in an alliance on this server. They may have had none, come from another server, or be new to the game. Until late December 2026 it could also mean a smaller alliance, because we didn't read those yet.</p>
+        <p class="count" id="melse" hidden>Elsewhere means we hadn't seen them in an alliance on this server. They may have had none, come from another server, or be new to the game. Until late December 2026 it could also mean a small alliance, because we didn't read those yet.</p>
       </section>
       <section class="panel" id="move-list">
         <div class="bar"><h2>Every move</h2>
@@ -556,6 +566,11 @@ function drawFresh() {
     if (old) $("notice").textContent = "Server data hasn't refreshed for several days, so these numbers are out of date. See the Actions tab in the repository.";
     return;
   }
+  if (isSmall(chosen) && page === "alliance") {
+    const t = smaller[chosen].checked_at, old = Date.now() - new Date(t) > 3 * 864e5;
+    $("fresh").replaceChildren(el("div", "", `Last read: ${clock(t)} ${zone(t)} (${ago(t)})`), el("div", "", "Read about once a day"));
+    $("notice").hidden = !old; if (old) $("notice").textContent = `This alliance was last read ${ago(t)}, so its members may be out of date.`; return;
+  }
   if (!status) { $("fresh").replaceChildren(el("div", "", "Last check time didn't load")); $("notice").hidden = true; return; }
   const lines = [`Last checked: ${clock(status.checked_at)} ${zone(status.checked_at)} (${ago(status.checked_at)})`, "Checks run every few hours"];
   if (state.data_as_of) lines.push(`stfc.pro data from: ${clock(state.data_as_of)} ${zone(state.data_as_of)} (${ago(state.data_as_of)})`);
@@ -564,7 +579,7 @@ function drawFresh() {
   const old = state.data_as_of && Date.now() - new Date(state.data_as_of) > 864e5;
   $("notice").hidden = !stopped && !old;
   if (old) $("notice").textContent = `stfc.pro hasn't updated this alliance for ${Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) < 2 ? "over a day" : Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) + " days"}, so recent changes may be missing.`;
-  const doubt = chosen && alliances[chosen].doubt_since;
+  const doubt = chosen && alliances[chosen]?.doubt_since;
   if (doubt) { $("notice").hidden = false; $("notice").textContent = `stfc.pro's list for this alliance shrank suddenly ${ago(doubt)}. That may be a fault or a real change, so this is the last full roster until it has lasted 12 hours.`; }
   if (stopped) $("notice").textContent = `The last check was ${ago(status.checked_at)}, so this roster may be out of date. See the Actions tab in the repository.`;
 }
@@ -725,6 +740,7 @@ const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[ke
 // ---- The bar of sections ----
 // Section: [short name, icon]. Each is drawn on a 24-wide grid.
 const JUMPS = {
+  "small-roster": ["Members", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"],
   "ops-levels": ["Ops", "M5 20v-6M12 20V9M19 20V4"], changes: ["Changes", "M4 8h15l-4-4M20 16H5l4 4"], progress: ["Progress", "M3 17l6-6 4 4 8-9M15 6h6v6"],
   activity: ["Activity", "M2 12h4l3-8 5 16 3-8h5"], roster: ["Roster", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"], "former-members": ["Former", "M13 4H4v16h9M9 12h12M17 8l4 4-4 4"],
   "power-balance": ["Balance", "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"], depth: ["Depth", "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"],
@@ -739,11 +755,11 @@ let spying = 0, jumpShown = "", aimed = "";
 const inView = () => [...document.querySelectorAll("section[id]")].filter(s => JUMPS[s.id] && s.offsetParent);
 // Lists the sections showing now. Some appear only once their data has loaded.
 function drawJump() {
-  const list = inView(), key = page + list.map(s => s.id); $("jump").hidden = list.length < 2;
+  const list = inView(), key = page + list.map(s => s.id); $("jump").hidden = list.length < 2 && !isSmall(chosen);
   if (key !== jumpShown) {
     jumpShown = key; $("jumps").scrollLeft = 0; if (!$("totop").firstChild) $("totop").append(drawn("M12 20V5M5 12l7-7 7 7"));
     $("jumps").replaceChildren(...list.map(s => {
-      const a = el("a"); a.append(drawn(JUMPS[s.id][1]), JUMPS[s.id][0]); a.dataset.to = s.id; a.href = hashFor(s.id, page === "alliance" ? chosen : null);
+      const a = el("a"); a.append(drawn(JUMPS[s.id][1]), JUMPS[s.id][0]); a.dataset.to = s.id;
       a.onclick = e => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault(); window.history.replaceState(null, "", a.href);
@@ -753,6 +769,7 @@ function drawJump() {
       return a;
     }));
   }
+  for (const a of $("jumps").children) a.href = hashFor(a.dataset.to, page === "alliance" ? chosen : null); // the sections can be the same for another alliance
   document.documentElement.style.setProperty("--jump", $("jump").offsetHeight + "px"); spy();
 }
 function fadeJumps() { const b = $("jumps"); b.classList.toggle("cutl", b.scrollLeft > 4); b.classList.toggle("cutr", b.scrollLeft < b.scrollWidth - b.clientWidth - 4); }
@@ -765,7 +782,7 @@ function reading() {
   return list.reduce((best, s) => seen(s) > (best ? seen(best) + 1 : 0) ? s : best, null);
 }
 // Changing alliance from the bar keeps the same section at the same height on screen.
-let spot = null, noted = null;
+let spot = null, noted = null, lastRead = "roster";
 const noteSpot = () => { const s = reading(); noted = s && { id: s.id, top: s.getBoundingClientRect().top }; };
 function keepSpot() {
   const at = spot, all = inView(); spot = null; if (!at) return;
@@ -778,7 +795,7 @@ function keepSpot() {
 function spy() {
   spying = 0; if ($("jump").hidden) return;
   const bar = $("jumps"), stuck = $("jump").getBoundingClientRect().top <= 0 && scrollY > 0; $("jump").classList.toggle("stuck", stuck);
-  const now = stuck ? reading() : null;
+  const now = stuck ? reading() : null; if (now && page === "alliance" && !isSmall(chosen)) lastRead = now.id;
   for (const a of bar.children) {
     if ((a.dataset.to === now?.id) === a.hasAttribute("aria-current")) continue;
     if (a.dataset.to !== now?.id) { a.removeAttribute("aria-current"); continue; }
@@ -828,6 +845,7 @@ const SETTINGS = {
   "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
+  "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
   "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
@@ -889,19 +907,45 @@ function addShare() {
   }
 }
 
+// ---- Small alliances ----
+// Too small to follow: read once a day, with no history. They sit in a second row that opens from the first.
+let smaller = {}, smallListed = 0, smallOpen = false, singles = false, allSmall = false;
+const isSmall = id => Object.hasOwn(smaller, id ?? "") && !Object.hasOwn(alliances || {}, id) && Object.keys(smaller[id].members).length > 0;
+function drawSmalls() {
+  const list = Object.keys(smaller).filter(isSmall).map(id => ({ ...smaller[id], id, n: Object.keys(smaller[id].members).length, power: Object.values(smaller[id].members).reduce((n, m) => n + m[2], 0) })).sort((a, b) => b.power - a.power);
+  const has = page === "alliance" && list.length > 0, few = list.filter(a => a.n > 1), ones = list.filter(a => a.n < 2), missing = smallListed - list.length;
+  const b = $("smallbtn"); if (b) { b.hidden = !has; b.setAttribute("aria-expanded", smallOpen); }
+  $("smalls").hidden = !has || !smallOpen; if ($("smalls").hidden) return;
+  const focused = document.activeElement?.closest("#smalls") && (document.activeElement.dataset.id || "ones");
+  const link = a => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", a.id); n.dataset.id = a.id; n.title = `${a.name}, ${plural(a.n, "member", "members")}, ${big(a.power)} power`; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}, ${plural(a.n, "member", "members")}`); if (a.id === chosen) n.setAttribute("aria-current", "page"); return n; };
+  const more = el("button", "plain", singles ? "Hide one-person alliances" : `Show ${plural(ones.length, "one-person alliance", "one-person alliances")}`); more.type = "button"; more.dataset.id = "ones"; more.setAttribute("aria-expanded", singles); more.append(drawn("M6 15l6-6 6 6")); more.onclick = () => { singles = !singles; drawSmalls(); };
+  $("smalls").replaceChildren(...few.map(link), ...(ones.length ? [el("span", "break"), more] : []), ...(singles ? [el("span", "break")] : []), ...(singles ? ones.map(link) : []),
+    el("p", "count", `Strongest first.${missing > 0 ? ` ${missing} more ${missing === 1 ? "isn't" : "aren't"} shown, because we don't have ${missing === 1 ? "its" : "their"} members yet.` : ""}`));
+  if (focused) $("smalls").querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+}
+function drawSmallRoster() {
+  $("alliance").classList.toggle("tiny", isSmall(chosen)); if (!isSmall(chosen)) return;
+  const list = [...members].sort((a, b) => b.power - a.power);
+  $("srows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
+    const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div", "", m.name); words.append(el("span", "small narrow", `Ops ${m.level}`));
+    who.append(planetImg(m.id, 28), words); name.append(who); tr.append(name, el("td", "num wide", m.level), el("td", "num", big(m.power)), el("td", "num", big(m.max_power))); return tr;
+  }));
+  $("smore").hidden = list.length <= 10; $("smore").textContent = allSmall ? "Show first 10" : `Show all ${list.length}`;
+}
 function drawPicker() {
-  const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power);
-  for (const menu of ["pickalliance", "quickpick"]) $(menu).replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}`, id)));
-  $("pickalliance").value = $("quickpick").value = chosen || ours || ""; const shown = alliances?.[chosen || ours]; $("quicktag").textContent = shown ? shown.tag || shown.name : "";
+  const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power), here = isSmall(chosen) ? [[chosen, smaller[chosen]]] : [];
+  for (const menu of ["pickalliance", "quickpick"]) $(menu).replaceChildren(...[...list, ...here].map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}`, id)));
+  $("pickalliance").value = $("quickpick").value = chosen || ours || ""; const shown = here[0]?.[1] || alliances?.[chosen || ours]; $("quicktag").textContent = shown ? shown.tag || shown.name : "";
   const now = String(chosen || ours), key = list.map(([id, a]) => id + a.tag).join(); // kept in place when nothing changed, so the keyboard doesn't lose its spot
-  if ($("teams").dataset.key !== key) { $("teams").dataset.key = key; $("teams").replaceChildren(...list.map(([id, a]) => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", id); n.dataset.id = id; n.title = a.name; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}`); return n; })); }
-  for (const n of $("teams").children) if (n.dataset.id === now) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
+  if ($("teams").dataset.key !== key) { $("teams").dataset.key = key; $("teams").replaceChildren(...list.map(([id, a]) => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", id); n.dataset.id = id; n.title = a.name; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}`); return n; })); const b = el("button", "plain", "Small alliances"); b.id = "smallbtn"; b.type = "button"; b.append(drawn("M6 15l6-6 6 6")); b.setAttribute("aria-controls", "smalls"); b.onclick = () => { smallOpen = !smallOpen; drawSmalls(); }; $("teams").append(b); }
+  for (const n of $("teams").querySelectorAll("a")) if (n.dataset.id === now) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
 }
 function drawPage() {
   const target = document.getElementById(linked().id);
   page = serverList.length && target?.closest("#servers") ? "servers" : alliances && target?.closest("#moves") ? "moves" : "alliance";
   const tab = $("switch").querySelector("[data-view=moves]"); tab.hidden = !alliances; if (alliances) tab.textContent = `Server ${alliances[ours].server}`;
   $("footnote").hidden = page === "servers"; $("teams").hidden = $("quick").hidden = $("caret").hidden = $("pickalliance").hidden = page !== "alliance" || !(alliances && Object.keys(alliances).length > 1);
+  drawSmalls(); drawSmallRoster();
   $("alliance").hidden = page !== "alliance"; $("servers").hidden = page !== "servers"; $("moves").hidden = page !== "moves";
   for (const b of $("switch").children) b.setAttribute("aria-pressed", b.dataset.view === page);
   if (page === "alliance") {
@@ -1627,15 +1671,15 @@ function drawActivity() {
 }
 
 // ---- Our server ----
-let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, smaller = {}, smallPlayers = [], smallListed = 0, balance, overviewFor;
+let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, smallPlayers = [], balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
   if (!everyone || overviewFor !== lastCheck) {
     const fresh = !everyone, at = lastCheck;
-    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("smaller").catch(() => null)]).catch(() => null);
+    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null)]).catch(() => null);
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
-    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(got[3]); }
+    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); }
     if (page !== "moves") return;
     $("overview").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
@@ -1644,9 +1688,8 @@ async function drawOverview() {
   drawBalance(); drawDepth(); drawStrongest(); drawPvp();
 }
 // Alliances too small to follow are read once a day, only for Strongest players. Someone also in one we follow belongs there.
-function readSmaller(file) {
+function readSmaller() {
   const seen = new Set(everyone.map(p => p.id));
-  smaller = file?.alliances || {}; smallListed = file?.listed || 0;
   smallPlayers = Object.entries(smaller).flatMap(([a, x]) => alliances[a]?.members ? [] : Object.entries(x.members).filter(([id]) => !seen.has(id)).map(([id, [name, level, power, max_power]]) => ({ id, name, level, power, max_power, a })));
 }
 const tagOf = id => `[${(alliances[id] || smaller[id]).tag}]`, fullName = id => `${tagOf(id)} ${alliances[id].name}`, powerWord = () => strength === "power" ? "power" : "max power";
@@ -1728,15 +1771,15 @@ function drawStrongest() {
   const list = [...everyone, ...smallPlayers].sort((a, b) => b[strength] - a[strength]).slice(0, +topCount), by = {}; for (const p of list) { const k = alliances[p.a] ? p.a : "small"; by[k] = (by[k] || 0) + 1; }
   const rows = Object.entries(by).sort((a, b) => (a[0] === "small") - (b[0] === "small") || b[1] - a[1] || alliances[b[0]].power - alliances[a[0]].power), most = Math.max(...rows.map(r => r[1]));
   const followed = Object.values(alliances).filter(a => a.members).length, read = Object.values(smaller).filter(a => Object.keys(a.members).length).length;
-  $("tlead").textContent = `Where the ${list.length} players with the most ${powerWord()} are. ${!read ? `Only players in the ${followed} alliances we follow are counted.` : `This covers the ${followed} alliances we follow and ${read < smallListed ? `${read} of the ${smallListed}` : `all ${read}`} smaller ones, which are read about once a day. Players without an alliance aren't included.`}`;
+  $("tlead").textContent = `Where the ${list.length} players with the most ${powerWord()} are. ${!read ? `Only players in the ${followed} alliances we follow are counted.` : `This covers the ${followed} alliances we follow and ${read < smallListed ? `${read} of the ${smallListed}` : `all ${read}`} small ones, which are read about once a day. Players without an alliance aren't included.`}`;
   $("tcounts").replaceChildren(...rows.map(([id, n]) => {
     const row = el("div", "gain"), bar = el("div", "stack" + (id === ours ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill);
-    row.append(id === "small" ? el("div", "", "Smaller alliances") : allianceName(id), bar, el("span", "num", n)); return row;
+    row.append(id === "small" ? el("div", "", "Small alliances") : allianceName(id), bar, el("span", "num", n)); return row;
   }));
   $("tpower").textContent = strength === "power" ? "Power" : "Max power";
   $("trows").replaceChildren(...(allTop ? list : list.slice(0, 10)).map((p, i) => {
     const tr = el("tr", p.a === ours ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div", "", p.name);
-    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = alliances[p.a] ? hashFor("alliance", p.a) : "https://stfc.pro/alliances/" + encodeURIComponent(p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
+    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
     tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
   }));
   $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
@@ -1812,7 +1855,7 @@ function moveEnd(m, end) {
     : m.end === "none" ? { key: "none", text: "No alliance" } : m.end === "unlisted" ? { key: "unlisted", text: "Not on stfc.pro" } : m.status ? { key: "waiting", text: "Not known yet" } : { key: "unknown", text: "Not known" };
   if (alliances[id]) return { key: String(id), text: `[${alliances[id].tag}]`, name: alliances[id].name, id, tracked: true };
   const home = alliances[ours]?.server;
-  return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Smaller alliance", id, a };
+  return a?.server && a.server !== home ? { key: "server", text: "Another server", id, a } : { key: "other", text: "Small alliance", id, a };
 }
 const began = () => +new Date(moveLog.since || Math.min(...Object.entries(alliances).filter(([id]) => id !== ours).map(([, a]) => +new Date(a.tracking_since))));
 // When we began recording: one alliance's own start, or our own and the others' when they differ.
@@ -1861,7 +1904,7 @@ async function drawMoves() {
   if (onRoute) { const say = p => p.name ? `${p.text} ${p.name}` : p.text; $("mroutename").textContent = `${say(moveEnd(onRoute, "from"))} \u2192 ${say(moveEnd(onRoute, "to"))}`; }
   const q = plain($("msearch").value.trim()), pick = $("mwho").value, list = (moveRoute ? moved.filter(m => route(m) === moveRoute) : inTime).filter(m => plain(m.name).includes(q) && (!pick || String(m.from) === pick || String(m.to) === pick)), shown = allMoves ? list : list.slice(0, 15);
   $("mcount").textContent = !inTime.length ? "No moves in this period yet." : list.length ? `${plural(list.length, moveRoute ? "player" : "move", moveRoute ? "players" : "moves")}, newest first.` : "No moves match.";
-  const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : `${p.text} ${p.name}`); a.href = p.tracked ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
+  const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : `${p.text} ${p.name}`); a.href = p.tracked || isSmall(p.id) ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
   $("mlist").replaceChildren(...shown.map(m => {
     const li = el("li"), who = el("div", "who"), words = el("div"), path = el("div", "path"), t = el("time", "", shortDate(m.time)), back = m.from === m.to;
     words.append(el("b", "", m.name || "Unknown"), el("span", "small", [m.level && `Ops ${m.level}`, m.power && big(m.power)].filter(Boolean).join(", "))); who.append(planetImg(m.player, 28), words);
@@ -2023,25 +2066,29 @@ let members = [], linkUsed = false;
 const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
 // The other alliances on our server. `chosen` is the ID of the one shown, or null for ours.
 let alliances = null, ours = null, chosen = null, lastCheck, loading = 0;
-const wanted = () => { const a = linked().settings.get("a"); return alliances && Object.hasOwn(alliances, a) && a !== ours ? a : null; };
+const wanted = () => { const a = linked().settings.get("a"); return alliances && a !== ours && (Object.hasOwn(alliances, a) || isSmall(a)) ? a : null; };
 const hashFor = (id, a = chosen) => `#${id}${a ? `?a=${a}` : ""}`;
+// A small alliance in the shape of a followed one, without what we don't know.
+const smallState = id => { const { tag, name, server, checked_at, members } = smaller[id]; return { alliance: { id: +id, tag, name, server, url: "https://stfc.pro/alliances/" + encodeURIComponent(id) }, data_as_of: null, tracking_since: checked_at,
+  members: Object.fromEntries(Object.entries(members).map(([i, [name, level, power, max_power]]) => [i, { name, level, power, rank: "", joined: "", title: "", stats: { max_power } }])) }; };
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
   const turn = ++loading, may = f => f ? get(f).catch(() => null) : null;
-  const [index, check] = await Promise.all([may("alliances"), may("status")]);
+  const [index, check, small] = await Promise.all([may("alliances"), may("status"), may("smaller")]);
   if (turn !== loading) return; // another alliance was picked meanwhile
   alliances = index; ours = index && Object.keys(index).find(a => index[a].ours) || null; if (!ours) alliances = null;
-  const showing = wanted(), at = showing ? `alliances/${showing}/` : "";
-  const all = await Promise.all([get(at + "state"), ...[at + "events", "servers", "server_history", !showing && "former", at + "history", !showing && "past_power"].map(may)]);
+  smaller = small?.alliances || {}; smallListed = small?.listed || 0;
+  const showing = wanted(), tiny = isSmall(showing), at = showing ? `alliances/${showing}/` : "";
+  const all = await Promise.all([tiny ? smallState(showing) : get(at + "state"), ...[!tiny && at + "events", "servers", "server_history", !showing && "former", !tiny && at + "history", !showing && "past_power"].map(may)]);
   if (turn !== loading) return;
   const focused = document.activeElement?.dataset?.id; let past;
-  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); }
+  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny; if (tiny) { allSmall = false; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
   chosen = showing; lastCheck = check?.checked_at;
   [state, events, serverData, serverHistory, former, history, past] = all;
-  status = showing ? { checked_at: alliances[showing].checked_at } : check;
+  status = showing ? { checked_at: (alliances[showing] || smaller[showing]).checked_at } : check;
   if (history) history.at = history.times.map(t => +new Date(t));
   $("soon").hidden = !chosen || history?.at.length >= 2;
-  $("soon").querySelector(".count").textContent = `We began tracking ${state.alliance.name} on ${shortDate(state.tracking_since)}. These sections appear after the next check or two.`;
+  if (!tiny) $("soon").querySelector(".count").textContent = `We began tracking ${state.alliance.name} on ${shortDate(state.tracking_since)}. These sections appear after the next check or two.`;
   if (history && history.at.length < 2) history = null;
   if (history) history.past = Object.fromEntries(Object.entries(past || {}).map(([id, p]) =>
     [id, [90, 30, 7].map((d, n) => [new Date(p.at) - d * 864e5, p.max_power[n]]).filter(x => x[1] !== null && x[0] < history.at[0])]));
@@ -2108,6 +2155,7 @@ async function tick() {
   for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
   for (const b of document.querySelectorAll("[data-strength] button")) b.onclick = () => { strength = b.dataset.by; drawOverview(); };
   for (const b of $("ttop").children) b.onclick = () => { topCount = b.dataset.top; drawOverview(); };
+  $("smore").onclick = () => { allSmall = !allSmall; drawSmallRoster(); };
   $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
   for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
   $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
@@ -2117,15 +2165,16 @@ async function tick() {
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
   // Noted when the menu opens too, in case the page moves behind a phone's picker.
   for (const e of ["pointerdown", "focus"]) $("quickpick").addEventListener(e, noteSpot);
-  $("quickpick").onchange = e => { if (!noted) noteSpot(); spot = noted; noted = null; location.hash = hashFor(spot?.id || "alliance", e.target.value); };
+  $("quickpick").onchange = e => { if (!noted) noteSpot(); spot = noted; noted = null; if (spot && isSmall(chosen)) spot.id = lastRead; location.hash = hashFor(spot?.id || "alliance", e.target.value); };
   $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
   phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
   addEventListener("scroll", () => { spying ||= requestAnimationFrame(spy); }, { passive: true });
   $("jumps").addEventListener("scroll", fadeJumps, { passive: true });
   new ResizeObserver(() => drawJump()).observe($("main"));
   $("totop").onclick = () => { glide(0); $("switch").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
+  let fromTop = false; document.addEventListener("click", e => { fromTop = !!e.target.closest?.('#moves a[href^="#alliance"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey; });
   addEventListener("hashchange", async () => {
-    hideTip();
+    hideTip(); if (fromTop) { fromTop = false; scrollTo({ top: 0, behavior: "instant" }); }
     if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(showSection); return; }
     useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.

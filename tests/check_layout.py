@@ -45,6 +45,12 @@ PROBLEMS = """() => {
 }"""
 
 
+# The small alliance with the most members, if any has been read.
+SMALLER = ROOT / "data" / "smaller.json"
+LISTS = json.loads(SMALLER.read_text())["alliances"] if SMALLER.exists() else {}
+SMALL = [f"alliance?a={max(LISTS, key=lambda a: len(LISTS[a]['members']))}"] if LISTS else []
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -62,7 +68,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for width, height in SIZES:
-            for view in ("alliance", "servers", "moves"):
+            for view in ("alliance", "servers", "moves", *SMALL):
                 page = browser.new_page(viewport={"width": width, "height": height})
                 problems = []
                 page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
@@ -70,6 +76,8 @@ def main():
                 page.goto(f"http://127.0.0.1:{server.server_port}/#{view}")
                 page.wait_for_selector("#main:not([hidden])")
                 page.wait_for_timeout(200)
+                if view in SMALL and page.locator("#smalls button").count():  # every small alliance in the second row
+                    page.locator("#smalls button").first.click()
                 if view == "alliance":  # open one of everything
                     page.click("#pspan button:last-child")
                     page.click("#add")
