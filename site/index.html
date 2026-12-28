@@ -89,7 +89,6 @@ a { color: inherit; text-underline-offset: .2em; }
 .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.25rem 1.5rem; margin-top: 1.25rem; }
 .home b { display: block; font-size: 1.7rem; font-stretch: 80%; line-height: 1.2; }
 .home span { display: block; font-size: .9rem; color: var(--muted); }
-.homepanel { margin-top: 2.25rem; border-left: 5px solid var(--home); }
 .chart svg:not(.link svg, .fold svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .chart text { fill: var(--muted); font-size: 13px; }
 .chart text.strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
@@ -423,6 +422,10 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </div>
     </div>
     <div id="moves" hidden>
+      <section class="panel" id="our-server" hidden>
+        <h2>Summary</h2><p id="homesince" class="muted"></p>
+        <div id="hometiles" class="home"></div>
+      </section>
       <section class="panel chart" id="population">
         <h2>Population</h2>
         <p class="lead" id="nlead" role="status"></p>
@@ -510,10 +513,6 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </section>
     </div>
     <div id="servers" hidden>
-      <section class="panel homepanel" id="our-server">
-        <h2 id="homename"></h2><p id="homesince" class="muted"></p>
-        <div id="hometiles" class="home"></div>
-      </section>
       <section class="panel" id="server-ranking">
         <div class="bar"><h2>Server ranking</h2></div>
         <div class="chart">
@@ -807,7 +806,7 @@ const JUMPS = {
   "power-balance": ["Balance", "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"], depth: ["Depth", "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"],
   strongest: ["Top players", "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"], pvp: ["PvP", "M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3"],
   flow: ["Moves", "M3 6c10 0 8 12 18 12M3 18c10 0 8-12 18-12"], "move-list": ["Every move", "M4 6h16M4 12h8M4 18h8M15 15h6M18 12l3 3-3 3"], "net-gains": ["Gains", "M3 8h8M7 4v8M13 17h8M5 20L19 4"], arrivals: ["Joined", "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4"],
-  "our-server": ["Ours", "M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM6.5 14.5C3 17 1.500 19 2.500 20c2 1.500 19-11 19-15 0-1.500-2.500-1-5.500 1"], "server-ranking": ["Ranking", "M3 20v-6h6M9 20V6h6v14M15 11h6v9M2 20h20"],
+  "our-server": ["Summary", "M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM6.5 14.5C3 17 1.500 19 2.500 20c2 1.500 19-11 19-15 0-1.500-2.500-1-5.500 1"], "server-ranking": ["Ranking", "M3 20v-6h6M9 20V6h6v14M15 11h6v9M2 20h20"],
   population: ["People", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
   "server-population": ["People", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
   "compare-servers": ["Compare", "M4 4v16h16M9 14.5h.01M12 10h.01M16 12h.01M18 6h.01"], "servers-opened": ["Opened", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 3"],
@@ -1022,10 +1021,10 @@ function drawPage() {
     $("source").href = a.url;
   } else if (page === "moves") {
     const known = Object.values(alliances).filter(a => a.members);
-    $("title").textContent = document.title = `Server ${alliances[ours].server}`;
+    const name = serverList.find(isHome)?.name; $("title").textContent = document.title = `Server ${alliances[ours].server}${name ? `, ${name}` : ""}`;
     $("summary").textContent = `${known.length} alliances followed, ${whole(known.reduce((n, a) => n + a.members, 0))} members`;
     $("source").href = "https://stfc.pro/servers/" + known[0].server;
-    drawPopulation(); drawOverview(); drawMoves();
+    drawHome(); drawPopulation(); drawOverview(); drawMoves();
   } else {
     $("title").textContent = document.title = `${serverData.region} servers`;
     $("summary").textContent = `${serverList.length} servers, ${whole(serverList.reduce((n, s) => n + s.players, 0))} players`;
@@ -1065,10 +1064,10 @@ function drawHome() {
   const s = serverList.find(isHome), panel = $("hometiles").parentElement;
   panel.hidden = !s; if (!s) return;
   document.querySelectorAll(".homelabel").forEach(n => { n.textContent = `Server ${s.id}`; });
-  $("homename").textContent = `Server ${s.id}, ${s.name}`;
   const h = earlier(), raw = h?.servers[s.id];
   const was = raw && derive({ players: raw[0], avg_level: raw[1], total_power: raw[2], wins: raw[3], losses: raw[4], opened: s.opened }, h.date);
-  $("homesince").textContent = `Home of ${alliances?.[ours]?.name || state.alliance.name}.` + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
+  const all = el("a", "", `the ${serverList.length} US servers`); all.href = `#server-ranking?server=${s.id}`;
+  $("homesince").replaceChildren(`How Server ${s.id} ranks among `, all, "." + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : ""));
   $("hometiles").replaceChildren(...Object.keys(SERVER_STATS).map(k => {
     const tile = el("div"), list = ranked(k), { rank, tied } = place(list, k, s[k]), fmt = SERVER_STATS[k][1];
     tile.append(el("span", "", SERVER_STATS[k][0]), el("b", "", s[k] == null ? "–" : fmt(s[k])));
