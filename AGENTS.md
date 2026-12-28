@@ -45,7 +45,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 
 ## Respect stfc.pro
 
-- Read the public pages only: one page per tracked alliance, at most every two hours (ours too, however often we push), one a day for each alliance too small to follow, five seconds apart, plus a limited number of player lookups with a pause between them. Stop at the first refusal. Don't use `/api/`, which its robots.txt disallows.
+- Read the public pages only: one page per tracked alliance, at most every two hours (ours too, however often we push), one a day for each alliance too small to follow, one a day for each other US server's list of alliances (`us.yml`, which must never run at the same time as our own check), five seconds apart, plus a limited number of player lookups with a pause between them. Stop at the first refusal. Don't use `/api/`, which its robots.txt disallows.
 - Don't get around a block. It blocks other sites from showing its images, so members get generated planets instead of game avatars.
 
 ## Keep it simple

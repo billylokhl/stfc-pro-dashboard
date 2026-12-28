@@ -6,6 +6,7 @@
   track.py former         look up where former members are now
   track.py past           read new members' earlier max power, once each
   track.py alliances      record the other alliances on our server, and who moves between them
+  track.py us             read some of the other US servers' lists of alliances, each once a day
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
@@ -55,6 +56,9 @@ OTHERS = {
     2056120703: "TNG", 512403193: "EGH", 1882289855: "QC", 3073575872: "XFWD", 1800252084: "AMP", 1179286229: "DMN",
     1101238762: "FAZE", 4011314167: "AVJ", 606443120: "RGNT", 1543009273: "TRA", 2892370856: "TOG",
 }
+# Every US server's list of alliances, kept for the day the page covers more than our server.
+US = DATA / "us"  # days/<Pacific day>.json and names/<server>.json; not published
+US_LIMIT, US_EVERY, US_QUIET = 25, timedelta(hours=20), timedelta(minutes=30)  # servers per run; how often each; how long to stay clear of our own checks
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
@@ -535,13 +539,66 @@ def summary(state):
             "power": sum(m["power"] for m in present), "tracking_since": state["tracking_since"], "data_as_of": state["data_as_of"]}
 
 
-def read_directory(html, server):
+def read_directory(html, server, expect=str(ALLIANCE_ID)):
     """{ID: tag, name, members, power} for every alliance on the server's page."""
     found = {str(a["id"]): {"tag": a.get("tag") or "", "name": a.get("name") or "", "members": a["players"], "power": number(a.get("power")) or 0}
              for a in embedded(html, "id") if a.get("server") == server and type(a.get("players")) is int}
-    if str(ALLIANCE_ID) not in found:
+    if not found or expect and expect not in found:
         raise CheckError("the server's list of alliances looks incomplete")
     return found
+
+
+def record_us(now, get=None):
+    """Save who is on other US servers' lists of alliances, one page each, those waiting longest first.
+
+    A day's file has {server: {at, alliances: {ID: [members, power]}}}. Names are kept apart, because they rarely change."""
+    servers, home = load(SERVERS, {"servers": {}})["servers"], load(STATE, {"alliance": {"server": None}})["alliance"]["server"]
+    directory = load(DIRECTORY, {"alliances": {}})
+    ours = [t for t in (directory.get("checked_at"), *(a.get("checked_at") for a in load(ALLIANCES, {}).values())) if t]
+    if ours and parse_time(now) - parse_time(max(ours)) < US_QUIET:
+        return [], ["our own server was read less than half an hour ago; leaving stfc.pro alone for now"]
+    path = US / "days" / f"{parse_time(now).astimezone(DAY_ZONE).date()}.json"
+    today, latest = load(path, {}), {}
+    for f in sorted((US / "days").glob("*.json"))[-4:]:
+        latest.update(load(f, {}))
+    if str(home) in servers and directory["alliances"] and str(home) not in today:  # already read by our own check
+        keep_list(today, latest, str(home), directory["alliances"], directory["checked_at"])
+    due = sorted((i for i in servers if i != str(home) and (i not in latest or parse_time(now) - parse_time(latest[i]["at"]) > US_EVERY)),
+                 key=lambda i: (latest.get(i, {}).get("at", ""), int(i)))[:US_LIMIT]
+    done, problems = [], []
+    for n, i in enumerate(due):
+        if n:
+            time.sleep(ALLIANCE_PAUSE)
+        try:
+            html = (get or fetch)(f"{SERVERS_URL}/{i}")
+        except NotFound:
+            problems.append(f"server {i}: no page")
+            continue
+        except CheckError as e:  # down or refusing: stop, and leave the rest for the next run
+            problems.append(str(e))
+            break
+        try:
+            listed, before = read_directory(html, int(i), expect=None), latest.get(i, {}).get("alliances", {})
+            if len(listed) < len(before) * 0.7:  # kept only if it is still so once the last good list is a few days old
+                raise CheckError(f"its list fell from {len(before)} alliances to {len(listed)}")
+            keep_list(today, latest, i, listed, now)
+            done.append(i)
+        except CheckError as e:
+            problems.append(f"server {i}: {e}")
+    if today:
+        save(path, dict(sorted(today.items(), key=lambda kv: int(kv[0]))), compact=True)
+    return done, problems
+
+
+def keep_list(today, latest, server, listed, at):
+    today[server] = latest[server] = {"at": at, "alliances": {a: [v["members"], v["power"]] for a, v in listed.items()}}
+    path = US / "names" / f"{server}.json"
+    names = load(path, {})
+    changed = {a: [v["tag"], v["name"], at[:10]] for a, v in listed.items() if [v["tag"], v["name"]] != (names.get(a) or [[]])[-1][:2]}
+    for a, name in changed.items():
+        names.setdefault(a, []).append(name)
+    if changed:
+        save(path, names, compact=True)
 
 
 def followed(index, listed):
@@ -988,6 +1045,12 @@ def main(command):
         print(f"{len(log['places'])} players, {len(log['moves'])} move(s), {sum('status' in m for m in log['moves'])} being followed")
         if problems:
             raise CheckError("; ".join(problems))
+        return
+    if command == "us":
+        done, problems = record_us(iso(datetime.now(timezone.utc)))
+        print(f"{len(done)} servers read: {', '.join(done) or 'none'}", *problems, sep="\n")
+        if problems and not done and "our own server" not in problems[0]:
+            raise CheckError("no server could be read")
         return
     if command == "overview":
         now = iso(datetime.now(timezone.utc))

@@ -472,6 +472,37 @@ class Tracker(unittest.TestCase):
         self.alliances(31, base, broken=(50,))  # a page with nobody on it: keep who we had
         self.assertEqual(list(json.loads(track.SMALLER.read_text())["alliances"]["50"]["members"]), ["51"])
 
+    def test_other_servers_are_read_once_a_day_away_from_our_own_checks(self):
+        start, asked = datetime(2026, 1, 1, 12, tzinfo=timezone.utc), []
+        lists = {2: {5: ("A", 10), 6: ("B", 3), 7: ("C", 1), 8: ("D", 1)}, 3: {9: ("E", 4)}, 4: {4: ("F", 2)}}
+        def get(url):
+            i = int(url.rsplit("/", 1)[1]); asked.append(i)
+            if i in down:
+                raise track.CheckError("down")
+            return page_of("id", [{"id": a, "server": i, "tag": t, "name": t, "players": n, "power": n * 10} for a, (t, n) in lists[i].items()])
+        def run(hours):
+            asked.clear()
+            with patch.object(track, "ALLIANCE_PAUSE", 0), patch.object(track, "US_LIMIT", 2):
+                return track.record_us(track.iso(start + timedelta(hours=hours)), get)
+        down = []
+        track.save(track.SERVERS, {"servers": {i: {} for i in "1234"}})
+        track.save(track.STATE, {"alliance": {"server": 1}})
+        track.save(track.DIRECTORY, {"checked_at": track.iso(start), "alliances": {"77": {"tag": "US", "name": "Us", "members": 9, "power": 90}}})
+        self.assertEqual((run(0.2)[0], asked), ([], []))  # too soon after our own check
+        self.assertEqual(run(1)[0], ["2", "3"])
+        self.assertEqual(run(2)[0], ["4"])  # the rest, and nobody twice
+        self.assertEqual((run(3)[0], asked), ([], []))
+        day = json.loads((track.US / "days" / "2026-01-01.json").read_text())
+        self.assertEqual((list(day), day["1"]["alliances"], day["2"]["alliances"]["5"]), (["1", "2", "3", "4"], {"77": [9, 90]}, [10, 100]))
+        # Next day: a renamed alliance, a list that shrinks suspiciously, and an outage.
+        lists[3][9] = ("E2", 4)
+        lists[2] = {5: ("A", 10)}
+        done, problems = run(25)
+        self.assertEqual((done, len(problems)), (["3"], 1))
+        self.assertEqual([n[:2] for n in json.loads((track.US / "names" / "3.json").read_text())["9"]], [["E", "E"], ["E2", "E2"]])
+        down.append(2)
+        self.assertEqual((run(27)[0], asked), ([], [2]))  # it stops at the first refusal
+
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
