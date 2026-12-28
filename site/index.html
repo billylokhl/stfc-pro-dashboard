@@ -875,7 +875,7 @@ function addShare() {
 
 function drawPicker() {
   const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power);
-  for (const menu of ["pickalliance", "quickpick"]) $(menu).replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}: ${plural(a.members, "member", "members")}, ${big(a.power)} power`, id)));
+  for (const menu of ["pickalliance", "quickpick"]) $(menu).replaceChildren(...list.map(([id, a]) => new Option(`${a.tag ? `[${a.tag}] ` : ""}${a.name}`, id)));
   $("pickalliance").value = $("quickpick").value = chosen || ours || ""; const shown = alliances?.[chosen || ours]; $("quicktag").textContent = shown ? shown.tag || shown.name : "";
   const now = String(chosen || ours), key = list.map(([id, a]) => id + a.tag).join(); // kept in place when nothing changed, so the keyboard doesn't lose its spot
   if ($("teams").dataset.key !== key) { $("teams").dataset.key = key; $("teams").replaceChildren(...list.map(([id, a]) => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", id); n.dataset.id = id; n.title = a.name; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}`); return n; })); }
