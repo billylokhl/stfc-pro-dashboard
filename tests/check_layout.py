@@ -82,6 +82,13 @@ def check(browser, base, view, width, height):
         page.wait_for_timeout(200)
         if view in SMALL and page.locator("#smalls button").count():  # every small alliance in the second row
             page.locator("#smalls button").first.click()
+        if view == "servers":  # a row picks out its bar, and a bar its row
+            page.locator("#srows tr").nth(1).locator("td").nth(1).click()
+            if page.locator("#ranking .picked").count() != 1:
+                problems.append("picking a row didn't highlight its bar")
+            page.locator("#ranking .col").last.click(force=True)
+            if page.locator("#srows .picked").count() != 1 or page.locator("#srows .picked .pickrow").get_attribute("data-id") != str(page.evaluate("ranked(rankBy).at(-1).id")):
+                problems.append("picking a bar didn't highlight its row")
         if view == "alliance":  # open one of everything
             page.click("#pspan button:last-child")
             page.click("#add")
