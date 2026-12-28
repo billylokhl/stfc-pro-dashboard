@@ -59,6 +59,9 @@ OTHERS = {
 # Every US server's list of alliances, kept for the day the page covers more than our server.
 US = DATA / "us"  # days/<Pacific day>.json and names/<server>.json; not published
 US_LIMIT, US_EVERY, US_QUIET = 25, timedelta(hours=20), timedelta(minutes=30)  # servers per run; how often each; how long to stay clear of our own checks
+US_OPS = DATA / "us_ops.json"  # {server: {day: how many players at each ops level}}
+US_OPS_LIMIT, US_OPS_DAY = 45, 10  # alliance pages per run, and servers per day
+EMPTY_POWER = 10_000  # an alliance averaging less than this per member looks abandoned: Server 13 lists dozens at about 1,000
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OPS = DATA / "ops.json"  # how many people in our server's alliances are at each ops level, a day at a time
@@ -592,6 +595,51 @@ def record_us(now, get=None):
     return done, problems
 
 
+def record_us_ops(now, get=None):
+    """Count players at each ops level on other US servers, each about once a week. Only the counts are kept, never who.
+
+    It reads the alliances with FOLLOW_FROM members or more. A server is saved only once all of them have been
+    read, and only US_OPS_DAY servers are read in a day, so the week's reading stays spread out."""
+    saved, today, latest = load(US_OPS, {}), str(parse_time(now).astimezone(DAY_ZONE).date()), {}
+    servers, home = load(SERVERS, {"servers": {}})["servers"], str(load(STATE, {"alliance": {"server": None}})["alliance"]["server"])
+    for f in sorted((US / "days").glob("*.json"))[-4:]:
+        latest.update(load(f, {}))
+    big = lambda i: [a for a, (n, power) in latest[i]["alliances"].items() if n >= FOLLOW_FROM and power >= n * EMPTY_POWER]
+    empty = lambda i: sum(n >= FOLLOW_FROM and power < n * EMPTY_POWER for n, power in latest[i]["alliances"].values())
+    old = lambda i: (parse_time(now).astimezone(DAY_ZONE).date() - datetime.fromisoformat(max(saved[i])).date()).days if saved.get(i) else 999
+    keep = lambda i, levels, n: saved.setdefault(i, {}).update({today: {"levels": {str(l): k for l, k in sorted(Counter(levels).items())}, "alliances": n, "empty": empty(i)}})
+    if home in servers and home in latest and old(home) >= 7:  # our own check has these already
+        paths = {a: STATE if int(a) == ALLIANCE_ID else folder(int(a)) / "state.json" for a in big(home)}
+        rosters = {a: load(p, {"members": {}})["members"] for a, p in paths.items()}
+        if rosters and all(rosters.values()):
+            keep(home, {i: m["level"] for r in rosters.values() for i, m in r.items()}.values(), len(rosters))
+    left, done, problems = US_OPS_DAY - sum(today in d for i, d in saved.items() if i != home), [], []
+    due, pages = sorted((i for i in servers if i != home and i in latest and big(i) and old(i) >= 7), key=lambda i: (-old(i), int(i))), 0
+    for i in due[:max(0, left)]:
+        if pages and pages + len(big(i)) > US_OPS_LIMIT:
+            break
+        levels, bad = {}, 0
+        for a in big(i):
+            time.sleep(ALLIANCE_PAUSE)
+            pages += 1
+            try:
+                players = parse_players((get or fetch)(f"https://stfc.pro/alliances/{a}"), int(a))
+            except NotFound:  # closed since the list was read
+                players = {}
+            except CheckError as e:  # down or refusing: stop; this server starts again next time
+                save(US_OPS, saved, compact=True)
+                return done, problems + [str(e)]
+            bad += not players
+            levels.update({p: v["level"] for p, v in players.items()})
+        if bad > max(1, len(big(i)) * 0.1):
+            problems.append(f"server {i}: {bad} of {len(big(i))} alliances had no players on their page")
+        elif levels:
+            keep(i, levels.values(), len(big(i)) - bad)
+            done.append(i)
+    save(US_OPS, saved, compact=True)
+    return done, problems
+
+
 def keep_list(today, latest, server, listed, at):
     today[server] = latest[server] = {"at": at, "alliances": {a: [v["members"], v["power"]] for a, v in listed.items()}}
     path = US / "names" / f"{server}.json"
@@ -1074,8 +1122,13 @@ def main(command):
     if command == "us":
         done, problems = record_us(iso(datetime.now(timezone.utc)))
         print(f"{len(done)} servers read: {', '.join(done) or 'none'}", *problems, sep="\n")
-        if problems and not done and "our own server" not in problems[0]:
+        if problems and "our own server" in problems[0]:
+            return
+        if problems and not done:
             raise CheckError("no server could be read")
+        if not problems:  # after any trouble, leave stfc.pro alone until next time
+            done, problems = record_us_ops(iso(datetime.now(timezone.utc)))
+            print(f"{len(done)} servers counted by ops level: {', '.join(done) or 'none'}", *problems, sep="\n")
         return
     if command == "overview":
         now = iso(datetime.now(timezone.utc))

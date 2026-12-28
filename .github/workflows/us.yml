@@ -19,7 +19,7 @@ concurrency:
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,8 +28,8 @@ jobs:
         with:
           python-version: "3.13"
 
-      # At most 25 pages, five seconds apart.
-      - name: Read lists of alliances
+      # At most 25 lists of alliances, then about 45 rosters to count ops levels, five seconds apart.
+      - name: Read other servers
         run: python scripts/track.py us
 
       - name: Save

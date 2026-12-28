@@ -36,7 +36,7 @@ h2 { font-size: 1.5rem; }
 .teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .teams button { display: flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; } .teams button svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(180deg); } .teams button[aria-expanded=true] svg { transform: none; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
-.gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
+.g7 { fill: light-dark(#0d3264, #d3e6fb); } i.g7, .gradebar.g7 { background: light-dark(#0d3264, #d3e6fb) !important; } .g6 { fill: light-dark(#17529c, #9cc6f2); } i.g6, .gradebar.g6 { background: light-dark(#17529c, #9cc6f2) !important; } .g5 { fill: light-dark(#2270cd, #68a6e8); } i.g5, .gradebar.g5 { background: light-dark(#2270cd, #68a6e8) !important; } .g4 { fill: light-dark(#5c98d6, #4287cc); } i.g4, .gradebar.g4 { background: light-dark(#5c98d6, #4287cc) !important; } .g3 { fill: light-dark(#8ab6e4, #336ca6); } i.g3, .gradebar.g3 { background: light-dark(#8ab6e4, #336ca6) !important; } .g2 { fill: light-dark(#b5d1ee, #2b5580); } i.g2, .gradebar.g2 { background: light-dark(#b5d1ee, #2b5580) !important; } .g1 { fill: light-dark(#d5e4f4, #27435f); } i.g1, .gradebar.g1 { background: light-dark(#d5e4f4, #27435f) !important; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -497,10 +497,14 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="uspan" role="group" aria-label="Time period"></div>
         <div id="uchart"></div>
         <p class="count" id="unote" style="margin-top: 1rem; max-width: 80ch"></p>
-        <div class="bar" style="margin-top: 1.75rem"><h3>Each server</h3><div class="controls"><input id="ufind" type="search" placeholder="Find a server" aria-label="Find a server in Population"><select id="usort" aria-label="Order of servers"><option value="up">Biggest gain first</option><option value="down">Biggest loss first</option><option value="players">Most players first</option><option value="id">Server number</option></select><div class="switch unit" id="uunit" role="group" aria-label="Show changes as"><button type="button" data-unit="percent">Percent</button><button type="button" data-unit="amount">Players</button></div></div></div>
+        <div class="bar" style="margin-top: 1.75rem"><h3>Every server</h3><div class="controls"><div class="switch unit" id="uview" role="group" aria-label="What to show"><button type="button" data-view="change">Change</button><button type="button" data-view="grade">By grade</button></div><div class="switch unit" id="uunit" role="group" aria-label="Show as"><button type="button" data-unit="percent">Percent</button><button type="button" data-unit="amount">Players</button></div></div></div>
         <p class="count" id="ucount" role="status"></p>
-        <div class="gains" id="ulist"></div>
-        <button id="umore" class="plain more" type="button"></button>
+        <div id="ucolumns"></div>
+        <p class="key" id="ukey"></p>
+        <div class="bar" style="margin-top: 1.75rem"><h3 id="upicked"></h3><div class="controls"><select id="upick" aria-label="Server to show"></select></div></div>
+        <p class="count" id="uabout"></p>
+        <div id="uone"></div>
+        <div class="gains" id="ugrades"></div>
       </section>
       <div class="pair">
         <section class="panel chart" id="compare-servers">
@@ -753,14 +757,14 @@ const SERVER_STATS = {
   players: ["Players", whole], avg_level: ["Average level", dec], total_power: ["Total power", big], power_each: ["Power per player", big],
   win_rate: ["Incursion win rate", pct], age: ["Server age (years)", dec],
 };
-const SERVER_HEADS = { id: "Server", ...Object.fromEntries(Object.entries(SERVER_STATS).map(([k, v]) => [k, v[0]])), wins: "Wins", losses: "Losses" };
+const SERVER_HEADS = { id: "Server", players: "Players", grown: "Change since June 1", ...Object.fromEntries(Object.entries(SERVER_STATS).map(([k, v]) => [k, v[0]])), wins: "Wins", losses: "Losses" };
 let page = "alliance", serverData, serverHistory, serverList = [], rankBy = "players", serverSort = { key: "players", dir: -1 };
 
 function derive(s, at) {
   const fights = s.wins + s.losses;
   return { ...s, power_each: s.total_power / s.players, win_rate: fights ? s.wins / fights * 100 : null, age: s.opened ? (new Date(at) - new Date(s.opened)) / (365.25 * 864e5) : null };
 }
-const readServers = () => serverData ? Object.entries(serverData.servers).map(([id, s]) => ({ id: +id, ...derive(s, serverData.data_as_of) })) : [];
+const readServers = () => serverData ? Object.entries(serverData.servers).map(([id, s]) => { const then = serverHistory?.[0]?.servers[id]?.[0]; return { id: +id, ...derive(s, serverData.data_as_of), grown: then ? (s.players / then - 1) * 100 : null }; }) : [];
 const homeId = () => state.alliance.server, isHome = s => s.id === homeId();
 const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[key] - a[key] || a.id - b.id);
 
@@ -876,7 +880,7 @@ const SETTINGS = {
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
   population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS) },
-  "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), sort: pick("usort"), find: words("ufind"), all: flag(() => allPop, v => { allPop = v; }) },
+  "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
   "all-servers": { sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
@@ -1086,7 +1090,7 @@ function drawRanking() {
 // ---- Population ----
 // One reading a day, kept with the server comparison, plus one from June 1, 2026.
 const POP_SPANS = ["7", "30", "90", "0"], POP_NOTE = "This is stfc.pro's own count, read once a day. It doesn't say who it includes, and its player lists show fewer people, so trust the trend more than the exact number.";
-let popSpan = "0", popUnit = "percent", allPop = false, openPop = new Set();
+let popSpan = "0", popUnit = "percent";
 const popDay = t => shortDate(new Date(t));
 // Readings of one server, or of all of them together, in the chosen period. `cut` is where it reaches back before our first one.
 function popSeries(id) {
@@ -1156,32 +1160,84 @@ function drawGrades(server) {
 }
 function drawPopulations() {
   const all = popSeries(); $("server-population").hidden = !all; if (!all) return;
-  popButtons($("uspan"), drawPopulations); for (const b of $("uunit").children) b.setAttribute("aria-pressed", b.dataset.unit === popUnit);
+  popButtons($("uspan"), drawPopulations);
   $("ulead").replaceChildren(el("b", "", `${whole(all.last.v)} players`), ` on ${serverList.length} US servers${popMove(all)}.`);
   popChart($("uchart"), all, "All US servers");
   const start = (serverHistory || []).find(h => +new Date(h.date + "T12:00") === all.first.t), ids = start ? Object.keys(start.servers) : [], gone = ids.filter(i => !serverData.servers[i]);
   $("unote").textContent = popNotes(all) + (gone.length ? `${gone.length === 1 ? "Server" : "Servers"} ${new Intl.ListFormat("en").format(gone)} ${gone.length === 1 ? "is" : "are"} no longer listed, most likely merged into ${gone.length === 1 ? "another" : "others"}. ` : "") + POP_NOTE;
-  const percent = popUnit === "percent", q = plain($("ufind").value.trim()), by = $("usort").value;
-  const rows = serverList.map(s => ({ s, d: popSeries(s.id) })).filter(x => x.d).map(x => ({ ...x, value: x.d.points.length < 2 ? null : percent ? popShare(x.d) : x.d.gain }));
-  const order = { up: (a, b) => b.value - a.value, down: (a, b) => a.value - b.value, players: (a, b) => b.s.players - a.s.players, id: (a, b) => a.s.id - b.s.id }[by];
-  rows.sort((a, b) => (["up", "down"].includes(by) ? (a.value === null) - (b.value === null) : 0) || order(a, b) || a.s.id - b.s.id);
-  const list = rows.filter(x => plain(`${x.s.id} ${x.s.name}`).includes(q)), shown = firstFew(list, 10, allPop, x => isHome(x.s)), f = n => n === null ? "–" : percent ? popPct(n) : signed(n, whole);
-  // One scale for every line, so a steeper line always means more.
-  const line = x => x.d.points.map(p => [p.t, percent ? (p.v / x.d.first.v - 1) * 100 : p.v - x.d.first.v]), values = rows.flatMap(x => line(x).map(p => p[1])), lo = Math.min(0, ...values), hi = Math.max(0, ...values);
-  $("ucount").textContent = list.length ? `${rows.filter(x => x.value > 0).length} servers grew and ${rows.filter(x => x.value < 0).length} shrank. Select one for its own chart.` : "No server matches. Try a number or a name.";
-  const head = el("div", "gainhead"), ends = el("span", "ends"); ends.append(el("span", "", monthDay(all.from)), el("span", "", monthDay(all.to))); head.append(el("span", "", "Server"), ends, el("span", "num", "Change")); head.hidden = !list.length;
-  const charts = [];
-  $("ulist").replaceChildren(head, ...shown.flatMap(x => {
-    const { s, d } = x, id = String(s.id), isOpen = openPop.has(id), row = el("div", "gain" + (isHome(s) ? " homerow" : "")), who = el("div", "who"), words = el("div"), b = el("button", "", `${s.id} ${s.name}`), jump = popJump(d);
-    b.type = "button"; b.dataset.server = id; b.setAttribute("aria-expanded", isOpen); b.onclick = () => { isOpen ? openPop.delete(id) : openPop.add(id); drawPopulations(); $("ulist").querySelector(`[data-server="${id}"]`).focus(); };
-    words.append(b, el("span", "small", `${whole(d.last.v)} players${d.first.t > all.first.t + 864e5 ? `, since ${monthDay(d.first.t)}` : ""}`)); if (jump) words.append(el("span", "small", "Sudden jump, probably a merger"));
-    who.append(planetImg("server" + s.id, 28), words);
-    row.append(who, spark(line(x), all, lo, hi, 30, `Server ${s.id}: ${f(x.value)}`), el("span", "num", f(x.value)));
-    if (!isOpen) return [row];
-    const more = el("div", "popmore"); charts.push([more, d, `Server ${s.id}`, isHome(s)]); return [row, more];
+  drawColumns();
+}
+// ---- Every server in one chart ----
+// A column per server. "Change" and "By grade" take turns: both at once would be too much in one column.
+let usOps = null, popView = "change", popPick = null;
+const pickedServer = () => serverData.servers[popPick] ? popPick : String(homeId());
+// Players at each grade when a server was last read, and the first time.
+function gradesOf(id) {
+  const days = Object.entries(usOps?.[id] || {}).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, r]) => { const n = Object.fromEntries(GRADES.map(g => [g[0], 0])); for (const [l, k] of Object.entries(r.levels)) n[gradeOf(+l)] += k; return { t: +new Date(d + "T12:00"), n, empty: r.empty || 0, total: Object.values(n).reduce((a, b) => a + b, 0) }; });
+  return days.length ? { last: days.at(-1), first: days[0] } : null;
+}
+function drawColumns() {
+  const W = $("ucolumns").clientWidth; if (!W) return;
+  const counted = serverList.filter(s => gradesOf(s.id)).length; if (!counted) popView = "change";
+  $("uview").hidden = !counted; for (const b of $("uview").children) b.setAttribute("aria-pressed", b.dataset.view === popView);
+  for (const b of $("uunit").children) b.setAttribute("aria-pressed", b.dataset.unit === popUnit);
+  const percent = popUnit === "percent", chosenOne = pickedServer(), H = 220, top = 12, left = 46, base = 34, marks = [];
+  const s = svg("svg", { width: W, height: H + top + base, viewBox: `0 0 ${W} ${H + top + base}`, role: "group", "aria-label": popView === "grade" ? "Players at each grade on every US server" : "Change in players on every US server" });
+  const place = n => { const step = (W - left) / n, gap = step > 8 ? 2 : 1; return { step, x: i => left + i * step + gap / 2, w: step - gap }; };
+  // The chosen server has a ring round its column; ours has a marker under it as well.
+  const finish = (list, col, i, from, to, id) => {
+    const cx = col.x(i) + col.w / 2;
+    if (id === chosenOne) s.append(svg("rect", { class: "ring", x: col.x(i) - 2, y: from - 2, width: col.w + 4, height: Math.max(4, to - from + 4), rx: 2 }));
+    if (+id === homeId()) s.append(svg("path", { class: "homemark", d: `M${cx} ${top + H + 5}l5 8h-10z` }), label(Math.min(Math.max(cx, left + 12), W - 12), top + H + 28, id, "middle", "strong"));
+  };
+  if (popView === "grade") {
+    const list = serverList.map(d => ({ d, g: gradesOf(d.id) })).filter(x => x.g).map(x => ({ ...x, high: (x.g.last.n[7] + x.g.last.n[6]) / x.g.last.total }));
+    list.sort((a, b) => percent ? b.high - a.high || a.d.id - b.d.id : b.g.last.total - a.g.last.total);
+    const most = percent ? 1 : Math.max(...list.map(x => x.g.last.total)), col = place(list.length), Y = v => top + H - v / most * H;
+    for (const t of percent ? [0, .25, .5, .75, 1] : ticks(0, most)) s.append(svg("line", { class: "grid", x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, percent ? t * 100 + "%" : short(t), "end"));
+    list.forEach(({ d, g }, i) => {
+      const c = svg("g", { class: "col" }); let at = 0;
+      for (const [k] of GRADES) { const v = percent ? g.last.n[k] / g.last.total : g.last.n[k]; if (v) c.append(svg("rect", { class: "g" + k, x: col.x(i), y: Y(at + v), width: col.w, height: Math.max(0, Y(at) - Y(at + v)) })); at += v; }
+      marks.push({ x: col.x(i) + col.w / 2, g: c, id: String(d.id), title: `Server ${d.id}, ${d.name}`, text: GRADES.filter(([k]) => g.last.n[k]).map(([k]) => `G${k} ${(g.last.n[k] / g.last.total * 100).toFixed(0)}%`).join(", ") + `. ${whole(g.last.total)} players counted.` });
+      s.append(c); finish(list, col, i, Y(percent ? 1 : g.last.total), Y(0), String(d.id));
+    });
+    const mine = list.findIndex(x => isHome(x.d)), sum = list.reduce((n, x) => { for (const [k] of GRADES) n[k] = (n[k] || 0) + x.g.last.n[k]; return n; }, {}), all = Object.values(sum).reduce((a, b) => a + b, 0);
+    $("ucount").textContent = `${percent ? "Most G6 and G7 first" : "Most players counted first"}. ${list.length < serverList.length ? `${list.length} of ${serverList.length} servers read so far; the rest follow within about a week. ` : ""}Across them, ${((sum[7] + sum[6]) / all * 100).toFixed(0)}% are G6 or G7${mine >= 0 ? `, and on Server ${homeId()} ${(list[mine].high * 100).toFixed(0)}%` : ""}. Only alliances with 20 or more members are counted, about once a week.`;
+    $("ukey").replaceChildren(...[...GRADES].map(([k, a, b]) => { const n = el("span"); n.append(el("i", "g" + k), `G${k}`); n.title = `Ops ${a}–${b}`; return n; }));
+  } else {
+    const list = serverList.map(d => ({ d, p: popSeries(d.id) })).filter(x => x.p?.points.length > 1).map(x => ({ ...x, v: percent ? popShare(x.p) : x.p.gain })).sort((a, b) => b.v - a.v || a.d.id - b.d.id);
+    if (!list.length) { $("ucount").textContent = "Changes appear after the next daily reading."; $("ucolumns").replaceChildren(); $("ukey").replaceChildren(); return drawPicked(); }
+    const lo = Math.min(0, ...list.map(x => x.v)), hi = Math.max(0, ...list.map(x => x.v)), col = place(list.length), Y = v => top + (hi - v) / (hi - lo || 1) * H, f = v => percent ? popPct(v) : signed(v, whole);
+    for (const t of new Set([0, ...ticks(lo, hi)])) s.append(svg("line", { class: "grid" + (t ? "" : " zero"), x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, percent ? t + "%" : whole(t), "end"));
+    list.forEach(({ d, p, v }, i) => {
+      const c = svg("g", { class: "col" }), a = Math.min(Y(0), Y(v)), h = Math.max(1.5, Math.abs(Y(v) - Y(0))), jump = popJump(p);
+      c.append(svg("rect", { class: (isHome(d) ? "homemark" : "bar1") + (jump ? " merged" : ""), x: col.x(i), y: a, width: col.w, height: h, rx: Math.min(2, col.w / 3) }));
+      marks.push({ x: col.x(i) + col.w / 2, g: c, id: String(d.id), title: `Server ${d.id}, ${d.name}`, text: `${f(v)} since ${popDay(p.first.t)}, now ${whole(p.last.v)} players.${jump ? " Sudden jump, probably a merger." : ""}` });
+      s.append(c); finish(list, col, i, a, a + h, String(d.id));
+    });
+    const merged = list.filter(x => popJump(x.p)).length;
+    $("ucount").textContent = `${list.filter(x => x.v > 0).length} servers grew and ${list.filter(x => x.v < 0).length} shrank. Select a column to see that server below.`;
+    const k = (c, t) => { const n = el("span"); n.append(el("i", c), t); return n; };
+    $("ukey").replaceChildren(k("", "Other servers"), k("h", `Server ${homeId()}`), ...(merged ? [k("merged", "Sudden jump, probably a merger")] : []));
+  }
+  mount($("ucolumns"), s, marks, { start: marks.findIndex(m => m.id === chosenOne) });
+  s.addEventListener("click", e => { const b = s.getBoundingClientRect(), x = e.clientX - b.left, m = marks.reduce((a, m) => Math.abs(m.x - x) < Math.abs(a.x - x) ? m : a); if (Math.abs(m.x - x) < 24) { popPick = m.id; drawColumns(); } });
+  s.addEventListener("keydown", e => { const m = marks.find(m => m.g === document.activeElement); if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); popPick = m.id; drawColumns(); $("ucolumns").querySelector('[tabindex="0"]').focus({ preventScroll: true }); } });
+  drawPicked();
+}
+function drawPicked() {
+  const id = pickedServer(), d = serverData.servers[id], p = popSeries(id), g = gradesOf(id), grade = popView === "grade";
+  if ($("upick").options.length !== serverList.length) $("upick").replaceChildren(...[...serverList].sort((a, b) => a.id - b.id).map(s => new Option(`${s.id} ${s.name}`, s.id)));
+  $("upick").value = id; $("upicked").textContent = `Server ${id}, ${d.name}`; $("uone").hidden = grade; $("ugrades").hidden = !grade || !g;
+  if (!grade) { $("uabout").textContent = p ? `${whole(p.last.v)} players${popMove(p)}.${popJump(p) ? " The sudden jump is probably a merger." : ""}` : ""; if (p) popChart($("uone"), p, `Server ${id}`, +id === homeId()); return; }
+  if (!g) { $("uabout").textContent = "Its alliances haven't been read yet. That should happen within about a week."; return; }
+  const later = g.first.t < g.last.t, most = Math.max(...Object.values(g.last.n));
+  $("uabout").textContent = `${whole(g.last.total)} of ${whole(d.players)} players counted on ${popDay(g.last.t)}${later ? `. Changes are since ${popDay(g.first.t)}` : ""}. People without an alliance, or in one with fewer than 20 members, aren't included, so the lower grades are likely undercounted.${g.last.empty ? ` We also left out ${plural(g.last.empty, "alliance that looks", "alliances that look")} abandoned, with almost no power.` : ""}`;
+  $("ugrades").replaceChildren(...GRADES.map(([k, a, b]) => {
+    const row = el("div", "gain grade"), who = el("div"), bar = el("div", "gradebar g" + k), num = el("div", "num"), n = g.last.n[k], by = n - g.first.n[k];
+    who.append(el("b", "", `G${k}`), el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%";
+    num.append(el("b", "", whole(n)), el("span", "small", `${(n / g.last.total * 100).toFixed(0)}%${later ? `, ${by ? signed(by, whole) : "no change"}` : ""}`)); row.append(who, bar, num); return row;
   }));
-  for (const c of charts) popChart(...c);
-  $("umore").hidden = list.length <= 10; $("umore").textContent = allPop ? "Show first 10" : `Show all ${list.length}`;
 }
 
 function drawScatter() {
@@ -1244,7 +1300,7 @@ function drawServerTable() {
   $("srows").replaceChildren(...shown.map(d => {
     const tr = el("tr", isHome(d) ? "homerow" : ""), name = el("td", "name"), who = el("div", "who"), a = el("a", "", `${d.id} ${d.name}`);
     a.href = "https://stfc.pro/servers/" + d.id; who.append(planetImg("server" + d.id, 32), a); name.append(who);
-    tr.append(name, ...keys.slice(1).map(k => el("td", "num", d[k] == null ? "–" : (SERVER_STATS[k]?.[1] || whole)(d[k]))));
+    tr.append(name, ...keys.slice(1).map(k => el("td", "num", d[k] == null ? "–" : (k === "grown" ? popPct : SERVER_STATS[k]?.[1] || whole)(d[k]))));
     return tr;
   }));
   $("snorows").hidden = list.length > 0;
@@ -2208,7 +2264,7 @@ const smallState = id => { const { tag, name, server, checked_at, members } = sm
 async function load() {
   // Only the roster itself is essential; the rest of the page copes without the others.
   const turn = ++loading, may = f => f ? get(f).catch(() => null) : null;
-  const [index, check, small] = await Promise.all([may("alliances"), may("status"), may("smaller")]);
+  const [index, check, small, us] = await Promise.all([may("alliances"), may("status"), may("smaller"), may("us_ops")]); usOps = us;
   if (turn !== loading) return; // another alliance was picked meanwhile
   alliances = index; ours = index && Object.keys(index).find(a => index[a].ours) || null; if (!ours) alliances = null;
   smaller = small?.alliances || {}; smallListed = small?.listed || 0;
@@ -2295,8 +2351,9 @@ async function tick() {
   $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
   for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
   $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
-  $("usort").onchange = $("ufind").oninput = drawPopulations; $("umore").onclick = () => { allPop = !allPop; drawPopulations(); };
-  for (const b of $("uunit").children) b.onclick = () => { popUnit = b.dataset.unit; drawPopulations(); };
+  $("upick").onchange = e => { popPick = e.target.value; drawColumns(); };
+  for (const b of $("uview").children) b.onclick = () => { popView = b.dataset.view; drawColumns(); };
+  for (const b of $("uunit").children) b.onclick = () => { popUnit = b.dataset.unit; drawColumns(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawPopulation(); drawOverview(); drawMoves(); } }).observe($("moves"));

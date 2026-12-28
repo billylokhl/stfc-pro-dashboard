@@ -518,6 +518,35 @@ class Tracker(unittest.TestCase):
         self.assertEqual(track.record_ops("2026-01-03T20:00:00Z", P(a=52, b=60, c=30))["moved"], {})
         self.assertEqual(list(track.load(track.OPS, {})), ["2026-01-01", "2026-01-02", "2026-01-03"])
 
+    def test_other_servers_are_counted_by_ops_level_once_a_week_without_names(self):
+        asked, down = [], []
+        rosters = {21: [50, 50, 61], 22: [71], 31: [12, 40]}
+        def get(url):
+            a = int(url.rsplit("/", 1)[1]); asked.append(a)
+            if a in down:
+                raise track.CheckError("down")
+            return page([{**player(a * 100 + n, f"Secret{n}", alliance=a), "level": l} for n, l in enumerate(rosters[a])])
+        def run(day):
+            asked.clear()
+            track.save(track.US / "days" / f"2026-01-{day:02}.json", {"2": {"at": "", "alliances": {"21": [30, 9e8], "22": [20, 9e8], "23": [19, 9e8], "24": [50, 50000]}}, "3": {"at": "", "alliances": {"31": [25, 9e8]}}})
+            with patch.object(track, "ALLIANCE_PAUSE", 0), patch.object(track, "US_OPS_LIMIT", 2):
+                return track.record_us_ops(f"2026-01-{day:02}T20:00:00Z", get)
+        track.save(track.SERVERS, {"servers": {"2": {}, "3": {}}})
+        track.save(track.STATE, {"alliance": {"server": 1}})
+        down.append(22)
+        self.assertEqual((run(1)[0], asked), ([], [21, 22]))  # half a server is never saved
+        self.assertEqual(track.load(track.US_OPS, None), {})
+        down.clear()
+        self.assertEqual((run(1)[0], asked), (["2"], [21, 22]))  # a small alliance and an abandoned one are left out; server 3 waits
+        self.assertEqual((run(2)[0], asked), (["3"], [31]))
+        self.assertEqual((run(3)[0], asked), ([], []))
+        self.assertEqual(run(8)[0], ["2"])
+        text = track.US_OPS.read_text()
+        self.assertEqual(json.loads(text)["2"]["2026-01-01"], {"levels": {"50": 2, "61": 1, "71": 1}, "alliances": 2, "empty": 1})
+        self.assertNotIn("Secret", text)
+        with patch.object(track, "US_OPS_DAY", 0):
+            self.assertEqual((run(20)[0], asked), ([], []))
+
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
