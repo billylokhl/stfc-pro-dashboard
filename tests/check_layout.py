@@ -41,6 +41,12 @@ PROBLEMS = """() => {
   for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
     if (seen(s) && !document.querySelector(`#jumps a[data-to="${s.id}"]`)) out.push("not on the section bar: " + s.id);
   }
+  // Two elements with one id: the script fills the first and the other stays empty.
+  const ids = [...document.querySelectorAll("[id]")].map(e => e.id);
+  for (const id of ids.filter((id, i) => ids.indexOf(id) !== i)) out.push("id used twice: " + id);
+  for (const t of document.querySelectorAll("table")) {
+    if (seen(t) && t.tBodies[0] && !t.tBodies[0].rows.length && ![...t.closest("section").querySelectorAll(".empty")].some(seen)) out.push("a table with no rows: " + t.closest("section").id);
+  }
   return [...new Set(out)];
 }"""
 

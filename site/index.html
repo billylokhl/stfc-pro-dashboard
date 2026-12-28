@@ -75,7 +75,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .key i.unknown { border-radius: 2px; width: 1rem; background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 6px); }
 .chart .gone1 { fill: var(--bad); }
 .bar label { color: var(--muted); }
-.pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; }
 tr.homerow td { background: color-mix(in srgb, var(--home) 18%, var(--surface)); }
 tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .6rem; }
 .notice { background: var(--warn-bg); padding: .75rem 1rem; margin-top: 1.25rem; border-radius: 4px; }
@@ -297,7 +297,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     <section class="panel" id="small-roster">
       <h2>Members</h2>
       <p class="count" style="max-width: 80ch">Small alliances are read about once a day. This one's full roster and its history appear after its next reading.</p>
-      <div class="scroll"><table><thead><tr><th class="first">Name</th><th class="num wide">Ops</th><th class="num">Power</th><th class="num">Max power</th></tr></thead><tbody id="srows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th class="first">Name</th><th class="num wide">Ops</th><th class="num">Power</th><th class="num">Max power</th></tr></thead><tbody id="smallrows"></tbody></table></div>
       <button id="srmore" class="plain more" type="button"></button>
     </section>
     <section class="ladder" id="ops-levels">
@@ -395,6 +395,19 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </div>
     </div>
     <div id="moves" hidden>
+      <section class="panel chart" id="population">
+        <h2>Population</h2>
+        <p class="lead" id="nlead" role="status"></p>
+        <div class="views" id="nspan" role="group" aria-label="Time period"></div>
+        <div id="nchart"></div>
+        <p class="count" id="nnote" style="margin-top: 1rem; max-width: 80ch"></p>
+        <div id="grades" hidden>
+          <h3 style="margin-top: 1.75rem">By grade</h3>
+          <p class="count" id="gnote" role="status"></p>
+          <div class="gains" id="glist"></div>
+          <p class="count" id="gwhy" style="margin-top: 1rem; max-width: 80ch"></p>
+        </div>
+      </section>
       <div id="overview" hidden>
       <section class="panel chart" id="power-balance">
         <h2>Balance of power</h2>
@@ -403,13 +416,6 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count ptime"></p>
         <div id="bchart"></div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Each line is an alliance's share of all the power held by the alliances we follow, using the last check of each day. Power is what players have at that moment, so one strong player can move it a lot for a few hours. Max power is the most each player has ever had, so it is steadier.</p>
-      </section>
-      <section class="panel" id="depth">
-        <div class="bar"><h2>Depth</h2><div class="controls"><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
-        <p class="count">How much of each alliance's power its strongest members hold. Alliances with few members rely on them more.</p>
-        <div class="gains" id="drows"></div>
-        <button id="dall" class="plain more" type="button" hidden></button>
-        <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
       </section>
       <section class="panel" id="strongest">
         <div class="bar"><h2>Strongest players</h2><div class="controls"><div class="switch unit" id="ttop" role="group" aria-label="How many players"><button type="button" data-top="50">Top 50</button><button type="button" data-top="100">Top 100</button><button type="button" data-top="200">Top 200</button></div><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
@@ -433,19 +439,6 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day.</p>
       </section>
       </div>
-      <section class="panel chart" id="population">
-        <h2>Population</h2>
-        <p class="lead" id="nlead" role="status"></p>
-        <div class="views" id="nspan" role="group" aria-label="Time period"></div>
-        <div id="nchart"></div>
-        <p class="count" id="nnote" style="margin-top: 1rem; max-width: 80ch"></p>
-        <div id="grades" hidden>
-          <h3 style="margin-top: 1.75rem">By grade</h3>
-          <p class="count" id="gnote" role="status"></p>
-          <div class="gains" id="glist"></div>
-          <p class="count" id="gwhy" style="margin-top: 1rem; max-width: 80ch"></p>
-        </div>
-      </section>
       <section class="panel chart" id="flow">
         <h2>Who moved where</h2>
         <p class="lead" id="mlead" role="status"></p>
@@ -460,6 +453,10 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="key" id="mkey"><span><i></i>Between other alliances</span><span><i class="h"></i><span id="mours"></span></span></p>
         <p class="count" id="melse" hidden>Elsewhere means we hadn't seen them in an alliance on this server. They may have had none, come from another server, or be new to the game. Until late December 2026 it could also mean a small alliance, because we didn't read those yet.</p>
       </section>
+      <section class="panel" id="net-gains">
+        <h2>Gains and losses</h2>
+        <div class="scroll"><table class="nets"><thead><tr><th class="first">Alliance</th><th class="num">Joined</th><th class="num">Left</th><th class="num">Net</th><th class="wide"></th></tr></thead><tbody id="mnets"></tbody></table></div>
+      </section>
       <section class="panel" id="move-list">
         <div class="bar"><h2>Every move</h2>
           <div class="controls"><input id="msearch" type="search" placeholder="Find a player" aria-label="Find a player"><select id="mwho" aria-label="Alliance"></select></div></div>
@@ -468,16 +465,19 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <ul class="movelist" id="mlist"></ul>
         <button id="mmore" class="plain more" type="button"></button>
       </section>
-      <section class="panel" id="net-gains">
-        <h2>Gains and losses</h2>
-        <div class="scroll"><table class="nets"><thead><tr><th class="first">Alliance</th><th class="num">Joined</th><th class="num">Left</th><th class="num">Net</th><th class="wide"></th></tr></thead><tbody id="mnets"></tbody></table></div>
-      </section>
       <section class="panel chart" id="arrivals">
         <div class="bar"><h2>Joined and left</h2><div class="controls"><select id="awho" aria-label="Alliance to show"></select><div class="switch unit" id="ayears" role="group" aria-label="Months to show"><button type="button" data-months="all">All years</button><button type="button" data-months="12">12 months</button></div></div></div>
         <p class="count" id="acount" role="status"></p>
         <div id="amonths"></div>
         <p class="key"><span><i id="akey"></i>Joined</span><span><i class="gone"></i>Left</span><span><i class="unknown"></i>Departures not recorded</span></p>
         <p class="count" style="max-width: 80ch">Joining dates come from stfc.pro and cover today's members, so people who joined and left before we began recording are missing and older months look smaller than they were. Departures are counted only since then, so don't read earlier months as a net gain. A tall bar can be a merger, but it can also be stfc.pro catching up with its records.</p>
+      </section>
+      <section class="panel" id="depth" hidden>
+        <div class="bar"><h2>Depth</h2><div class="controls"><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
+        <p class="count">How much of each alliance's power its strongest members hold. Alliances with few members rely on them more.</p>
+        <div class="gains" id="drows"></div>
+        <button id="dall" class="plain more" type="button" hidden></button>
+        <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
       </section>
     </div>
     <div id="servers" hidden>
@@ -490,6 +490,12 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="rankby" role="group" aria-label="Rank servers by"></div>
         <div id="ranking"></div>
         <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span></p>
+      </section>
+      <section class="panel" id="all-servers">
+        <div class="bar"><h2>All servers</h2><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
+        <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
+        <button id="sall" class="plain more" type="button" hidden></button>
+        <p id="snorows" class="empty" hidden>No server matches. Try a number or a name.</p>
       </section>
       <section class="panel chart" id="server-population">
         <h2>Population</h2>
@@ -507,23 +513,17 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="gains" id="ugrades"></div>
       </section>
       <div class="pair">
-        <section class="panel chart" id="compare-servers">
-          <div class="bar"><h2>Compare two stats</h2><div class="controls"><select id="sy" aria-label="Vertical stat"></select><label for="sx">against</label><select id="sx" aria-label="Horizontal stat"></select></div></div>
-          <div id="scatter"></div>
-          <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span><span>Dashed lines are medians</span></p>
-        </section>
         <section class="panel chart" id="servers-opened">
           <h2>When servers opened</h2>
           <div id="opened"></div>
           <p class="key"><span><i></i>Servers opened</span><span><i class="h"></i>Year of <span class="homelabel"></span></span></p>
         </section>
+        <section class="panel chart" id="compare-servers">
+          <div class="bar"><h2>Compare two stats</h2><div class="controls"><select id="sy" aria-label="Vertical stat"></select><label for="sx">against</label><select id="sx" aria-label="Horizontal stat"></select></div></div>
+          <div id="scatter"></div>
+          <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span><span>Dashed lines are medians</span></p>
+        </section>
       </div>
-      <section class="panel" id="all-servers">
-        <div class="bar"><h2>All servers</h2><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
-        <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
-        <button id="sall" class="plain more" type="button" hidden></button>
-        <p id="snorows" class="empty" hidden>No server matches. Try a number or a name.</p>
-      </section>
     </div>
   </main>
   <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span> Visits are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>.</footer>
@@ -962,7 +962,7 @@ function drawSmallRoster() {
   $("alliance").classList.toggle("tiny", bare); $("daily").hidden = !isSmall(chosen) || bare;
   $("changes").hidden = isSmall(chosen) && members.length < 2 && !events.length; if (!bare) return;
   const list = [...members].sort((a, b) => b.power - a.power);
-  $("srows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
+  $("smallrows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
     const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div", "", m.name); words.append(el("span", "small narrow", `Ops ${m.level}`));
     who.append(planetImg(m.id, 28), words); name.append(who); tr.append(name, el("td", "num wide", m.level), el("td", "num", big(m.power)), el("td", "num", big(m.max_power))); return tr;
   }));
@@ -1872,10 +1872,10 @@ async function drawOverview() {
     const fresh = !everyone, at = lastCheck;
     const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null)]).catch(() => null);
     if (got) { opsDays = got[3]; drawPopulation(); }
-    if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = !everyone; if (!everyone) return; }
+    if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = $("depth").hidden = !everyone; if (!everyone) return; }
     else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); }
     if (page !== "moves") return;
-    $("overview").hidden = false;
+    $("overview").hidden = $("depth").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
   }
   for (const b of document.querySelectorAll("[data-strength] button")) b.setAttribute("aria-pressed", b.dataset.by === strength);
