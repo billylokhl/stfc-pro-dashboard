@@ -757,7 +757,7 @@ const SERVER_STATS = {
   players: ["Players", whole], avg_level: ["Average level", dec], total_power: ["Total power", big], power_each: ["Power per player", big],
   win_rate: ["Incursion win rate", pct], age: ["Server age (years)", dec],
 };
-const SERVER_HEADS = { id: "Server", players: "Players", grown: "Change since June 1", ...Object.fromEntries(Object.entries(SERVER_STATS).map(([k, v]) => [k, v[0]])), wins: "Wins", losses: "Losses" };
+const SERVER_HEADS = { id: "Server", players: "Players", grown: "Change", ...Object.fromEntries(Object.entries(SERVER_STATS).map(([k, v]) => [k, v[0]])), wins: "Wins", losses: "Losses" };
 let page = "alliance", serverData, serverHistory, serverList = [], rankBy = "players", serverSort = { key: "players", dir: -1 };
 
 function derive(s, at) {
@@ -1088,7 +1088,7 @@ function drawRanking() {
 }
 
 // ---- Population ----
-// One reading a day, kept with the server comparison, plus one from June 1, 2026.
+// One reading a day, kept with the server comparison.
 const POP_SPANS = ["7", "30", "90", "0"], POP_NOTE = "This is stfc.pro's own count, read once a day. It doesn't say who it includes, and its player lists show fewer people, so trust the trend more than the exact number.";
 let popSpan = "0", popUnit = "percent";
 const popDay = t => shortDate(new Date(t));
@@ -1216,7 +1216,11 @@ function drawColumns() {
       s.append(c); finish(list, col, i, a, a + h, String(d.id));
     });
     const merged = list.filter(x => popJump(x.p)).length;
-    $("ucount").textContent = `${list.filter(x => x.v > 0).length} servers grew and ${list.filter(x => x.v < 0).length} shrank. Select a column to see that server below.`;
+    // Servers that opened, or were first read, after the period began are measured from their own first reading.
+    const start = popSeries().first.t, late = list.filter(x => x.p.first.t > start + 864e5), groups = {};
+    for (const x of late) (groups[popDay(x.p.first.t)] ||= []).push(x.d.id);
+    const names = new Intl.ListFormat("en"), since = Object.entries(groups).map(([day, ids]) => `${ids.length === 1 ? "Server" : "Servers"} ${names.format(ids.sort((a, b) => a - b).map(String))} ${ids.length === 1 ? "is" : "are"} counted from ${day}, our first reading of ${ids.length === 1 ? "it" : "them"}.`).join(" ");
+    $("ucount").replaceChildren(el("b", "", `Since ${popDay(start)}`), `, ${list.filter(x => x.v > 0).length} servers grew and ${list.filter(x => x.v < 0).length} shrank. ${since ? since + " " : ""}Select a column to see that server below.`);
     const k = (c, t) => { const n = el("span"); n.append(el("i", c), t); return n; };
     $("ukey").replaceChildren(k("", "Other servers"), k("h", `Server ${homeId()}`), ...(merged ? [k("merged", "Sudden jump, probably a merger")] : []));
   }
@@ -2298,7 +2302,7 @@ async function load() {
   $("rank").replaceChildren(new Option("All ranks", ""), ...RANKS.filter(r => r === picked || members.some(m => m.rank === r)).map(r => new Option(r)));
   $("rank").value = picked;
   $("main").hidden = false;
-  serverList = readServers();
+  serverList = readServers(); if (serverHistory?.length) SERVER_HEADS.grown = `Change since ${monthDay(new Date(serverHistory[0].date + "T12:00"))}`;
   $("switch").hidden = !serverList.length;
   if (!linkUsed) { linkUsed = true; useLink(); }
   drawPicker(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
