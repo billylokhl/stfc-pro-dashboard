@@ -58,6 +58,7 @@ h2 { font-size: 1.5rem; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
 .g7 { fill: light-dark(#c4166e, #f0509a); } i.g7, .gradebar.g7 { background: light-dark(#c4166e, #f0509a) !important; } .g6 { fill: light-dark(#a04bd0, #cf97fa); } i.g6, .gradebar.g6 { background: light-dark(#a04bd0, #cf97fa) !important; } .g5 { fill: light-dark(#3b3fb0, #6460e4); } i.g5, .gradebar.g5 { background: light-dark(#3b3fb0, #6460e4) !important; } .g4 { fill: light-dark(#4aa3ea, #5fb8f7); } i.g4, .gradebar.g4 { background: light-dark(#4aa3ea, #5fb8f7) !important; } .g3 { fill: light-dark(#1b9e86, #24a38b); } i.g3, .gradebar.g3 { background: light-dark(#1b9e86, #24a38b) !important; } .g2 { fill: light-dark(#9fce45, #a5cf4c); } i.g2, .gradebar.g2 { background: light-dark(#9fce45, #a5cf4c) !important; } .g1 { fill: light-dark(#a9b7c2, #5f717d); } i.g1, .gradebar.g1 { background: light-dark(#a9b7c2, #5f717d) !important; } #ucolumns [class^=g] { stroke: var(--surface); stroke-width: .75; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
 .cut { fill: var(--surface); }
+.gnone { fill: url(#nograde); }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -419,11 +420,12 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <section class="panel chart" id="population">
         <h2>Population</h2>
         <p class="lead" id="nlead" role="status"></p>
-        <div class="views" id="nspan" role="group" aria-label="Time period"></div>
+        <div class="bar" style="margin-top: 1rem"><div class="views" id="nspan" role="group" aria-label="Time period" style="margin: 0"></div><div class="switch unit" id="nview" role="group" aria-label="What to show"><button type="button" data-view="total">Total</button><button type="button" data-view="grade">By grade</button></div></div>
         <div id="nchart"></div>
+        <p class="key" id="nkey" hidden></p>
         <p class="count" id="nnote" style="margin-top: 1rem; max-width: 80ch"></p>
         <div id="grades" hidden>
-          <h3 style="margin-top: 1.75rem">By grade</h3>
+          <h3 style="margin-top: 1.75rem">Each grade</h3>
           <p class="count" id="gnote" role="status"></p>
           <div class="gains" id="glist"></div>
           <p class="count" id="gwhy" style="margin-top: 1rem; max-width: 80ch"></p>
@@ -900,7 +902,7 @@ const SETTINGS = {
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
-  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS) },
+  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]) },
   "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
@@ -1147,14 +1149,45 @@ function drawPopulation() {
   const id = alliances && alliances[ours].server, d = id && popSeries(id); $("population").hidden = !d; if (!d) return;
   popButtons($("nspan"), drawPopulation);
   $("nlead").replaceChildren(el("b", "", `${whole(d.last.v)} players`), ` on Server ${id}${popMove(d)}.`);
-  popChart($("nchart"), d, `Server ${id}`, true); $("nnote").textContent = popNotes(d) + POP_NOTE; drawGrades(id);
+  const grade = homeView === "grade" && !!Object.keys(opsDays || {}).length; $("nview").hidden = !Object.keys(opsDays || {}).length;
+  for (const b of $("nview").children) b.setAttribute("aria-pressed", (b.dataset.view === "grade") === grade);
+  $("nkey").hidden = !grade;
+  if (grade) popGrades($("nchart"), d, id); else { popChart($("nchart"), d, `Server ${id}`, true); $("nnote").textContent = popNotes(d) + POP_NOTE; }
+  drawGrades(id);
+}
+// The same readings as columns, one a day, split by grade. Whoever we can't place is striped, never left out,
+// so a column is always stfc.pro's own total.
+function popGrades(box, d, id) {
+  const W = box.clientWidth; if (!W) return;
+  const DAY = 864e5, slots = Math.round((d.to - d.from) / DAY) + 1, H = 260, top = 26, left = 46, base = top + H, step = (W - left) / slots, w = Math.max(1, Math.min(step - (step > 8 ? 2 : step > 3 ? 1 : 0), 72)), Y = v => base - v / most * H;
+  const rows = d.points.map(p => { const levels = opsDays[isoOf(p.t)]?.levels, n = levels && gradeTally(levels), known = n ? Object.values(n).reduce((a, b) => a + b, 0) : 0; return { ...p, n, known, all: Math.max(p.v, known) }; }), most = Math.max(...rows.map(r => r.all));
+  const s = svg("svg", { width: W, height: base + 28, viewBox: `0 0 ${W} ${base + 28}`, role: "group", "aria-label": `Players on Server ${id} each day, by grade` }), marks = [];
+  const stripes = svg("pattern", { id: "nograde", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }), defs = svg("defs", {});
+  stripes.append(svg("rect", { width: 6, height: 6, style: "fill: light-dark(#e6edf1, #1d303e)" }), svg("rect", { width: 2, height: 6, style: "fill: light-dark(#c3d0d9, #34495a)" })); defs.append(stripes); s.append(defs);
+  for (const t of ticks(0, most)) s.append(svg("line", { class: "grid", x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, whole(t), "end"));
+  const every = Math.ceil(64 / step), lastAt = slots - 1;
+  for (const r of rows) {
+    const at = Math.round((r.t - d.from) / DAY), x = left + at * step + (step - w) / 2, c = svg("g", { class: "col" }); let sum = 0;
+    c.append(svg("rect", { class: "hit", x: left + at * step, y: top, width: step, height: H }));
+    for (const [k, v] of [...GRADES.map(([g]) => ["g" + g, r.n?.[g] || 0]), ["gnone", r.all - r.known]]) { if (v) c.append(svg("rect", { class: k, x, y: Y(sum + v), width: w, height: Math.max(0, Y(sum) - Y(sum + v)) })); sum += v; }
+    marks.push({ x: x + w / 2, g: c, title: popDay(r.t), text: r.n ? `${whole(r.all)} players: ${GRADES.filter(([g]) => r.n[g]).map(([g]) => `G${g} ${whole(r.n[g])}`).join(", ")}, not known ${whole(r.all - r.known)}.` : `${whole(r.v)} players. We weren't counting grades yet.` });
+    s.append(c);
+    if ((lastAt - at) % every === 0) { const end = lastAt - at === 0 && every > 1; s.append(label(end ? W : left + at * step + step / 2, base + 20, monthDay(new Date(r.t)), end ? "end" : "middle")); }
+  }
+  s.append(svg("line", { class: "grid zero", x1: left, x2: W, y1: base, y2: base }));
+  mount(box, s, marks, { start: marks.length - 1 });
+  $("nkey").replaceChildren(...[...GRADES.map(([g, a, b]) => ["g" + g, `G${g}`, `Ops ${a}–${b}`]), ["unknown", "Grade not known", ""]].map(([c, text, title]) => { const n = el("span"); n.append(el("i", c), text); if (title) n.title = title; return n; }));
+  const first = rows.find(r => r.n), latest = rows.findLast(r => r.n);
+  $("nnote").textContent = !first ? "We have no grades for this period." : `${rows[0].n ? "" : `We began counting grades on ${popDay(first.t)}, so earlier columns are all striped. `}${latest.all > latest.known ? `On ${popDay(latest.t)}, the striped part is the ${whole(latest.all - latest.known)} players stfc.pro counts who weren't in any alliance we could read. We don't know their ops level. ` : ""}Small changes are easier to see under Each grade.`;
 }
 // Grade: first and last ops level. Ops 15 for G2 is our best guess; the rest come from Scopely.
 const GRADES = [[7, 71, 80], [6, 61, 70], [5, 51, 60], [4, 40, 50], [3, 26, 39], [2, 15, 25], [1, 1, 14]], gradeOf = n => (GRADES.find(g => n >= g[1]) || GRADES.at(-1))[0];
-let opsDays = null;
+let opsDays = null, homeView = "total";
+const gradeTally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
+const isoOf = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
 function drawGrades(server) {
   const days = Object.keys(opsDays || {}).sort().map(d => ({ t: +new Date(d + "T12:00"), ...opsDays[d] })); $("grades").hidden = !days.length; if (!days.length) return;
-  const tally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
+  const tally = gradeTally;
   const last = days.at(-1), from = +popSpan ? last.t - popSpan * 864e5 : days[0].t, shown = days.filter(d => d.t >= from - 72e5), first = shown[0], counts = shown.map(d => ({ t: d.t, n: tally(d.levels) }));
   const total = Object.values(last.levels).reduce((n, k) => n + k, 0), most = Math.max(...Object.values(counts.at(-1).n)), many = shown.length > 1;
   const up = {}, down = {}, joined = {}, left = {}, add = (box, more) => { for (const g in more) box[g] = (box[g] || 0) + more[g]; };
@@ -2383,6 +2416,7 @@ async function tick() {
   for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
   $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
   $("upick").onchange = e => { popPick = e.target.value; drawColumns(); };
+  for (const b of $("nview").children) b.onclick = () => { homeView = b.dataset.view; drawPopulation(); };
   for (const b of $("uview").children) b.onclick = () => { popView = b.dataset.view; drawColumns(); };
   for (const b of $("uunit").children) b.onclick = () => { popUnit = b.dataset.unit; drawColumns(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
