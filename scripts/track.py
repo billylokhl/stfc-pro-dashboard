@@ -488,17 +488,32 @@ def record_other(html, alliance_id, known, now):
         if parse_time(now) - parse_time(since) < BELIEVE_AFTER:
             return entry
     entry.pop("doubt_since", None)
+    save_roster(where, state, previous, events, now, bool(players))
+    return {**renamed(entry, state, now), **summary(state)}
+
+
+def save_roster(where, state, previous, events, now, found=True):
+    """Save a roster with what changed since the last one. `found` is False for an alliance with nobody left."""
     new_events = []
     if previous:
-        if players:
+        if found:
             keep_unconfirmed(previous, state, now)
         new_events = diff(previous["members"], state["members"], now)
     state["tracking_since"] = previous["tracking_since"] if previous else now
     save(where / "events.json", events + new_events, compact=True)
-    if players:
+    if found:
         save(where / "history.json", extend_history(load(where / "history.json", {"times": [], "members": {}}), state), compact=True)
     save(where / "state.json", state, compact=True)
-    return {**renamed(entry, state, now), **summary(state)}
+
+
+def grown(alliance_id, now):
+    """A small alliance is big enough to follow. Its daily readings are too far apart for Activity, so that starts afresh."""
+    where = folder(alliance_id)
+    state = load(where / "state.json", None)
+    if state:
+        save(where / "state.json", {**state, "tracking_since": now}, compact=True)
+        if (where / "history.json").exists():
+            (where / "history.json").replace(where / "daily.json")
 
 
 def renamed(entry, state, now):
@@ -567,6 +582,8 @@ def record_alliances(now, get=None):
             problems.append(str(e))
             down = True
             break
+        if str(i) not in index and "Alliance Not Found" not in html:
+            grown(i, now)
         try:
             index[str(i)] = record_other(html, i, index.get(str(i), {}), now)
         except CheckError as e:
@@ -595,6 +612,7 @@ def record_alliances(now, get=None):
 
 def record_small(now, listed, index, server, get=None):
     """Read who is in the alliances too small to follow, a share of them each run and each about once a day.
+    Each has its own folder like the ones we follow, except that its history has one point a day at most.
 
     `gone` remembers people who dropped off a list, as [alliance, last seen there, noticed], for as
     long as a move takes to settle: they may turn up in an alliance we follow."""
@@ -612,7 +630,7 @@ def record_small(now, listed, index, server, get=None):
             del known[i]
         elif listed and i not in wanted:
             let_go(a)
-    due = sorted((i for i in wanted if parse_time(now) - parse_time(known.get(i, {}).get("checked_at", old)) > SMALL_EVERY),
+    due = sorted((i for i in wanted if not (folder(int(i)) / "state.json").exists() or parse_time(now) - parse_time(known.get(i, {}).get("checked_at", old)) > SMALL_EVERY),
                  key=lambda i: (known.get(i, {}).get("checked_at", old), -wanted[i]["power"]))[:SMALL_LIMIT]
     empty, problem = 0, None
     for i in due:
@@ -627,9 +645,12 @@ def record_small(now, listed, index, server, get=None):
         players = parse_players(html, int(i))
         a = known.setdefault(i, {"id": int(i), "members": {}, "checked_at": now})
         if players:
-            members = build_state(players, trust_count=True)["members"]
-            if len(players) >= max(number(p.get("alliance_totalplayers")) or 0 for p in players.values()):
-                let_go(a, members)
+            state, where = build_state(players, trust_count=True), folder(int(i))
+            members = dict(state["members"])
+            save_roster(where, state, load(where / "state.json", None), load(where / "events.json", []), now)
+            # Some pages always list fewer people than they count. There, someone is gone once a later reading agrees.
+            whole = len(players) >= max(number(p.get("alliance_totalplayers")) or 0 for p in players.values())
+            let_go(a, members if whole else state["members"])
             for m in members:
                 gone.pop(m, None)
                 for other in known.values():

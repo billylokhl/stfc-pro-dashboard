@@ -444,6 +444,24 @@ class Tracker(unittest.TestCase):
         now[7] = now[7] + [(61, "2026-01-05")]
         self.assertEqual(self.alliances(115, now)[1][-1], ("61", 0, 7, None, None))
 
+    def test_small_alliances_keep_a_daily_history_until_they_grow(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        base = {us: [(1, old)], 7: [(i, old) for i in range(11, 21)], 8: [(i, old) for i in range(21, 31)], 50: [(51, old), (52, old), (53, old)]}
+        read = lambda f: json.loads((track.folder(50) / f).read_text())
+        self.alliances(0, base)
+        self.assertEqual((len(read("state.json")["members"]), read("events.json"), len(read("history.json")["times"])), (3, [], 1))
+        self.alliances(25, {**base, 50: base[50][:2]})
+        self.assertEqual(read("events.json"), [])  # one reading isn't enough to say they left
+        self.alliances(50, {**base, 50: base[50][:2]})
+        self.assertEqual([(e["type"], e["id"]) for e in read("events.json")], [("left", "53")])
+        self.assertEqual(len(read("history.json")["times"]), 3)
+        big = {**base, 50: base[50][:2] + [(i, old) for i in range(60, 68)]}
+        index, moves, _ = self.alliances(75, big)
+        self.assertEqual((index["50"]["members"], moves), (10, []))  # nobody moved: we had not been watching them
+        self.assertEqual((len(read("history.json")["times"]), len(read("daily.json")["times"])), (1, 3))
+        self.assertEqual(read("state.json")["tracking_since"], "2026-01-04T03:00:00Z")
+        self.assertNotIn("50", json.loads(track.SMALLER.read_text())["alliances"])
+
     def test_an_outage_leaves_smaller_alliances_alone(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         base = {us: [(1, old)], 7: [(i, old) for i in range(11, 21)], 8: [(i, old) for i in range(21, 31)], 50: [(51, old)]}
