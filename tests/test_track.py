@@ -472,7 +472,7 @@ class Tracker(unittest.TestCase):
         self.alliances(31, base, broken=(50,))  # a page with nobody on it: keep who we had
         self.assertEqual(list(json.loads(track.SMALLER.read_text())["alliances"]["50"]["members"]), ["51"])
 
-    def test_other_servers_are_read_once_a_day_away_from_our_own_checks(self):
+    def test_other_servers_are_read_once_a_day(self):
         start, asked = datetime(2026, 1, 1, 12, tzinfo=timezone.utc), []
         lists = {2: {5: ("A", 10), 6: ("B", 3), 7: ("C", 1), 8: ("D", 1)}, 3: {9: ("E", 4)}, 4: {4: ("F", 2)}}
         def get(url):
@@ -488,7 +488,6 @@ class Tracker(unittest.TestCase):
         track.save(track.SERVERS, {"servers": {i: {} for i in "1234"}})
         track.save(track.STATE, {"alliance": {"server": 1}})
         track.save(track.DIRECTORY, {"checked_at": track.iso(start), "alliances": {"77": {"tag": "US", "name": "Us", "members": 9, "power": 90}}})
-        self.assertEqual((run(0.2)[0], asked), ([], []))  # too soon after our own check
         self.assertEqual(run(1)[0], ["2", "3"])
         self.assertEqual(run(2)[0], ["4"])  # the rest, and nobody twice
         self.assertEqual((run(3)[0], asked), ([], []))

@@ -58,9 +58,9 @@ OTHERS = {
 }
 # Every US server's list of alliances, kept for the day the page covers more than our server.
 US = DATA / "us"  # days/<Pacific day>.json and names/<server>.json; not published
-US_LIMIT, US_EVERY, US_QUIET = 25, timedelta(hours=20), timedelta(minutes=30)  # servers per run; how often each; how long to stay clear of our own checks
+US_LIMIT, US_EVERY = 25, timedelta(hours=20)  # servers per run; how often each
 US_OPS = DATA / "us_ops.json"  # {server: {day: how many players at each ops level}}
-US_OPS_LIMIT, US_OPS_DAY = 45, 10  # alliance pages per run, and servers per day
+US_OPS_LIMIT, US_OPS_DAY = 75, 10  # alliance pages per run, and servers per day
 EMPTY_POWER = 10_000  # an alliance averaging less than this per member looks abandoned: Server 13 lists dozens at about 1,000
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
@@ -559,9 +559,6 @@ def record_us(now, get=None):
     A day's file has {server: {at, alliances: {ID: [members, power]}}}. Names are kept apart, because they rarely change."""
     servers, home = load(SERVERS, {"servers": {}})["servers"], load(STATE, {"alliance": {"server": None}})["alliance"]["server"]
     directory = load(DIRECTORY, {"alliances": {}})
-    ours = [t for t in (directory.get("checked_at"), *(a.get("checked_at") for a in load(ALLIANCES, {}).values())) if t]
-    if ours and parse_time(now) - parse_time(max(ours)) < US_QUIET:
-        return [], ["our own server was read less than half an hour ago; leaving stfc.pro alone for now"]
     path = US / "days" / f"{parse_time(now).astimezone(DAY_ZONE).date()}.json"
     today, latest = load(path, {}), {}
     for f in sorted((US / "days").glob("*.json"))[-4:]:
@@ -1122,8 +1119,6 @@ def main(command):
     if command == "us":
         done, problems = record_us(iso(datetime.now(timezone.utc)))
         print(f"{len(done)} servers read: {', '.join(done) or 'none'}", *problems, sep="\n")
-        if problems and "our own server" in problems[0]:
-            return
         if problems and not done:
             raise CheckError("no server could be read")
         if not problems:  # after any trouble, leave stfc.pro alone until next time
