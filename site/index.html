@@ -58,7 +58,11 @@ h2 { font-size: 1.5rem; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
 .g7 { fill: light-dark(#c4166e, #f0509a); } i.g7, .gradebar.g7 { background: light-dark(#c4166e, #f0509a) !important; } .g6 { fill: light-dark(#a04bd0, #cf97fa); } i.g6, .gradebar.g6 { background: light-dark(#a04bd0, #cf97fa) !important; } .g5 { fill: light-dark(#3b3fb0, #6460e4); } i.g5, .gradebar.g5 { background: light-dark(#3b3fb0, #6460e4) !important; } .g4 { fill: light-dark(#4aa3ea, #5fb8f7); } i.g4, .gradebar.g4 { background: light-dark(#4aa3ea, #5fb8f7) !important; } .g3 { fill: light-dark(#1b9e86, #24a38b); } i.g3, .gradebar.g3 { background: light-dark(#1b9e86, #24a38b) !important; } .g2 { fill: light-dark(#9fce45, #a5cf4c); } i.g2, .gradebar.g2 { background: light-dark(#9fce45, #a5cf4c) !important; } .g1 { fill: light-dark(#a9b7c2, #5f717d); } i.g1, .gradebar.g1 { background: light-dark(#a9b7c2, #5f717d) !important; } #ucolumns [class^=g] { stroke: var(--surface); stroke-width: .75; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
 .cut { fill: var(--surface); }
-.picknote { display: flex; align-items: center; gap: .75rem; min-height: 2.5rem; margin: 1rem 0; color: var(--muted); } .picknote p { margin: 0; } .picknote b { color: var(--ink); font-weight: 600; } .picknote button { padding: .25rem .75rem; }
+.picknote { margin: 1rem 0; color: var(--muted); } .picknote:has(#rtiles:not([hidden])) { padding: 1rem 1.25rem 1.25rem; border-radius: 6px; background: color-mix(in srgb, var(--mark) 12%, var(--surface)); }
+@media (max-width: 34rem) { .picknote:has(#rtiles:not([hidden])) { padding: .75rem .9rem 1rem; } }
+.pickhead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.5rem; } .pickhead p { margin: 0; } .pickhead .who { color: var(--ink); font-size: 1.15rem; font-weight: 600; } .pickhead button { padding: .25rem .75rem; }
+#rtiles { margin-top: .75rem; gap: 1rem 1.25rem; } #rtiles b { font-size: 1.35rem; color: var(--ink); } #rtiles div.now { position: relative; } #rtiles div.now::before { content: ""; position: absolute; inset: .15rem auto .15rem -.75rem; width: 3px; border-radius: 2px; background: var(--mark); }
+#rtiles:has(table) { display: block; } #rtiles[hidden] { display: none; } #rtiles table { width: 100%; font-size: .875rem; } #rtiles :is(th, td) { padding: .3rem 0 .3rem .4rem; text-align: right; white-space: nowrap; background: none; } #rtiles :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; } #rtiles td:nth-child(2) { color: var(--ink); font-weight: 600; } #rtiles tr.now td { color: var(--ink); } #rtiles tr.now td:first-child { font-weight: 600; } #rtiles p { margin: .6rem 0 0; }
 #all-servers, .part { padding-top: 1.25rem; border-top: 1px solid var(--line); scroll-margin-top: var(--jump, 0px); } .part { margin-top: 1.75rem; }
 #ranking svg { cursor: pointer; } .none1 { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; } #srows tr.gap { cursor: default; } #srows tr.gap td { padding-block: .35rem; font-size: .85rem; color: var(--muted); } .somepicked .col:not(.picked) .bar1 { opacity: .4; } #srows tr { cursor: pointer; }
 .pickrow { padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; cursor: pointer; }
@@ -521,7 +525,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div id="ranking"></div>
         <p class="key"><span><i></i>Other servers</span><span><i class="h"></i><span class="homelabel"></span></span></p>
         </div>
-        <div class="picknote"><p id="rnote" role="status"></p><button id="rclear" class="plain" type="button" hidden>Clear</button></div>
+        <div class="picknote"><div class="pickhead"><p id="rnote" role="status"></p><button id="rclear" class="plain" type="button" hidden>Clear</button></div><div id="rtiles" class="home" hidden></div></div>
         <div class="bar" id="all-servers"><h3>All servers</h3><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
         <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
         <button id="sall" class="plain more" type="button" hidden></button>
@@ -1121,22 +1125,49 @@ function drawRanking() {
   });
   s.append(label(left, top + H + 18, "Highest", "start"), label(left + list.length * step, top + H + 18, "Lowest", "end")); if (none.length) s.append(label(W, top + H + 35, "Not available", "end"));
   const first = marks.findIndex(m => m.id === rankPick); mount($("ranking"), s, marks, { start: first >= 0 ? first : list.findIndex(isHome) });
-  s.addEventListener("click", e => { const x = e.clientX - s.getBoundingClientRect().left, m = marks.reduce((a, m) => Math.abs(m.x - x) < Math.abs(a.x - x) ? m : a); if (Math.abs(m.x - x) < 24) pickRank(m.id); });
+  s.addEventListener("click", e => { const x = e.clientX - s.getBoundingClientRect().left, m = marks.reduce((a, m) => Math.abs(m.x - x) < Math.abs(a.x - x) ? m : a); if (Math.abs(m.x - x) < 24) { pickRank(m.id); hideTip(); if (rankPick) document.querySelector(".picknote").scrollIntoView({ block: "nearest" }); } });
   s.addEventListener("keydown", e => { const m = marks.find(m => m.g === document.activeElement); if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickRank(m.id); } });
 }
 // One server can be picked, from its bar or its row, and is highlighted in both. Picking it again clears it.
 let rankPick = null;
 const noStat = () => `${SERVER_STATS[rankBy][0]} not available${rankBy === "win_rate" ? ", as stfc.pro shows no wins or losses yet" : ""}.`;
 function pickRank(id) {
+  const row = () => $("srows").querySelector(`[data-id="${id}"]`)?.closest("tr"), before = row()?.getBoundingClientRect().top;
   rankPick = id === rankPick ? null : id;
   const d = serverData.servers[rankPick]; if (d && !plain(`${rankPick} ${d.name}`).includes(plain($("ssearch").value.trim()))) $("ssearch").value = ""; // or its row would stay hidden
   drawRanking(); drawServerTable();
+  return () => { // the panel opens above the table, so a selected row is put back under the pointer
+    const root = document.documentElement, after = row()?.getBoundingClientRect().top; root.style.overflowAnchor = "none";
+    if (before !== undefined && after !== undefined) scrollBy({ top: after - before, behavior: "instant" });
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ""; }));
+  };
 }
+// What there is to know about the selected server, under the chart, where it can be seen without looking for its row.
 function drawRankPick() {
-  const d = serverList.find(d => String(d.id) === rankPick), v = d?.[rankBy], note = $("rnote"); $("rclear").hidden = !d;
-  if (!d) { note.textContent = "Select a bar or a row to highlight that server in both."; return; }
-  const list = ranked(rankBy), { rank, tied } = place(list, rankBy, v), stat = SERVER_STATS[rankBy][0].toLowerCase();
-  note.replaceChildren(el("b", "", `Server ${d.id}, ${d.name}`), v == null ? `: ${noStat()[0].toLowerCase()}${noStat().slice(1)}` : `: ${rankBy === "players" ? `${whole(v)} players` : `${stat} ${SERVER_STATS[rankBy][1](v)}`}, rank ${rank} of ${list.length}${tied}.`);
+  const d = serverList.find(d => String(d.id) === rankPick), note = $("rnote"), home = serverList.find(isHome), h = earlier(); $("rclear").hidden = $("rtiles").hidden = !d;
+  if (!d) { note.textContent = "Select a bar or a row to see that server's numbers."; return; }
+  const who = el("span", "who"), a = el("a", "", `Server ${d.id}, ${d.name}`); a.href = "https://stfc.pro/servers/" + d.id; who.append(planetImg("server" + d.id, 32), a); note.replaceChildren(who);
+  const was = h?.servers[d.id]?.[0], since = was && `${d.players === was ? "No change" : `${d.players > was ? "Up" : "Down"} ${whole(Math.abs(d.players - was))}`} since ${monthDay(new Date(h.date + "T12:00"))}`;
+  const other = home && !isHome(d) ? home : null, show = (s, k) => s[k] == null ? "–" : SERVER_STATS[k][1](s[k]);
+  if (phone.matches) { // six tiles would fill the screen, so a small table
+    const table = el("table"), head = el("tr"), body = el("tbody"), top = el("thead"); top.append(head); table.append(top, body);
+    head.append(...["Stat", `Server ${d.id}`, "Rank", other && `Server ${other.id}`].filter(Boolean).map(n => el("th", "", n)));
+    for (const k of Object.keys(SERVER_STATS)) {
+      const tr = el("tr", k === rankBy ? "now" : ""), list = ranked(k);
+      tr.append(el("td", "", { avg_level: "Avg. level", power_each: "Power each", win_rate: "Win rate", age: "Age (years)" }[k] || SERVER_STATS[k][0]), el("td", "", show(d, k)), el("td", "", d[k] == null ? "–" : `${place(list, k, d[k]).rank} of ${list.length}`)); if (other) tr.append(el("td", "", show(other, k)));
+      body.append(tr);
+    }
+    $("rtiles").replaceChildren(table, ...(since ? [el("p", "", `Players: ${since[0].toLowerCase()}${since.slice(1)}.`)] : [])); return;
+  }
+  $("rtiles").replaceChildren(...Object.keys(SERVER_STATS).map(k => {
+    const tile = el("div", k === rankBy ? "now" : ""), list = ranked(k), v = d[k];
+    tile.append(el("span", "", SERVER_STATS[k][0]), el("b", "", show(d, k)));
+    if (v == null) tile.append(el("span", "", k === "win_rate" ? "No wins or losses yet" : "Not available"));
+    else { const { rank, tied } = place(list, k, v); tile.append(el("span", "", k === "age" ? `${rank} of ${list.length}, oldest first` : `Rank ${rank} of ${list.length}${tied}`)); }
+    if (other) tile.append(el("span", "", `Server ${other.id}: ${show(other, k)}`));
+    if (k === "players" && since) tile.append(el("span", "", since));
+    return tile;
+  }));
 }
 
 // ---- Population ----
@@ -1401,7 +1432,7 @@ function drawServerTable() {
   function serverRow(d) {
     const tr = el("tr", [isHome(d) && "homerow", picked(d) && "picked"].filter(Boolean).join(" ")), name = el("td", "name"), who = el("div", "who"), a = el("a", "", `${d.id} ${d.name}`), b = el("button", "pickrow");
     b.type = "button"; b.dataset.id = d.id; b.title = "Highlight in the chart"; b.setAttribute("aria-label", `Highlight server ${d.id} in the chart`); b.setAttribute("aria-pressed", picked(d)); b.append(planetImg("server" + d.id, 32));
-    tr.onclick = e => { if (!e.target.closest("a") && !String(getSelection())) pickRank(String(d.id)); };
+    tr.onclick = e => { if (!e.target.closest("a") && !String(getSelection())) pickRank(String(d.id))(); };
     a.href = "https://stfc.pro/servers/" + d.id; who.append(b, a); name.append(who);
     tr.append(name, ...keys.slice(1).map(k => el("td", "num", d[k] == null ? "–" : (k === "grown" ? popPct : SERVER_STATS[k]?.[1] || whole)(d[k]))));
     return tr;
