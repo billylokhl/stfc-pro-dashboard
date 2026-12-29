@@ -8,6 +8,7 @@
   track.py alliances      record the other alliances on our server, and who moves between them
   track.py us             read some of the other US servers' lists of alliances, each once a day
   track.py overview       put everyone in one file and count the day's totals; reads nothing
+  track.py answers        prepare what the Discord commands reply with; reads nothing
   track.py log            add what this job read, and the size of the data, to data/runs.json; reads nothing
   track.py health         fail if rosters or server lists are overdue, or something is past its limit; reads nothing
   track.py notify         post the changes from the last check to Discord
@@ -51,6 +52,7 @@ TRACKED = ("level", "power", "max_power", "arena", "assessment", "missions", "pr
 KEEP_ALL = timedelta(days=14)  # older history is thinned to one point a day
 DAY_ZONE = ZoneInfo("America/Los_Angeles")  # must match the days on the page's Activity section
 RETRY_WAIT = 10  # seconds
+ANSWERS, ANSWER_DAYS = DATA / "answers.json", 30  # what the Discord commands reply with, and the longest /activity; rebuilt each run, not committed
 LOOKUP_LIMIT, LOOKUP_PAUSE = 40, 2  # former members per run, and seconds between them
 # Every alliance on our server is listed on one page, which is read each time. One with this many
 # members is followed from then on, even if it later shrinks or merges away: that is when its
@@ -872,6 +874,91 @@ def rises(points):
     return out
 
 
+# ---- Answers for the Discord commands (discord/worker.js) ----
+# The page works out Activity as it opens, in site/index.html. This is the same sum for the same data, because
+# the bot has no time to do it. tests/check_numbers.py compares the two.
+DOES = ("hostiles_destroyed", "hostile_damage", "mined", "helps", "missions", "raided", "rss_contributed", "ships_destroyed",
+        "player_damage", "arena", "assessment", "prestige", "level")  # DOES on the page
+STREAKS_BEGAN = datetime(2025, 1, 1, tzinfo=timezone.utc)  # stfc.pro has counted streaks since then
+
+
+def activity(state, history, spans):
+    """{days: {"off" | "some" | "on" | "none": [[player ID, figure]]}}, as in Activity's Simple view: quiet that long,
+    played on some of the days, on every day, or not sure. Only for lengths we have tracked for."""
+    times = [parse_time(t) for t in history["times"]]
+    if not times:
+        return {}
+    local = [t.astimezone(DAY_ZONE) for t in times]
+    first, today, one, latest = local[0].date(), local[-1].date(), timedelta(days=1), times[-1]
+    watched = {t.date() for t in local if first < t.date() < today and t.hour >= 12}
+    people, groups = {}, {}
+    for i, m in state["members"].items():
+        h = history["members"].get(i)
+        if not h:
+            continue
+        begins = min(times[points[0][0]] for points in h.values())
+        since = max(begins, parse_time(m["joined"] + "T00:00:00Z")) if m.get("joined") else begins
+        start = max(begins.astimezone(DAY_ZONE).date(), datetime.fromisoformat(m.get("joined") or "2000-01-01").date())
+        played, last = set(), None
+        for k in DOES:
+            points = h.get(k) or []
+            ups = [n for (_, a), (n, b) in zip(points, points[1:]) if b > a] if k == "arena" else [n for n, _ in rises(points)]
+            for n in ups:
+                if times[n] >= since:
+                    played.add(local[n].date())
+                    last = max(last or times[n], times[n])
+        people[i] = {"played": played, "seen": last, "quiet": (latest - (last or since)) / one, "start": start, "fresh": h.get("fresh"),
+                     "streak": (m.get("stats") or {}).get("streak") or 0}
+
+    def fresh(p, day):  # was their record up to date at the last check of that day?
+        until = max((n for n, t in enumerate(local) if t.date() <= day), default=-1)
+        before = [ok for n, ok in p["fresh"] or [] if n <= until]
+        return not before or before[-1] == 1
+
+    for span in spans:
+        if not 1 <= span <= max(1, (latest - times[0]) // one) or latest - times[0] < one:
+            continue
+        out = groups[span] = {"off": [], "some": [], "on": [], "none": []}
+        for i in state["members"]:
+            p = people.get(i)
+            if not p or not fresh(p, today):
+                out["none"].append([i, ""])
+                continue
+            if p["quiet"] >= span:
+                out["off"].append([i, f"{int(p['quiet'])}{'' if p['seen'] else '+'}"])
+                continue
+            if not p["seen"]:
+                out["none"].append([i, ""])
+                continue
+            end, newest = today if today in p["played"] else today - one, max(p["played"])
+
+            def on(day):  # stfc.pro's own streak fills in a day we missed
+                return day in p["played"] or day < newest and p["streak"] > (today - day).days
+            days = [end - one * n for n in range(span)]
+            count, unsure, run = sum(map(on, days)), any(not on(d) and not (d in watched and d > p["start"] and fresh(p, d)) for d in days), 0
+            while on(end - one * run):
+                run += 1
+            streak = max(p["streak"], run)
+            if span == 1 or count == span:
+                out["on"].append([i, f"{streak:,}{'+' if streak >= (latest - STREAKS_BEGAN) // one else ''}"])
+            else:
+                out["some"].append([i, f"{count}{'+' if unsure else ''}"])
+    return groups
+
+
+def record_answers():
+    """One small file with everything the Discord commands need. Our alliance only, as for the alerts."""
+    state, history, events = load(STATE, None), load(HISTORY, {"times": [], "members": {}}), load(EVENTS, [])
+    if not state:
+        raise CheckError("There is no roster yet.")
+    save(ANSWERS, {
+        "as_of": state["data_as_of"], "since": state["tracking_since"], "alliance": {k: state["alliance"][k] for k in ("name", "tag")},
+        "players": {i: {k: m[k] for k in ("name", "level", "rank", "power", "joined")} for i, m in state["members"].items()},
+        "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0]] for e in reversed(events)],
+        "activity": activity(state, history, range(1, ANSWER_DAYS + 1)),
+    }, compact=True)
+
+
 def update_times(checked):
     """When stfc.pro refreshed everyone's totals, about three times a day, as the first check that showed each one.
 
@@ -1257,6 +1344,10 @@ def main(command):
         if not problems:  # after any trouble, leave stfc.pro alone until next time
             done, problems = record_us_ops(iso(datetime.now(timezone.utc)))
             print(f"{len(done)} servers counted by ops level: {', '.join(done) or 'none'}", *problems, sep="\n")
+        return
+    if command == "answers":
+        record_answers()
+        print(f"{ANSWERS.stat().st_size:,} bytes of answers for Discord")
         return
     if command == "log":
         log = record_run(iso(datetime.now(timezone.utc)), "others" if os.environ.get("GITHUB_JOB") == "others" else "main")

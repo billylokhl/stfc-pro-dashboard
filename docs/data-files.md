@@ -70,6 +70,7 @@ These aren't saved in the project. `python scripts/track.py overview` makes the 
 |---|---|
 | `overview.json` | Everyone in the alliances we follow, with the career totals that Depth adds up |
 | `pvp.json` | 90 days of PvP |
+| `answers.json` | What the [Discord commands](discord-commands.md) reply with, about our alliance only. The page doesn't use it |
 | `status.json` | When the last check ran |
 | `job.json` | What one job has read so far, until it is added to `runs.json` |
 | `pending.json` | Changes waiting to be posted to Discord |

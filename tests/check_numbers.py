@@ -16,6 +16,8 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import track  # noqa: E402  only for a sum that reads and saves nothing
 BASE = "http://dashboard.test/"
 NOW = datetime(2027, 1, 12, 20, tzinfo=timezone.utc)  # noon in Pacific time
 
@@ -53,9 +55,10 @@ MOVES = {"since": at(5, 0), "places": {}, "started": at(5, 0), "alliances": {"7"
 
 # ---- Our members, read every six hours from January 1 at noon Pacific to now ----
 TIMES = [datetime(2027, 1, 1, 20, tzinfo=timezone.utc) + timedelta(hours=6 * n) for n in range(45)]
+TIMES = [t for t in TIMES if not datetime(2027, 1, 6, 20, tzinfo=timezone.utc) <= t < datetime(2027, 1, 7, 8, tzinfo=timezone.utc)]  # no check on January 6 after 6 AM Pacific, so nobody can be called quiet that day
 check = lambda day, hour=20: TIMES.index(datetime(2027, 1, day, hour, tzinfo=timezone.utc))
 HISTORY = {
-    "Daily": {"missions": [[check(d), d] for d in range(1, 13)]},  # up every day at noon
+    "Daily": {"missions": [[check(d, 14 if d == 6 else 20), d] for d in range(1, 13)]},  # up every day, at noon if there was a check
     "Quiet": {"missions": [[0, 5]]},
     "Early": {"missions": [[0, 5], [check(4), 6]]},  # last seen 8 days ago
     "Some": {"missions": [[0, 5], [check(7), 6], [check(9), 7]]},
@@ -63,10 +66,11 @@ HISTORY = {
     "Takenback": {"missions": [[0, 10], [check(8), 50], [check(8) + 1, 10]]},  # a rise that stfc.pro took back
     "Dipped": {"missions": [[0, 100], [check(8), 40], [check(8) + 1, 100]]},  # a dip that came back up
     "Powerful": {"missions": [[0, 5]], "power": [[0, 1], [check(10), 9]], "power_destroyed": [[0, 1], [check(10), 9]]},  # can change while someone is away
+    "Streaky": {"missions": [[0, 5], [check(12), 6]]},  # seen only today, but stfc.pro counts five days in a row
     "Recent": {"missions": [[check(11), 5]]},
 }
 STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "https://stfc.pro/alliances/1"}, "data_as_of": at(12), "tracking_since": at(1),
-         "members": {n: {"name": n, "level": 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 0}} for n in HISTORY}}
+         "members": {n: {"name": n, "level": 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 5 if n == "Streaky" else 0}} for n in HISTORY}}
 # 20 of the 60 players on the server are in an alliance. Yesterday one of the G5 players was still at ops 50.
 OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
@@ -190,18 +194,28 @@ def check_moves(browser):
     page.context.close()
 
 
+READ_ACTIVITY = """() => { const out = {}; let title; for (const n of document.querySelector("#slists").children) {
+      if (n.tagName === "H3") title = n.textContent.split(":")[0];
+      for (const b of n.querySelectorAll(".crew button, button") || []) if (b.querySelector(".figure")) (out[title] ??= {})[b.querySelector("span").textContent] = b.querySelector(".figure").textContent; } return out; }"""
+
+
 def check_activity(browser, zone):
     page = visit(browser, "activity", zone)
     page.wait_for_selector("#slists h3")
-    got = page.evaluate("""() => { const out = {}; let title; for (const n of document.querySelector("#slists").children) {
-      if (n.tagName === "H3") title = n.textContent.split(":")[0];
-      for (const b of n.querySelectorAll(".crew button, button") || []) if (b.querySelector(".figure")) (out[title] ??= {})[b.querySelector("span").textContent] = b.querySelector(".figure").textContent; } return out; }""")
+    got = page.evaluate(READ_ACTIVITY)
     # Over 7 days, the longest choice offered first. Tracked for 11 days, so someone never seen has been quiet for at least 11.
     same(f"Activity, read from {zone}", got, {
         "Quiet": {"Dipped": "11+", "Powerful": "11+", "Quiet": "11+", "Takenback": "11+", "Early": "8"},
-        "Some days": {"Evening": "1 of 7", "Some": "2 of 7"},
+        # The last 7 days end yesterday, or today for anyone seen today. January 6 falls in both, and it might have been a day they played.
+        "Some days": {"Evening": "1+ of 7", "Some": "2+ of 7", "Streaky": "5+ of 7"},  # Streaky: January 8 to 12
         "Every day": {"Daily": "11"},  # January 2 to 12. The first reading is only a starting point.
         "Not sure yet": {"Recent": ""}})
+    # The Discord commands get theirs from the tracker, which has to agree with the page for every length.
+    titles = {"off": "Quiet", "some": "Some days", "on": "Every day", "none": "Not sure yet"}
+    for days, groups in track.activity(STATE, FILES["history"], range(1, 12)).items():
+        page.fill("#sdays", str(days))
+        want = {("Active" if days == 1 and k == "on" else titles[k]): {n: f"{figure} of {days}" if k == "some" else figure for n, figure in list_} for k, list_ in groups.items() if list_}
+        same(f"Activity over {days} days, the page against the Discord commands", page.evaluate(READ_ACTIVITY), want)
     page.context.close()
 
 

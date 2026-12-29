@@ -1,0 +1,110 @@
+// The Discord commands, on made-up data. Run with: node --test tests/discord.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import worker, { answer, buttons, suggest, suggestDays } from "../discord/worker.js";
+
+const NOW = Date.UTC(2027, 0, 12, 20), at = day => new Date(Date.UTC(2027, 0, day, 12)).toISOString();
+const DATA = {
+  as_of: at(12), since: at(1), alliance: { name: "Us", tag: "US" },
+  players: { 1: { name: "Bılly", level: 60, rank: "Admiral", power: 1.5e9, joined: "2025-03-04" }, 2: { name: "_x_ @everyone", level: 41, rank: "", power: 900, joined: null }, 3: { name: "Billy Two", level: 50, rank: "Agent", power: 2e6, joined: "2026-01-01" } },
+  changes: [[at(11), "level", "1", "🔷 **Bılly** ops 59 → 60"], [at(9), "left", "9", "🔴 **Gone** left (ops 40)"], [at(2), "name", "3", "✏️ Old is now **Billy Two**"]],
+  activity: { 1: { off: [["2", "11+"], ["3", "4"]], some: [], on: [["1", "11"]], none: [] }, 3: { off: [["2", "11+"], ["3", "4"]], some: [["1", "2"]], on: [], none: [] } },
+};
+const say = (command, options = {}, data = DATA) => answer(data, command, options, NOW), all = embed => JSON.stringify(embed);
+
+test("changes stay inside the days asked for, and can be of one kind", () => {
+  const week = say("changes").description; // since January 5 at 20:00 UTC
+  assert.match(week, /ops 59/); assert.match(week, /Gone/); assert.doesNotMatch(week, /Billy Two|Tracking began/);
+  assert.doesNotMatch(say("changes", { days: 2 }).description, /Gone/);
+  assert.match(say("changes", { days: 30 }).description, /Tracking began .*less than 30 days[^]*Billy Two/);
+  assert.doesNotMatch(say("changes", { kind: "left" }).description, /ops 59/);
+  assert.match(say("changes", { days: 1, kind: "rank" }).description, /Nothing changed/);
+});
+
+test("a member is found by ID, by whole name, and by lookalike letters", () => {
+  assert.equal(say("player", { name: "1" }).title, "Bılly");
+  assert.equal(say("player", { name: "billy" }).title, "Bılly"); // the whole name wins over "Billy Two"
+  assert.match(say("player", { name: "bil" }).title, /No single member/);
+  for (const odd of ["constructor", "", "__proto__"]) assert.match(say("player", { name: odd }).title, /No single member/);
+  assert.deepEqual(suggest(DATA, "two").map(c => c.value), ["3"]);
+  assert.deepEqual(suggest(DATA, "").length, 3);
+  assert.equal(say("player", { name: "2" }).title, "\\_x\\_ \\@everyone");
+});
+
+test("activity names the quiet and some-days members, or tells of one", () => {
+  const got = say("activity", { days: 3 });
+  assert.match(got.description, /1 of 3 members active/);
+  assert.match(got.fields[0].value, /@everyone: 11\+\nBilly Two: 4$/); // longest quiet first
+  assert.equal(got.fields[1].value, "B\u0131lly: 2");
+  assert.match(say("activity", { days: 3, player: "3" }).description, /4 days ago\./);
+  assert.match(say("activity", { days: 3, player: "2" }).description, /over 11 days ago/);
+  assert.match(say("activity", { days: 3, player: "1" }).description, /Played on 2 of the last 3 days/);
+});
+
+test("activity can't be asked for further back than we have tracked", () => {
+  assert.match(say("activity").title, /last 3 days/); // 7 isn't there yet
+  assert.match(say("activity", { days: 20 }).description, /from 1 to 3/);
+  assert.match(say("activity", {}, { ...DATA, activity: {} }).description, /only just begun/);
+});
+
+test("days are suggested, and any other whole number still works", () => {
+  const offer = (command, text) => suggestDays(DATA, command, text).map(c => c.value);
+  assert.deepEqual(offer("activity", ""), [1, 3]); // tracked for 3 days
+  assert.deepEqual(offer("changes", ""), [1, 7, 14]); // tracked for 11 days, so 14 already covers everything
+  assert.deepEqual(offer("changes", "22"), [22]);
+  assert.deepEqual(offer("changes", "1"), [1, 14]);
+  for (const bad of ["0", "91", "x", "-1", "1.5"]) assert.deepEqual(offer("changes", bad), []);
+  assert.deepEqual(offer("activity", "9"), []);
+  const six = { ...DATA, activity: Object.fromEntries([1, 2, 3, 4, 5, 6].map(d => [d, DATA.activity[3]])) };
+  assert.deepEqual(suggestDays(six, "activity", "").map(c => c.name), ["Last day", "Last 3 days", "Last 6 days"]);
+  assert.match(all(buttons(DATA, "activity", {})), /"disabled":true,"label":"3 days","custom_id":"activity:3:"/); // the usual length
+  assert.match(all(buttons(DATA, "activity", { player: "billy" })), /activity:1:1"/);
+  assert.match(all(buttons(DATA, "changes", { days: 22, kind: "left" })), /changes:14:left/);
+  assert.deepEqual([buttons(DATA, "player", { name: "1" }), buttons(DATA, "activity", { player: "nobody" }), buttons({ ...DATA, activity: {} }, "activity", {})], [[], [], []]);
+});
+
+test("old data says so", () => {
+  assert.doesNotMatch(all(say("changes")), /older than usual/);
+  assert.match(all(say("changes", {}, { ...DATA, as_of: at(10) })), /older than usual/);
+});
+
+test("the longest replies fit Discord's limits", () => {
+  const name = "_".repeat(40), many = Array.from({ length: 100 }, (_, i) => String(i + 100));
+  const full = { ...DATA, players: Object.fromEntries(many.map(i => [i, { name, level: 50, rank: "Agent", power: 1, joined: "2026-01-01" }])),
+    changes: Array.from({ length: 500 }, () => [at(12), "name", "100", "✏️ " + "\\_".repeat(80)]), activity: { 3: { off: many.slice(50).map(i => [i, "4"]), some: many.slice(0, 50).map(i => [i, "1"]), on: [], none: [] } } };
+  for (const e of [say("changes", {}, full), say("player", { name: "100" }, full), say("activity", {}, full)]) {
+    assert.ok((e.description || "").length <= 4096 && e.title.length <= 256);
+    for (const f of e.fields) assert.ok(f.value.length <= 1024, f.name);
+    assert.ok(e.title.length + (e.description || "").length + e.fields.reduce((n, f) => n + f.name.length + f.value.length, 0) <= 6000);
+  }
+  assert.ok(suggest(full, "").length <= 25);
+});
+
+test("only messages signed by Discord are answered, privately", async () => {
+  const { publicKey, privateKey } = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+  const hex = b => Buffer.from(b).toString("hex"), env = { DISCORD_PUBLIC_KEY: hex(await crypto.subtle.exportKey("raw", publicKey)), SERVER_ID: "77" };
+  const ask = async (what, { tamper, bare, signature } = {}) => {
+    const body = JSON.stringify(what), time = "1800000000", signed = hex(await crypto.subtle.sign("Ed25519", privateKey, new TextEncoder().encode(time + body)));
+    return worker.fetch(new Request("https://bot.test/", { method: "POST", body: body + (tamper ? " " : ""), headers: bare ? {} : { "X-Signature-Ed25519": signature ?? signed, "X-Signature-Timestamp": time } }), env);
+  };
+  const real = globalThis.fetch; let up = true;
+  let read; globalThis.fetch = async address => (read = address, up) ? Response.json(DATA) : new Response("", { status: 503 });
+  try {
+    assert.deepEqual(await (await ask({ type: 1 })).json(), { type: 1 });
+    for (const bad of [{ tamper: true }, { bare: true }, { signature: "zz" }, { signature: "00".repeat(64) }]) assert.equal((await ask({ type: 1 }, bad)).status, 401);
+    const command = { type: 2, guild_id: "77", data: { name: "activity", options: [{ name: "days", value: 3 }] } };
+    const got = (await (await ask(command)).json()).data;
+    assert.equal(got.flags, 64); assert.deepEqual(got.allowed_mentions, { parse: [] }); assert.match(got.embeds[0].description, /1 of 3/);
+    assert.match(all(await (await ask({ ...command, guild_id: "78" })).json()), /only answer in one server/);
+    const typed = await (await ask({ type: 4, guild_id: "77", data: { name: "player", options: [{ name: "name", value: "tw", focused: true }] } })).json();
+    assert.deepEqual(typed, { type: 8, data: { choices: [{ name: "Billy Two (ops 50)", value: "3" }] } });
+    const days = await (await ask({ type: 4, guild_id: "77", data: { name: "activity", options: [{ name: "days", value: "", focused: true }] } })).json();
+    assert.deepEqual(days.data.choices.map(c => c.value), [1, 3]);
+    const pressed = await (await ask({ type: 3, guild_id: "77", data: { custom_id: "activity:1:3" } })).json();
+    assert.equal(pressed.type, 7); assert.match(pressed.data.embeds[0].title, /Billy Two: last 1 day$/);
+    assert.equal(read, "https://billylokhl.github.io/stfc-pro-dashboard/data/answers.json");
+    env.ANSWERS_URL = "https://example.com/answers.json"; await ask(command); assert.equal(read, env.ANSWERS_URL);
+    up = false; assert.match(all(await (await ask(command)).json()), /can't reach the data/);
+    assert.equal((await worker.fetch(new Request("https://bot.test/"), env)).status, 405);
+  } finally { globalThis.fetch = real; }
+});

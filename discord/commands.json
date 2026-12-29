@@ -1,0 +1,22 @@
+[
+  {
+    "name": "changes", "description": "Who joined, left, leveled up, or changed rank or name", "contexts": [0], "integration_types": [0],
+    "options": [
+      { "type": 4, "name": "days", "description": "How many days back (7 if left out)", "min_value": 1, "max_value": 90, "autocomplete": true },
+      { "type": 3, "name": "kind", "description": "Only one kind of change", "choices": [
+        { "name": "Joined", "value": "joined" }, { "name": "Left", "value": "left" }, { "name": "Rank", "value": "rank" },
+        { "name": "Ops level", "value": "level" }, { "name": "Name", "value": "name" }] }
+    ]
+  },
+  {
+    "name": "player", "description": "A member's ops, rank, power and recent changes", "contexts": [0], "integration_types": [0],
+    "options": [{ "type": 3, "name": "name", "description": "Start typing a member's name", "required": true, "autocomplete": true }]
+  },
+  {
+    "name": "activity", "description": "Who has been playing, and who has been quiet", "contexts": [0], "integration_types": [0],
+    "options": [
+      { "type": 4, "name": "days", "description": "Over how many days (7 if left out, or fewer while tracking is new)", "min_value": 1, "max_value": 30, "autocomplete": true },
+      { "type": 3, "name": "player", "description": "Only one member", "autocomplete": true }
+    ]
+  }
+]

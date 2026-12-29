@@ -46,6 +46,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Nothing stops quietly.** One failed step doesn't hold up the rest, so `track.py health` fails the run once rosters or server lists are overdue, and the Server 63 tab says when the other alliances' are. A new source of data needs a line in `health`.
 - **Every request to stfc.pro goes through `fetch`,** which counts it for `data/runs.json`. When a tab starts or stops loading a file, change `TABS` too; the page check compares them. Limits in `LIMITS` sit well above normal, so that an email always means something.
+- **Discord commands say what the page says.** Activity is worked out twice, in `site/index.html` and by `activity` in the tracker; change both together, and `tests/check_numbers.py` compares them. Replies are private to whoever asked, and everyone sees the same, names included, as on the page.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
@@ -79,6 +80,7 @@ Fill in `.github/pull_request_template.md` from the actual diff, not from memory
 
 ```bash
 python -m unittest discover tests     # tracker logic; also runs in GitHub Actions
+node --test tests/discord.test.mjs    # the Discord commands
 python tests/check_numbers.py         # the page's own arithmetic, on a made-up server; needs a browser too
 python tests/check_layout.py          # page at 10 screen sizes; needs: pip install playwright && playwright install chromium
 python tests/check_layout.py URL      # the published page, as the "look" job does after every run
