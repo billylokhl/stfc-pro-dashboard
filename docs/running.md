@@ -45,7 +45,7 @@ Other limits are at the top of `scripts/track.py`:
 
 ## Checks
 
-**Before a change is merged,** `checks.yml` runs the tracker tests, compares the page's own arithmetic with answers worked out by hand, and opens the page at 10 screen sizes. Nothing is published until it is merged.
+**Before a change is merged,** `checks.yml` runs the tracker tests, checks the names, links and limits in these guides, compares the page's own arithmetic with answers worked out by hand, and opens the page at 10 screen sizes. Nothing is published until it is merged.
 
 **After every update,** a job named `look` opens the published page at a phone and a desktop size. It looks for script errors, files that don't load, empty tables and layout problems. It also runs `track.py health`, which fails when rosters or server lists are overdue (`OVERDUE`), because one failed step doesn't stop the others. If anything is wrong the run fails and GitHub emails about it, with the details at the top of the run's page.
 

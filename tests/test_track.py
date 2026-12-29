@@ -13,6 +13,8 @@ os.environ["DATA_DIR"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import track  # noqa: E402
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def player(i, name=None, level=50, seen="2026-01-02T12:00:00Z", total=10, alliance=track.ALLIANCE_ID):
     return {"playerid": i, "owner": name or f"P{i}", "level": level, "rankdesc": "Agent", "allianceid": alliance,
@@ -33,6 +35,9 @@ def page_of(key, items):
 
 class Tracker(unittest.TestCase):
     def setUp(self):
+        # This deletes everything in the data folder. If something loaded the tracker before DATA_DIR was set, that is the real history.
+        if track.DATA != Path(os.environ["DATA_DIR"]) or track.DATA == ROOT / "data":
+            raise SystemExit("These tests were about to delete the real data folder. Nothing was touched.")
         for f in track.DATA.rglob("*.json"):
             f.unlink()
 
