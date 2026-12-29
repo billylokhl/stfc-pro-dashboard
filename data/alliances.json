@@ -1,153 +1,153 @@
 {
  "2056120703": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "TNG",
   "name": "TheNextGeneration",
   "server": 63,
   "members": 100,
-  "power": 295676717778,
+  "power": 295881414386,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "512403193": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "ЕGH",
   "name": "Earl Grey Hotties",
   "server": 63,
   "members": 87,
-  "power": 185171440804,
+  "power": 178821460908,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1882289855": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "QC",
   "name": "Q Continuum",
   "server": 63,
   "members": 57,
-  "power": 169866056553,
+  "power": 173091823289,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "3073575872": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "XFWD",
   "name": "Ten Forward",
   "server": 63,
   "members": 84,
-  "power": 156053656556,
+  "power": 156120640770,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1800252084": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "AMP",
   "name": "Allied Mapl Projec",
   "server": 63,
   "members": 83,
-  "power": 104031410461,
+  "power": 104197937764,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1179286229": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "DМN",
   "name": "The Dominion",
   "server": 63,
   "members": 76,
-  "power": 83047835738,
+  "power": 84127054590,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1101238762": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "FAZE",
   "name": "FAZE",
   "server": 63,
   "members": 64,
-  "power": 67530452397,
+  "power": 67863293425,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T19:09:57Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "4011314167": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "AVJ",
   "name": "Average Joes",
   "server": 63,
   "members": 73,
-  "power": 41589391343,
+  "power": 41642078039,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T19:09:57Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "606443120": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "RGNT",
   "name": "Regent",
   "server": 63,
   "members": 76,
-  "power": 20246747066,
+  "power": 20125374390,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1543009273": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "TRA",
   "name": "The Rebel Alliance",
   "server": 63,
   "members": 49,
-  "power": 6100898430,
+  "power": 6139344815,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "2892370856": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "TOG",
   "name": "The Other Guys",
   "server": 63,
   "members": 63,
-  "power": 3763454080,
+  "power": 3763188742,
   "tracking_since": "2026-12-26T07:46:19Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "1057081481": {
   "ours": true,
-  "checked_at": "2026-12-29T20:16:08Z",
+  "checked_at": "2026-12-29T22:47:32Z",
   "tag": "ØØ",
   "name": "Obsidian Order",
   "server": 63,
   "members": 83,
-  "power": 189090837614,
+  "power": 181091898950,
   "tracking_since": "2026-12-23T16:51:54Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "2948464055": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "TOS",
   "name": "The Originals",
   "server": 63,
   "members": 27,
-  "power": 14485370717,
+  "power": 14497492957,
   "tracking_since": "2026-12-26T08:48:47Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "2964761974": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "PLAY",
   "name": "The Players Club",
   "server": 63,
   "members": 30,
-  "power": 13168613905,
+  "power": 13192857849,
   "tracking_since": "2026-12-26T08:48:47Z",
-  "data_as_of": "2026-12-29T20:16:52Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  },
  "2709882172": {
-  "checked_at": "2026-12-29T20:16:11Z",
+  "checked_at": "2026-12-29T22:47:34Z",
   "tag": "SOWA",
   "name": "Solar Wanderers",
   "server": 63,
   "members": 19,
-  "power": 45000777,
+  "power": 45074247,
   "tracking_since": "2026-12-28T03:47:53Z",
-  "data_as_of": "2026-12-29T19:27:14Z"
+  "data_as_of": "2026-12-29T21:36:21Z"
  }
 }
