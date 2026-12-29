@@ -458,7 +458,6 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <div id="overview" hidden>
       <section class="panel chart" id="power-balance">
         <h2>Balance of power</h2>
-        <p class="lead" id="blead" role="status"></p>
         <div class="bar" style="margin-top: 1rem"><div class="views" id="bspan" role="group" aria-label="Time period" style="margin: 0"></div><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div>
         <p class="count ptime"></p>
         <div id="bchart"></div>
@@ -2080,10 +2079,7 @@ function drawBalance() {
   for (const x of days) x.total = Object.values(x.row).reduce((n, v) => n + v[at], 0) || 1;
   const share = (x, id) => x.row[id] ? x.row[id][at] / x.total * 100 : null, now = days.at(-1);
   const ids = Object.keys(alliances).filter(id => days.some(x => share(x, id))).sort((a, b) => (share(now, b) || 0) - (share(now, a) || 0));
-  const top5 = ids.slice(0, 5).reduce((n, id) => n + (share(now, id) || 0), 0), start = days[0];
-  const change = ids.map(id => ({ id, by: (share(now, id) || 0) - (share(start, id) ?? NaN) })).filter(c => Math.abs(c.by) >= .05).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
   const points = n => `${dec(Math.abs(n))} point${dec(Math.abs(n)) === "1.0" ? "" : "s"}`;
-  $("blead").replaceChildren(el("b", "", `${fullName(ids[0])} holds ${pct(share(now, ids[0]))}`), ` of the ${powerWord()}, and the top five alliances hold ${pct(top5)}.` + (change ? ` The biggest change since ${dayName(start.d)} is ${tagOf(change.id)}, ${change.by > 0 ? "up" : "down"} ${points(change.by)}.` : ""));
   const H = 380, top = 14, left = 40, right = W < 420 ? 92 : 104, high = Math.max(...days.flatMap(x => ids.map(id => share(x, id) || 0))) * 1.08;
   const X = d => left + (d - from) / span * (W - left - right), Y = v => top + H - v / high * H;
   const s = svg("svg", { width: W, height: H + top + 28, viewBox: `0 0 ${W} ${H + top + 28}`, role: "group", "aria-label": `Share of ${powerWord()} by alliance` }), marks = [];
