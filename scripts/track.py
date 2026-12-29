@@ -951,7 +951,7 @@ def record_moves(now, index):
         if i in places and places[i] == a:
             continue
         if i in waiting:
-            finish(waiting[i], a)
+            finish(waiting[i], a, now)
         elif i in places or a in started:
             before = places.get(i)
             # A smaller alliance they were seen in since their last move is where they came from.
@@ -978,8 +978,11 @@ def last_seen(player_id, alliance_id):
     return next((e for e in reversed(events) if e["id"] == player_id and e["type"] == "left"), {})
 
 
-def finish(move, alliance_id):
+def finish(move, alliance_id, now):
     move["to"] = alliance_id
+    if alliance_id:
+        move["arrived"] = now
+        move.pop("end", None)
     move.pop("status", None), move.pop("checked_at", None)
 
 
@@ -988,6 +991,8 @@ def follow_moves(log, now, get=None):
 
     `status` says a move is still open; `to` stays null with an `end` when we never found out.
     An open move also has an `end` for what stfc.pro says so far: `none` for no alliance, `unlisted` for no page.
+    `none_at` is when we first saw them without an alliance and `arrived` when we saw them in the next one. Both
+    stay for good, so time spent between alliances isn't lost once they join one.
     """
     places, former = log["places"], load(FORMER, {"players": {}})["players"]
     due = [m for m in log["moves"] if m.get("status") and (not m.get("checked_at") or parse_time(now) - parse_time(m["checked_at"]) > MOVE_EVERY)]
@@ -1010,14 +1015,15 @@ def follow_moves(log, now, get=None):
                 page = None
             update_former(f, page, i, now, came_from=m["from"])
         m["checked_at"] = now
+        if f["status"] == "none":
+            m.setdefault("none_at", now)
         if f["status"] == "alliance":
             a = f["alliance"]
             log["alliances"].setdefault(str(a["id"]), {k: a[k] for k in ("tag", "name", "server")})
-            m.pop("end", None)
-            finish(m, a["id"])
+            finish(m, a["id"], now)
             places[i] = a["id"]
         elif parse_time(now) - parse_time(m["time"]) > SETTLED_AFTER:
-            finish(m, 0 if f["status"] == "none" else None)
+            finish(m, 0 if f["status"] == "none" else None, now)
             places[i] = m["to"]
             m.pop("end", None)
             if m["to"] is None:

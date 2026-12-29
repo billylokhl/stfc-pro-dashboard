@@ -566,6 +566,20 @@ class Tracker(unittest.TestCase):
         row = track.load(track.US_OPS, {})["2"]["2026-01-01"]
         self.assertEqual((row["alliances"], row["empty"]), (1, 3))
 
+    def test_time_between_alliances_is_kept(self):
+        old, us = "2025-01-01", track.ALLIANCE_ID
+        b = [(i, old) for i in range(21, 31)]
+        start = {us: [(1, old)], 7: [(i, old) for i in range(11, 21)], 8: b}
+        gone = {**start, 8: b[2:]}
+        self.alliances(0, start)
+        for h in (5, 10, 15):  # 21 has no alliance for a while; 22's page already shows A
+            self.alliances(h, gone, {21: 0, 22: 7})
+        self.alliances(30, {**gone, 7: start[7] + [(21, "2026-01-02"), (22, "2026-01-01")]}, {21: 7, 22: 7})
+        moves = {m["player"]: m for m in track.load(track.MOVES, {})["moves"]}
+        at = lambda h: track.iso(datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(hours=h))
+        self.assertEqual({k: moves["21"].get(k) for k in ("from", "to", "none_at", "arrived", "end", "status")}, {"from": 8, "to": 7, "none_at": at(10), "arrived": at(30), "end": None, "status": None})
+        self.assertEqual((moves["22"]["to"], moves["22"]["arrived"], "none_at" in moves["22"]), (7, at(10), False))
+
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         a, b = [(i, old) for i in range(11, 21)], [(i, old) for i in range(21, 31)]
