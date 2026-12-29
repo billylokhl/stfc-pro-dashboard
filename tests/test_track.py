@@ -545,6 +545,25 @@ class Tracker(unittest.TestCase):
         self.assertNotIn("Secret", text)
         with patch.object(track, "US_OPS_DAY", 0):
             self.assertEqual((run(20)[0], asked), ([], []))
+        # Pages that list nobody: a week's wait if a big alliance is missing, no matter if it's a dormant one.
+        full, rosters[22] = rosters[22], []
+        self.assertEqual((run(21)[0], asked), (["3"], [31]))
+        done, problems = run(22)
+        self.assertEqual((done, asked, len(problems)), ([], [21, 22], 1))
+        self.assertEqual((run(23)[0], asked), ([], []))
+        rosters[22] = full
+        self.assertEqual((run(29)[0], asked), (["2"], [21, 22]))
+        self.assertEqual(track.load(track.US_TRIED, None), {})
+
+    def test_dormant_alliances_with_empty_pages_do_not_hold_a_server_back(self):
+        track.save(track.SERVERS, {"servers": {"2": {}}})
+        track.save(track.STATE, {"alliance": {"server": 1}})
+        track.save(track.US / "days" / "2026-01-01.json", {"2": {"at": "", "alliances": {"21": [30, 9e9], "22": [20, 3e5], "23": [20, 3e5], "24": [20, 3e5]}}})
+        get = lambda url: page([player(1, alliance=21)] if url.endswith("/21") else [])
+        with patch.object(track, "ALLIANCE_PAUSE", 0):
+            self.assertEqual(track.record_us_ops("2026-01-01T20:00:00Z", get), (["2"], []))
+        row = track.load(track.US_OPS, {})["2"]["2026-01-01"]
+        self.assertEqual((row["alliances"], row["empty"]), (1, 3))
 
     def test_player_page_ahead_of_the_alliance_list(self):
         old, us = "2025-01-01", track.ALLIANCE_ID

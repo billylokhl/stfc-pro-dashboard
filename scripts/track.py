@@ -60,6 +60,7 @@ OTHERS = {
 US = DATA / "us"  # days/<Pacific day>.json and names/<server>.json; not published
 US_LIMIT, US_EVERY = 25, timedelta(hours=20)  # servers per run; how often each
 US_OPS = DATA / "us_ops.json"  # {server: {day: how many players at each ops level}}
+US_TRIED = US / "tried.json"  # {server: day} for those read but not saved, so they too wait a week
 US_OPS_LIMIT, US_OPS_DAY = 75, 10  # alliance pages per run, and servers per day
 EMPTY_POWER = 10_000  # an alliance averaging less than this per member looks abandoned: Server 13 lists dozens at about 1,000
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
@@ -604,18 +605,20 @@ def record_us_ops(now, get=None):
     big = lambda i: [a for a, (n, power) in latest[i]["alliances"].items() if n >= FOLLOW_FROM and power >= n * EMPTY_POWER]
     empty = lambda i: sum(n >= FOLLOW_FROM and power < n * EMPTY_POWER for n, power in latest[i]["alliances"].values())
     old = lambda i: (parse_time(now).astimezone(DAY_ZONE).date() - datetime.fromisoformat(max(saved[i])).date()).days if saved.get(i) else 999
-    keep = lambda i, levels, n: saved.setdefault(i, {}).update({today: {"levels": {str(l): k for l, k in sorted(Counter(levels).items())}, "alliances": n, "empty": empty(i)}})
+    keep = lambda i, levels, n, bare=0: saved.setdefault(i, {}).update({today: {"levels": {str(l): k for l, k in sorted(Counter(levels).items())}, "alliances": n, "empty": empty(i) + bare}})
+    tried = load(US_TRIED, {})
+    waiting = lambda i: i in tried and (parse_time(now).astimezone(DAY_ZONE).date() - datetime.fromisoformat(tried[i]).date()).days < 7
     if home in servers and home in latest and old(home) >= 7:  # our own check has these already
         paths = {a: STATE if int(a) == ALLIANCE_ID else folder(int(a)) / "state.json" for a in big(home)}
         rosters = {a: load(p, {"members": {}})["members"] for a, p in paths.items()}
         if rosters and all(rosters.values()):
             keep(home, {i: m["level"] for r in rosters.values() for i, m in r.items()}.values(), len(rosters))
-    left, done, problems = US_OPS_DAY - sum(today in d for i, d in saved.items() if i != home), [], []
-    due, pages = sorted((i for i in servers if i != home and i in latest and big(i) and old(i) >= 7), key=lambda i: (-old(i), int(i))), 0
+    left, done, problems = US_OPS_DAY - sum(today in d for i, d in saved.items() if i != home) - sum(day == today for day in tried.values()), [], []
+    due, pages = sorted((i for i in servers if i != home and i in latest and big(i) and old(i) >= 7 and not waiting(i)), key=lambda i: (-old(i), int(i))), 0
     for i in due[:max(0, left)]:
         if pages and pages + len(big(i)) > US_OPS_LIMIT:
             break
-        levels, bad = {}, 0
+        levels, bare = {}, []
         for a in big(i):
             time.sleep(ALLIANCE_PAUSE)
             pages += 1
@@ -626,13 +629,18 @@ def record_us_ops(now, get=None):
             except CheckError as e:  # down or refusing: stop; this server starts again next time
                 save(US_OPS, saved, compact=True)
                 return done, problems + [str(e)]
-            bad += not players
+            bare += [] if players else [a]
             levels.update({p: v["level"] for p, v in players.items()})
-        if bad > max(1, len(big(i)) * 0.1):
-            problems.append(f"server {i}: {bad} of {len(big(i))} alliances had no players on their page")
-        elif levels:
-            keep(i, levels.values(), len(big(i)) - bad)
+        # A page can list nobody although the server's list gives the alliance members. That is fine unless they matter.
+        power = {a: latest[i]["alliances"][a][1] for a in big(i)}
+        if not levels or sum(power[a] for a in bare) > sum(power.values()) * 0.02:
+            tried[i] = today
+            problems.append(f"server {i}: {len(bare)} of {len(big(i))} alliances had no players on their page: {', '.join(bare)}")
+        else:
+            tried.pop(i, None)
+            keep(i, levels.values(), len(big(i)) - len(bare), len(bare))
             done.append(i)
+    save(US_TRIED, tried, compact=True)
     save(US_OPS, saved, compact=True)
     return done, problems
 
