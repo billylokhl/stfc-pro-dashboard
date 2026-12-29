@@ -49,6 +49,19 @@ Other limits are at the top of `scripts/track.py`:
 
 **After every update,** a job named `look` opens the published page at a phone and a desktop size. It looks for script errors, files that don't load, empty tables and layout problems. It also runs `track.py health`, which fails when rosters or server lists are overdue (`OVERDUE`), because one failed step doesn't stop the others. If anything is wrong the run fails and GitHub emails about it, with the details at the top of the run's page.
 
+**Limits.** Each job counts what it reads and how long it takes, and the main one also measures the saved data and what each tab downloads. `track.py health` fails the run when something passes a limit (`LIMITS` in `scripts/track.py`):
+
+| What | Emails when |
+|---|---|
+| Pages read from stfc.pro | More than 900 in 24 hours |
+| stfc.pro refuses | Even once |
+| Failed tries | 5 or more since the run before |
+| Time taken | Over 10 minutes for the main job, 16 for other servers |
+| Saved data | Over 500 MB, or 20 MB more than the day before |
+| What a tab downloads | Over 1 MB, compressed |
+
+The [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html) shows all of these over time. If our own roster can't be read, the run stops there and GitHub emails about it, but that run isn't in the log. If GitHub stops starting runs altogether, no email is sent; the page then says how long it has been.
+
 **On the page,** the Server 63 tab shows a notice when the other alliances haven't been read for a day.
 
 To run them yourself:

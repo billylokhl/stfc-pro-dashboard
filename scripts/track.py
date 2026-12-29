@@ -8,10 +8,12 @@
   track.py alliances      record the other alliances on our server, and who moves between them
   track.py us             read some of the other US servers' lists of alliances, each once a day
   track.py overview       put everyone in one file and count the day's totals; reads nothing
-  track.py health         fail if rosters or server lists are overdue; reads nothing
+  track.py log            add what this job read, and the size of the data, to data/runs.json; reads nothing
+  track.py health         fail if rosters or server lists are overdue, or something is past its limit; reads nothing
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
+import gzip
 import http.client
 import json
 import os
@@ -428,9 +430,18 @@ def record_former(now, get=None):
     return former, len(due)
 
 
+# What this command has asked stfc.pro for: pages by purpose, and what went wrong.
+READS, PURPOSE = Counter(), ""
+
+
+def purpose(url):
+    return "other servers" if PURPOSE == "us" else "players" if url.startswith(PLAYER_URL) else "server lists" if url.startswith(SERVERS_URL) else "alliances"
+
+
 def fetch(url=URL):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     for attempt in range(3):
+        READS[purpose(url)] += 1
         try:
             with urllib.request.urlopen(request, timeout=45) as r:
                 return r.read().decode("utf-8")
@@ -438,10 +449,12 @@ def fetch(url=URL):
             if e.code == 404:
                 raise NotFound("stfc.pro has no such page.") from e
             if e.code < 500:  # refused, not a hiccup: don't hammer the site
+                READS["refused"] += 1
                 raise CheckError(f"stfc.pro answered HTTP {e.code}.") from e
             error = e
         except (OSError, http.client.HTTPException) as e:
             error = e
+        READS["errors"] += 1
         if attempt < 2:
             time.sleep(10 * (attempt + 1))
     raise CheckError(f"Could not reach stfc.pro: {error}")
@@ -1098,6 +1111,75 @@ def post_discord(webhook, content):
             time.sleep(RETRY_WAIT * (attempt + 1))
 
 
+# ---- The project's own workings, for site/operations.html ----
+RUNS, THIS_JOB = DATA / "runs.json", DATA / "job.json"  # the second is git-ignored: what one job has read so far
+PURPOSES = ("alliances", "players", "server lists", "other servers")
+KEEP_RUNS = timedelta(days=14)  # days are kept for good
+# Data files each tab downloads when it opens. The page checks compare this with what really happens.
+ALWAYS = ("alliances", "status", "smaller", "us_ops", "state", "servers", "server_history")
+TABS = {"Alliances": (*ALWAYS, "events", "former", "history", "past_power"),
+        "Server 63": (*ALWAYS, "overview", "balance", "pvp", "ops", "moves", "joined"), "Servers": ALWAYS}
+# Past these, something is wrong or needs a decision. Well above normal, so that an email means something.
+LIMITS = {"pages": 900, "errors": 5, "main": 10 * 60, "others": 16 * 60, "saved": 500_000_000, "grown": 20_000_000, "download": 1_000_000}
+
+
+def note_reads(now):
+    """Add this command's reads to the job's. Each step is a process of its own, so they meet in a file."""
+    job = load(THIS_JOB, {"at": now, "reads": {}})
+    job["reads"] = dict(Counter(job["reads"]) + READS)
+    save(THIS_JOB, job, compact=True)
+
+
+def record_run(now, name):
+    """Add this job to the log, and to its day's totals. A job that found nothing to do is left out, except the main one."""
+    log, job = load(RUNS, {"since": now, "runs": [], "days": {}}), load(THIS_JOB, {"at": now, "reads": {}})
+    THIS_JOB.unlink(missing_ok=True)
+    reads, day = job["reads"], log["days"].setdefault(str(parse_time(now).astimezone(DAY_ZONE).date()), {"runs": 0, "pages": {}, "refused": 0, "errors": 0})
+    if name == "main" or reads:
+        pages = {p: reads[p] for p in PURPOSES if reads.get(p)}
+        log["runs"].append({"at": job["at"], "job": name, "seconds": round((parse_time(now) - parse_time(job["at"])).total_seconds()),
+                            "pages": pages, "refused": reads.get("refused", 0), "errors": reads.get("errors", 0)})
+        day["runs"] += name == "main"
+        day["pages"] = {p: n for p in PURPOSES if (n := day["pages"].get(p, 0) + pages.get(p, 0))}
+        for k in ("refused", "errors"):
+            day[k] += reads.get(k, 0)
+    log["runs"] = [r for r in log["runs"] if parse_time(now) - parse_time(r["at"]) <= KEEP_RUNS]
+    if name == "main":
+        files = {p: p.stat().st_size for p in DATA.rglob("*.json") if p != RUNS}
+        packed = lambda f: len(gzip.compress((DATA / f"{f}.json").read_bytes())) if (DATA / f"{f}.json").exists() else 0
+        day["saved"], day["other_servers"] = sum(files.values()), sum(n for p, n in files.items() if US in p.parents)
+        day["download"] = {tab: sum(map(packed, names)) for tab, names in TABS.items()}
+    log["limits"], log["problems"] = LIMITS, strain(log, now)
+    save(RUNS, log, compact=True)
+    return log
+
+
+def strain(log, now):
+    """What is past its limit. Looks at everything since the main job before last, so each problem is reported once or twice, not for days."""
+    found, runs, days = [], log.get("runs", []), log.get("days", {})
+    mains = [r["at"] for r in runs if r["job"] == "main"]
+    recent = [r for r in runs if len(mains) < 2 or r["at"] > mains[-2]]
+    pages = sum(sum(r["pages"].values()) for r in runs if parse_time(now) - parse_time(r["at"]) <= timedelta(days=1))
+    if pages > LIMITS["pages"]:
+        found.append(f"{pages} pages were read from stfc.pro in 24 hours; the limit is {LIMITS['pages']}")
+    if refused := sum(r["refused"] for r in recent):
+        found.append(f"stfc.pro refused {refused} time{'s' * (refused > 1)}")
+    if (errors := sum(r["errors"] for r in recent)) >= LIMITS["errors"]:
+        found.append(f"{errors} tries to reach stfc.pro failed")
+    for r in recent:
+        if r["seconds"] > LIMITS[r["job"]]:
+            found.append(f"the {r['job']} job that began at {r['at']} took {r['seconds'] // 60} minutes; the limit is {LIMITS[r['job']] // 60}")
+    sized = [d for d in sorted(days) if "saved" in days[d]]
+    if sized:
+        now_, before = days[sized[-1]], days[sized[-2]] if len(sized) > 1 else None
+        if now_["saved"] > LIMITS["saved"]:
+            found.append(f"the saved data is {now_['saved'] / 1e6:.0f} MB; the limit is {LIMITS['saved'] / 1e6:.0f}")
+        if before and now_["saved"] - before["saved"] > LIMITS["grown"]:
+            found.append(f"the saved data grew by {(now_['saved'] - before['saved']) / 1e6:.0f} MB since {sized[-2]}")
+        found += [f"opening {tab} downloads {n / 1e6:.1f} MB of data; the limit is {LIMITS['download'] / 1e6:.0f}" for tab, n in now_["download"].items() if n > LIMITS["download"]]
+    return found
+
+
 # How long each kind of data can go unread before something must be wrong. GitHub skips many runs, so
 # each allows for several missed turns.
 OVERDUE = {"alliances": timedelta(days=1), "one alliance": timedelta(days=2), "small alliances": timedelta(days=3),
@@ -1176,13 +1258,19 @@ def main(command):
             done, problems = record_us_ops(iso(datetime.now(timezone.utc)))
             print(f"{len(done)} servers counted by ops level: {', '.join(done) or 'none'}", *problems, sep="\n")
         return
+    if command == "log":
+        log = record_run(iso(datetime.now(timezone.utc)), "others" if os.environ.get("GITHUB_JOB") == "others" else "main")
+        print(f"{len(log['runs'])} jobs in the log", *log["problems"], sep="\n")
+        return
     if command == "health":
-        found = health(iso(datetime.now(timezone.utc)))
-        for f in found:
-            print(f"::error title=Data is overdue::{f}")
-        if found:
-            raise CheckError("some data is overdue: " + "; ".join(found))
-        print("Everything has been read recently.")
+        now = iso(datetime.now(timezone.utc))
+        overdue, past_limit = health(now), strain(load(RUNS, {}), now)
+        for title, found in (("Data is overdue", overdue), ("Past a limit", past_limit)):
+            for f in found:
+                print(f"::error title={title}::{f}")
+        if overdue or past_limit:
+            raise CheckError("; ".join(overdue + past_limit))
+        print("Everything has been read recently, and nothing is past its limit.")
         return
     if command == "overview":
         now = iso(datetime.now(timezone.utc))
@@ -1207,6 +1295,10 @@ def main(command):
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1] if len(sys.argv) > 1 else "")
+        PURPOSE, started = sys.argv[1] if len(sys.argv) > 1 else "", iso(datetime.now(timezone.utc))
+        main(PURPOSE)
     except CheckError as e:
         sys.exit(f"error: {e}")
+    finally:
+        if READS or PURPOSE == "check":  # the first step, which is when the job's clock starts
+            note_reads(started)

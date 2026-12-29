@@ -587,6 +587,48 @@ class Tracker(unittest.TestCase):
             self.assertEqual(len(found), 1, found)
             self.assertIn(words, found[0])
 
+    def test_the_log_counts_reads_and_notices_strain(self):
+        at = lambda h: track.iso(datetime(2026, 1, 10, 12, tzinfo=timezone.utc) + timedelta(hours=h))
+        def job(h, name="main", seconds=60, **reads):
+            track.save(track.THIS_JOB, {"at": at(h), "reads": reads})
+            return track.record_run(track.iso(track.parse_time(at(h)) + timedelta(seconds=seconds)), name)
+        log = job(0, alliances=15, players=2)
+        self.assertEqual((log["runs"][0]["pages"], log["runs"][0]["seconds"], log["problems"]), ({"alliances": 15, "players": 2}, 60, []))
+        self.assertFalse(track.THIS_JOB.exists())  # the next job starts from nothing
+        self.assertEqual(len(job(1, "others")["runs"]), 1)  # nothing to do, nothing to say
+        self.assertEqual(len(job(2)["runs"]), 2)  # but the main job always shows that it ran
+        self.assertIn("refused 1 time", job(3, "others", refused=1)["problems"][0])
+        self.assertIn("refused", job(4)["problems"][0])  # the main job's health check sees the others job a run later
+        self.assertEqual(job(5)["problems"], [])
+        self.assertEqual(job(6, errors=4)["problems"], [])
+        self.assertIn("tries to reach", job(8, errors=5)["problems"][0])
+        self.assertIn("took 20 minutes", job(14, seconds=1200)["problems"][0])
+        self.assertIn("pages were read", job(16, alliances=900)["problems"][-1])
+        self.assertIn("pages were read", job(20)["problems"][-1])
+        log = job(45)
+        self.assertEqual(log["problems"], [])
+        self.assertEqual(log["days"]["2026-01-10"]["pages"]["alliances"], 915)
+        self.assertEqual(sum(d["runs"] for d in log["days"].values()), 10)
+        track.save(track.HISTORY, {"x": "y" * 21_000_000}, compact=True)
+        self.assertIn("grew by 21 MB", job(60)["problems"][0])
+        self.assertEqual(len(job(24 * 40)["runs"]), 1)  # single runs go after two weeks
+        self.assertIn("2026-01-10", track.load(track.RUNS, {})["days"])  # days stay
+
+    def test_every_request_is_counted(self):
+        real, track.PURPOSE = track.urllib.request.urlopen, "alliances"
+        def refuse(request, timeout):
+            raise track.urllib.error.HTTPError(request.full_url, 403, "no", {}, None)
+        track.READS.clear()
+        track.urllib.request.urlopen = refuse
+        try:
+            for url in ("https://stfc.pro/alliances/1", "https://stfc.pro/servers/63", track.PLAYER_URL + "5"):
+                with self.assertRaises(track.CheckError):
+                    track.fetch(url)
+        finally:
+            track.urllib.request.urlopen, track.PURPOSE = real, ""
+        self.assertEqual(dict(track.READS), {"alliances": 1, "server lists": 1, "players": 1, "refused": 3})
+        track.READS.clear()
+
     def test_time_between_alliances_is_kept(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         b = [(i, old) for i in range(21, 31)]

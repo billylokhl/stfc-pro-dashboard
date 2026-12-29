@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations: STFC dashboard</title>
+<meta name="description" content="How the STFC dashboard itself is running: pages read from stfc.pro, run times and file sizes.">
+<script>try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+/* Colors match index.html. The four purposes were checked for color-blind readers, neighbor by neighbor, in both modes. */
+:root {
+  color-scheme: dark;
+  --bg: light-dark(#e9eff3, #0d1b26); --surface: light-dark(#fbfdfe, #142735); --ink: light-dark(#0f2433, #e8f0f5); --muted: light-dark(#4c6170, #9db2c0);
+  --line: light-dark(#cbd7df, #294152); --mark: light-dark(#2270cd, #4a94ea); --good: light-dark(#0b7a3e, #4cc584); --bad: light-dark(#b8302b, #f08a82); --warn-bg: light-dark(#fdeec8, #47360f);
+  --p0: light-dark(#2270cd, #4a94ea); --p1: light-dark(#b45309, #c98500); --p2: light-dark(#0f8a72, #23a58a); --p3: light-dark(#a04bd0, #b673e0);
+}
+:root[data-theme=light] { color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 Saira, system-ui, sans-serif; }
+.wrap { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+a { color: inherit; } :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+h1, h2 { font-stretch: 80%; font-weight: 600; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); margin-top: 1rem; } h2 { font-size: 1.5rem; }
+.muted, .note { color: var(--muted); } .note { font-size: .9rem; margin: .75rem 0 0; max-width: 75ch; }
+.panel { background: var(--surface); border-radius: 6px; padding: 1.25rem; margin-top: 1.5rem; }
+#state { background: var(--surface); border-left: 5px solid var(--good); border-radius: 4px; padding: .9rem 1.1rem; margin: 1.25rem 0 0; }
+#state.bad { background: var(--warn-bg); border-color: var(--bad); } #state p { margin: 0; } #state ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem; }
+.tiles b { display: block; font-size: 1.8rem; font-stretch: 80%; line-height: 1.2; font-variant-numeric: tabular-nums; } .tiles span { color: var(--muted); font-size: .9rem; display: block; }
+svg { display: block; width: 100%; margin-top: 1rem; overflow: visible; } svg text { fill: var(--muted); font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; } .grid { stroke: var(--line); }
+.p0 { fill: var(--p0); background: var(--p0); } .p1 { fill: var(--p1); background: var(--p1); } .p2 { fill: var(--p2); background: var(--p2); } .p3 { fill: var(--p3); background: var(--p3); }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .75rem 0 0; font-size: .9rem; color: var(--muted); } .key i { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .4rem; }
+.scroll { overflow-x: auto; margin-top: 1rem; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: .5rem 0 .5rem 1rem; border-top: 1px solid var(--line); white-space: nowrap; } th { font-weight: 400; color: var(--muted); border-top: 0; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+td.trouble { color: var(--bad); font-weight: 600; }
+small.narrow { display: none; }
+@media (max-width: 34rem) { .tiles { grid-template-columns: 1fr 1fr; } .tiles b { font-size: 1.5rem; } th, td { padding-left: .5rem; font-size: .9rem; } .wide { display: none; } small.narrow { display: block; } }
+td small:not(.narrow) { display: block; } td small { color: var(--muted); } td small.trouble { color: var(--bad); font-weight: 600; }
+footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="./">Back to the dashboard</a>
+  <h1>Operations</h1>
+  <p class="muted" style="margin: .4rem 0 0">How the project itself is running, and how much it asks of stfc.pro.</p>
+  <div id="state" role="status"><p>Loading</p></div>
+  <main id="main" hidden>
+    <section class="panel"><h2>Last 24 hours</h2><div class="tiles" id="tiles" style="margin-top: 1rem"></div></section>
+    <section class="panel"><h2>Pages read from stfc.pro</h2><div id="pages"></div><p class="key" id="key"></p><p class="note" id="pagesnote"></p></section>
+    <section class="panel"><h2>Size of the saved data</h2><div id="size"></div><p class="note" id="sizenote"></p></section>
+    <section class="panel"><h2>What each tab downloads</h2><div class="scroll"><table><thead><tr><th>Tab</th><th>Now</th><th id="washead">Before</th></tr></thead><tbody id="tabs"></tbody></table></div><p class="note" id="tabsnote"></p></section>
+    <section class="panel"><h2>Latest runs</h2><div class="scroll"><table><thead><tr><th>Began</th><th>Took</th><th>Pages</th><th class="wide">Refused</th><th class="wide">Failed</th></tr></thead><tbody id="runs"></tbody></table></div><p class="note">A run is the main update plus, when there is something to read, the job for other servers. "Refused" means stfc.pro turned us away, and reading stops at once. A failed try is one that got no answer or an error; each page is tried up to three times.</p></section>
+  </main>
+  <footer>Counts and sizes only, nothing about players. Problems here also fail the run, so GitHub sends an email. <a href="https://github.com/billylokhl/stfc-pro-dashboard">The project on GitHub</a></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id), whole = n => n.toLocaleString("en-US"), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
+const svg = (t, a, x) => { const n = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) n.setAttribute(k, a[k]); if (x !== undefined) n.textContent = x; return n; };
+const bytes = n => !n ? "0" : n < 1e6 ? `${Math.round(n / 1e3)} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`, long = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+const when = t => new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), dayName = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const ago = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 / 30 ? "just now" : h < 1 ? `${Math.round(h * 60)} min ago` : h < 48 ? `${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"} ago` : `${Math.round(h / 24)} days ago`; };
+const PURPOSES = { alliances: "Alliances on our server", players: "Players who left or joined", "server lists": "Lists of servers and alliances", "other servers": "Other US servers" };
+const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 5, 10].find(m => m * p >= v) * p; };
+let log;
+
+// One column a day, from the first day to now, with days nothing ran left empty.
+function columns(box, days, parts, format, limit, name) {
+  const W = box.clientWidth, H = 210, L = 62, B = 26, T = 14, most = Math.max(...days.map(d => sum(parts(d))), 0), high = nice(Math.max(most, limit && most > limit / 2 ? limit : 0, 10)), step = (W - L) / days.length, wide = Math.min(step * .7, 64), y = v => T + (H - T - B) * (1 - v / high);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": name });
+  for (const v of [0, high / 2, high]) s.append(svg("line", { x1: L, x2: W, y1: y(v), y2: y(v), class: "grid" }), svg("text", { x: L - 10, y: y(v) + 4, "text-anchor": "end" }, format(v)));
+  if (limit && limit <= high) s.append(svg("line", { x1: L, x2: W, y1: y(limit), y2: y(limit), stroke: "var(--bad)", "stroke-width": 1.5, "stroke-dasharray": "6 5" }), svg("text", { x: W, y: y(limit) - 5, "text-anchor": "end" }, `Limit ${format(limit)}`));
+  const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L) / 70)));
+  days.forEach((d, i) => {
+    const mid = L + step * (i + .5), g = svg("g", { role: "img" }), all = Object.entries(parts(d)); let at = 0;
+    const words = `${dayName(d.day)}: ${format(sum(parts(d)))}${all.length > 1 ? `. ${all.map(([k, v]) => `${PURPOSES[k] || k}: ${format(v)}`).join(", ")}` : ""}`;
+    g.setAttribute("aria-label", words); g.append(svg("title", {}, words), svg("rect", { x: mid - step / 2, y: T, width: step, height: H - T - B, fill: "transparent" }));
+    for (const [k, v] of all) { const h = Math.max(1, y(at) - y(at + v) - (at ? 2 : 0)); g.append(svg("rect", { x: mid - wide / 2, y: y(at + v), width: wide, height: h, rx: 2, class: `p${Math.max(0, Object.keys(PURPOSES).indexOf(k))}` })); at += v; }
+    s.append(g); if ((days.length - 1 - i) % every === 0) s.append(svg("text", { x: mid, y: H - 6, "text-anchor": "middle" }, dayName(d.day)));
+  });
+  box.replaceChildren(s);
+}
+function draw() {
+  const { runs, limits, problems } = log, mains = runs.filter(r => r.job === "main"), last = mains.at(-1), quiet = last && Date.now() - new Date(last.at) > 864e5;
+  const notes = [...(quiet || !last ? [`No run ${last ? `since ${when(last.at)}` : "has been recorded"}. Until one starts, nothing is updated and no email is sent.`] : []), ...problems.map(p => (p.startsWith("stfc.pro") ? p : p[0].toUpperCase() + p.slice(1)) + ".")];
+  $("state").className = notes.length ? "bad" : ""; const box = el("p", "", notes.length ? "Needs a look" : "Everything is within its limits."); box.style.fontWeight = 600; $("state").replaceChildren(box);
+  if (notes.length) { const ul = el("ul"); ul.append(...notes.map(n => el("li", "", n))); $("state").append(ul); }
+  if (last) $("state").append(el("p", "muted", `Last run began ${when(last.at)} (${ago(last.at)}).`));
+  const day = runs.filter(r => Date.now() - new Date(r.at) < 864e5), pages = day.reduce((n, r) => n + sum(r.pages), 0), longest = day.reduce((m, r) => r.seconds > (m?.seconds ?? -1) ? r : m, null), count = k => day.reduce((n, r) => n + r[k], 0);
+  $("tiles").replaceChildren(...[["Pages read", whole(pages), `Limit ${whole(limits.pages)} in 24 hours`], ["Runs", whole(day.filter(r => r.job === "main").length), "GitHub starts 3 to 5 a day, plus one for each change"], ["Times refused", whole(count("refused")), `${whole(count("errors"))} failed tries`], ["Longest job", longest ? long(longest.seconds) : "–", longest ? `Limit ${long(limits[longest.job])}` : ""]].map(([a, b, c]) => { const d = el("div"); d.append(el("span", "", a), el("b", "", b), el("span", "", c)); return d; }));
+  const known = Object.keys(log.days).sort(), days = []; for (let t = new Date(known[0] + "T12:00Z"); t <= new Date(known.at(-1) + "T12:00Z"); t = new Date(+t + 864e5)) { const d = t.toISOString().slice(0, 10); days.push({ day: d, runs: 0, pages: {}, ...log.days[d] }); }
+  const shown = days.slice(-60), sized = shown.filter(d => d.saved), now = sized.at(-1);
+  columns($("pages"), shown, d => d.pages, whole, limits.pages, "Pages read each day");
+  $("key").replaceChildren(...Object.entries(PURPOSES).map(([, n], i) => { const s = el("span"); s.append(el("i", `p${i}`), n); return s; }));
+  $("pagesnote").textContent = `Counting began ${when(log.since)}, so that day is partial, and so is today. Days are Pacific. Pages are read a few seconds apart, never two at once, and tries that failed are counted too.`;
+  columns($("size"), sized, d => ({ saved: d.saved }), bytes, limits.saved, "Size of the saved data each day");
+  $("sizenote").textContent = `${bytes(now.saved)} now, of which ${bytes(now.other_servers)} is the lists of other servers' alliances. Email at ${bytes(limits.saved)}, or if it grows by ${bytes(limits.grown)} in a day. GitHub recommends keeping a project under about 1 GB, and its own copy of every past version isn't counted here.`;
+  const back = sized.findLast(d => new Date(now.day) - new Date(d.day) >= 7 * 864e5) || sized[0], older = back !== now; $("washead").hidden = !older; if (older) $("washead").textContent = dayName(back.day);
+  $("tabs").replaceChildren(...Object.entries(now.download).map(([t, n]) => { const r = el("tr"); r.append(el("td", "", t), el("td", "", bytes(n))); if (older) r.append(el("td", "", back.download[t] ? bytes(back.download[t]) : "–")); return r; }));
+  $("tabsnote").textContent = `Data only, compressed as it is when downloaded, for our own alliance. Email at ${bytes(limits.download)}.`;
+  $("runs").replaceChildren(...runs.slice(-12).reverse().map(r => { const tr = el("tr"); const first = el("td", "", when(r.at)); if (r.job === "others") first.append(el("small", "", "Other servers")); if (r.refused || r.errors) first.append(el("small", `narrow${r.refused || r.errors >= limits.errors ? " trouble" : ""}`, [r.refused && `Refused: ${r.refused}`, r.errors && `Failed: ${r.errors}`].filter(Boolean).join(", "))); tr.append(first, el("td", r.seconds > limits[r.job] ? "trouble" : "", long(r.seconds)), el("td", "", whole(sum(r.pages))), el("td", `wide${r.refused ? " trouble" : ""}`, whole(r.refused)), el("td", `wide${r.errors >= limits.errors ? " trouble" : ""}`, whole(r.errors))); return tr; }));
+}
+(async () => {
+  try { const r = await fetch(`data/runs.json?t=${Date.now()}`); if (!r.ok) throw 0; log = await r.json(); if (!Object.values(log.days).some(d => d.saved)) throw 0; }
+  catch { $("state").className = "bad"; $("state").replaceChildren(el("p", "", "The log didn't load. It appears after the first run.")); return; }
+  $("main").hidden = false; draw();
+  let width = innerWidth; addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+})();
+</script>
+</body>
+</html>
