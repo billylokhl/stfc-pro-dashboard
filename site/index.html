@@ -74,6 +74,8 @@ h2 { font-size: 1.5rem; }
 .grade button.pickgrade { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; white-space: nowrap; overflow-wrap: normal; } #glist .pickgrade svg { flex: none; width: .9rem; height: .9rem; margin: 0; fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .pickgrade[aria-expanded=true] svg { transform: rotate(180deg); }
 .makeup { padding: .1rem 0 .9rem; } .makeup .gain { border: 0; padding: .15rem 0; } .makeup .gradebar { height: .6rem; } .makeup .small { margin: 0 0 .35rem; } .makeup .gain > a { overflow-wrap: anywhere; font-weight: 400; } .makeup .homerow > * { font-weight: 700 !important; } .makeup .more { margin-top: .5rem; padding: .25rem .75rem; }
 @media (max-width: 34rem) { #glist .gain { grid-template-columns: 4.75rem minmax(0, 1fr) 4.6rem; } .makeup .gain { padding: .25rem 0; } }
+/* In "By grade" the key is a row of buttons: one grade at a time, so servers can be compared from the same line. */
+#ukey { margin-top: .75rem; } #ukey.pickgrades { gap: .4rem; } #ukey button { display: inline-flex; align-items: center; min-height: 2.1rem; padding: .2rem .6rem; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--ink); cursor: pointer; } #ukey button[aria-pressed=true] { background: color-mix(in srgb, var(--mark) 24%, var(--surface)); border-color: var(--mark); font-weight: 600; }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -543,9 +545,9 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div id="uchart"></div>
         <p class="count" id="unote" style="margin-top: 1rem; max-width: 80ch"></p>
         <div class="bar" style="margin-top: 1.75rem"><h3>Every server</h3><div class="controls"><div class="switch unit" id="uview" role="group" aria-label="What to show"><button type="button" data-view="change">Change</button><button type="button" data-view="grade">By grade</button></div><div class="switch unit" id="uunit" role="group" aria-label="Show as"><button type="button" data-unit="percent">Percent</button><button type="button" data-unit="amount">Players</button></div></div></div>
+        <div class="key" id="ukey"></div>
         <p class="count" id="ucount" role="status"></p>
         <div id="ucolumns"></div>
-        <p class="key" id="ukey"></p>
         <div class="bar" style="margin-top: 1.75rem"><h3 id="upicked"></h3><div class="controls"><select id="upick" aria-label="Server to show"></select></div></div>
         <p class="count" id="uabout"></p>
         <div id="uone"></div>
@@ -920,7 +922,7 @@ const SETTINGS = {
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
   population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]), open: oneOf(() => gradeOpen, v => { gradeOpen = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), all: flag(() => allMakeup, v => { allMakeup = v; }) },
-  "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
+  "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), grade: oneOf(() => popGrade, v => { popGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)), server: oneOf(() => rankPick || "", v => { rankPick = v; }, () => Object.keys(serverData.servers)), sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
   "all-servers": { /* a section of its own until December 28, 2026; its links still work */ sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
@@ -1315,7 +1317,7 @@ function drawPopulations() {
 }
 // ---- Every server in one chart ----
 // A column per server. "Change" and "By grade" take turns: both at once would be too much in one column.
-let usOps = null, popView = "change", popPick = null;
+let usOps = null, popView = "change", popPick = null, popGrade = ""; // popGrade: the one grade shown, or all of them
 const pickedServer = () => serverData.servers[popPick] ? popPick : String(homeId());
 // Players at each grade when a server was last read, and the first time.
 function gradesOf(id) {
@@ -1337,19 +1339,25 @@ function drawColumns() {
     if (+id === homeId()) s.append(svg("path", { class: "homemark", d: `M${cx} ${top + H + 5}l5 8h-10z` }), label(Math.min(Math.max(cx, left + 12), W - 12), top + H + 28, id, "middle", "strong"));
   };
   if (popView === "grade") {
-    const list = serverList.map(d => ({ d, g: gradesOf(d.id) })).filter(x => x.g).map(x => ({ ...x, high: (x.g.last.n[7] + x.g.last.n[6]) / x.g.last.total }));
-    list.sort((a, b) => percent ? b.high - a.high || a.d.id - b.d.id : b.g.last.total - a.g.last.total);
-    const most = percent ? 1 : Math.max(...list.map(x => x.g.last.total)), col = place(list.length), Y = v => top + H - v / most * H;
-    for (const t of percent ? [0, .25, .5, .75, 1] : ticks(0, most)) s.append(svg("line", { class: "grid", x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, percent ? t * 100 + "%" : short(t), "end"));
-    list.forEach(({ d, g }, i) => {
-      const c = svg("g", { class: "col" }); let at = 0;
-      for (const [k] of GRADES) { const v = percent ? g.last.n[k] / g.last.total : g.last.n[k]; if (v) c.append(svg("rect", { class: "g" + k, x: col.x(i), y: Y(at + v), width: col.w, height: Math.max(0, Y(at) - Y(at + v)) })); at += v; }
-      marks.push({ x: col.x(i) + col.w / 2, g: c, id: String(d.id), title: `Server ${d.id}, ${d.name}`, text: GRADES.filter(([k]) => g.last.n[k]).map(([k]) => `G${k} ${(g.last.n[k] / g.last.total * 100).toFixed(0)}%`).join(", ") + `. ${whole(g.last.total)} players counted.` });
-      s.append(c); finish(list, col, i, Y(percent ? 1 : g.last.total), Y(0), String(d.id));
+    const one = +popGrade, kinds = GRADES.filter(([k]) => !one || k === one), share = (n, total) => (n / total * 100).toFixed(0) + "%";
+    const list = serverList.map(d => ({ d, g: gradesOf(d.id)?.last })).filter(x => x.g).map(({ d, g }) => ({ d, g, v: k => percent ? g.n[k] / g.total : g.n[k], high: (g.n[7] + g.n[6]) / g.total }));
+    const height = x => kinds.reduce((n, [k]) => n + x.v(k), 0), rank = x => one ? x.v(one) : percent ? x.high : x.g.total;
+    list.sort((a, b) => rank(b) - rank(a) || a.d.id - b.d.id);
+    const most = Math.max(...list.map(height)) || 1, col = place(list.length), Y = v => top + H - v / most * H;
+    for (const t of percent && !one ? [0, .25, .5, .75, 1] : ticks(0, percent ? most * 100 : most).map(t => percent ? t / 100 : t)) s.append(svg("line", { class: "grid", x1: left, x2: W, y1: Y(t), y2: Y(t) }), label(left - 8, Y(t) + 4, percent ? +(t * 100).toFixed(1) + "%" : short(t), "end"));
+    list.forEach((x, i) => {
+      const { d, g } = x, c = svg("g", { class: "col" }); let at = 0;
+      if (one) c.append(svg("rect", { class: "hit", x: left + i * col.step, y: top, width: col.step, height: H }));
+      for (const [k] of kinds) { const v = x.v(k); if (v) c.append(svg("rect", { class: "g" + k, x: col.x(i), y: Y(at + v), width: col.w, height: Math.max(0, Y(at) - Y(at + v)) })); at += v; }
+      marks.push({ x: col.x(i) + col.w / 2, g: c, id: String(d.id), title: `Server ${d.id}, ${d.name}`, text: one ? `${whole(g.n[one])} of ${whole(g.total)} players counted are G${one}, ${(g.n[one] / g.total * 100).toFixed(1)}%.` : GRADES.filter(([k]) => g.n[k]).map(([k]) => `G${k} ${share(g.n[k], g.total)}`).join(", ") + `. ${whole(g.total)} players counted.` });
+      s.append(c); finish(list, col, i, Y(at), Y(0), String(d.id)); if (col.step >= 22 && !isHome(d)) s.append(label(col.x(i) + col.w / 2, top + H + 28, String(d.id)));
     });
-    const mine = list.findIndex(x => isHome(x.d)), sum = list.reduce((n, x) => { for (const [k] of GRADES) n[k] = (n[k] || 0) + x.g.last.n[k]; return n; }, {}), all = Object.values(sum).reduce((a, b) => a + b, 0);
-    $("ucount").textContent = `${percent ? "Most G6 and G7 first" : "Most players counted first"}. ${list.length < serverList.length ? `${list.length} of ${serverList.length} servers read so far; the rest follow within about a week. ` : ""}Across them, ${((sum[7] + sum[6]) / all * 100).toFixed(0)}% are G6 or G7${mine >= 0 ? `, and on Server ${homeId()} ${(list[mine].high * 100).toFixed(0)}%` : ""}. Only alliances with 20 or more members are counted, about once a week.`;
-    $("ukey").replaceChildren(...[...GRADES].map(([k, a, b]) => { const n = el("span"); n.append(el("i", "g" + k), `G${k}`); n.title = `Ops ${a}–${b}`; return n; }));
+    const mine = list.find(x => isHome(x.d)), all = list.reduce((n, x) => n + x.g.total, 0), sum = k => list.reduce((n, x) => n + x.g.n[k], 0);
+    const summary = !one ? `Across them, ${share(sum(7) + sum(6), all)} are G6 or G7${mine ? `, and on Server ${homeId()} ${share(mine.g.n[7] + mine.g.n[6], mine.g.total)}` : ""}.`
+      : percent ? `Across them, ${share(sum(one), all)} are G${one}${mine ? `, and on Server ${homeId()} ${share(mine.g.n[one], mine.g.total)}` : ""}.` : `They have ${whole(sum(one))} G${one} players${mine ? `, ${whole(mine.g.n[one])} of them on Server ${homeId()}` : ""}.`;
+    $("ucount").textContent = `${one ? percent ? `Largest share of G${one} first` : `Most G${one} players first` : percent ? "Most G6 and G7 first" : "Most players counted first"}. ${list.length < serverList.length ? `${list.length} of ${serverList.length} servers read so far, a few more each day. ` : ""}${summary} Only alliances with 20 or more members are counted, about once a week.`;
+    const button = (k, text, title) => { const b = el("button"); b.type = "button"; b.dataset.grade = k; b.setAttribute("aria-pressed", popGrade === k); if (k) b.append(el("i", "g" + k)); b.append(text); if (title) b.title = title; b.onclick = () => { popGrade = popGrade === k ? "" : k; drawColumns(); $("ukey").querySelector(`[data-grade="${k}"]`).focus({ preventScroll: true }); }; return b; };
+    $("ukey").replaceChildren(button("", "All"), ...GRADES.map(([k, a, b]) => button(String(k), `G${k}`, `Ops ${a}–${b}`)));
   } else {
     const list = serverList.map(d => ({ d, p: popSeries(d.id) })).filter(x => x.p?.points.length > 1).map(x => ({ ...x, v: percent ? popShare(x.p) : x.p.gain })).sort((a, b) => b.v - a.v || a.d.id - b.d.id);
     if (!list.length) { $("ucount").textContent = "Changes appear after the next daily reading."; $("ucolumns").replaceChildren(); $("ukey").replaceChildren(); return drawPicked(); }
@@ -1383,6 +1391,8 @@ function drawColumns() {
   mount($("ucolumns"), s, marks, { start: marks.findIndex(m => m.id === chosenOne) });
   s.addEventListener("click", e => { const b = s.getBoundingClientRect(), x = e.clientX - b.left, m = marks.reduce((a, m) => Math.abs(m.x - x) < Math.abs(a.x - x) ? m : a); if (Math.abs(m.x - x) < 24) { popPick = m.id; drawColumns(); } });
   s.addEventListener("keydown", e => { const m = marks.find(m => m.g === document.activeElement); if (m && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); popPick = m.id; drawColumns(); $("ucolumns").querySelector('[tabindex="0"]').focus({ preventScroll: true }); } });
+  $("ukey").classList.toggle("pickgrades", popView === "grade");
+  if (popView === "grade") { $("ukey").setAttribute("role", "group"); $("ukey").setAttribute("aria-label", "Grade to compare"); } else { $("ukey").removeAttribute("role"); $("ukey").removeAttribute("aria-label"); }
   drawPicked();
 }
 function drawPicked() {
@@ -1390,7 +1400,7 @@ function drawPicked() {
   if ($("upick").options.length !== serverList.length) $("upick").replaceChildren(...[...serverList].sort((a, b) => a.id - b.id).map(s => new Option(`${s.id} ${s.name}`, s.id)));
   $("upick").value = id; $("upicked").textContent = `Server ${id}, ${d.name}`; $("uone").hidden = grade; $("ugrades").hidden = !grade || !g;
   if (!grade) { $("uabout").textContent = p ? `${whole(p.last.v)} players${popMove(p)}.${popJump(p) ? " The sudden jump is probably a merger." : ""}` : ""; if (p) popChart($("uone"), p, `Server ${id}`, +id === homeId()); return; }
-  if (!g) { $("uabout").textContent = "Its alliances haven't been read yet. That should happen within about a week."; return; }
+  if (!g) { $("uabout").textContent = "Its alliances haven't been read yet. A few more servers are read each day."; return; }
   const later = g.first.t < g.last.t, most = Math.max(...Object.values(g.last.n));
   $("uabout").textContent = `${whole(g.last.total)} of ${whole(d.players)} players counted on ${popDay(g.last.t)}${later ? `. Changes are since ${popDay(g.first.t)}` : ""}. People without an alliance, or in one with fewer than 20 members, aren't included, so the lower grades are likely undercounted.${g.last.empty ? ` We also left out ${plural(g.last.empty, "alliance that looks", "alliances that look")} abandoned, with almost no power.` : ""}`;
   $("ugrades").replaceChildren(...GRADES.map(([k, a, b]) => {
