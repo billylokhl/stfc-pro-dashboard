@@ -58,7 +58,9 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - Python standard library only; one HTML file with no build step or framework.
 - GitHub skips many scheduled runs. Gaps of several hours are normal, so never promise hourly checks.
 - The workflow commits to `main` too: run `git pull --rebase` before pushing.
-- Update `docs/` when behaviour changes, and this file when a requirement does. The README stays short: it is for someone seeing the project for the first time, and details belong in `docs/`. Its pictures come from `docs/pictures.py` and name no players.
+- **Keep the guides true, in the same pull request.** Before opening one, search the README, `docs/` and this file for what you changed (a name, a number, a behaviour) and correct what no longer holds. Don't reread everything each time. `tests/test_docs.py` catches missing files, renamed settings, broken links and changed limits; it can't tell whether a sentence is still true.
+- **Read all the guides against the code about every three months,** or after a run of large changes, and retake the README's pictures then.
+- The README stays short: it is for someone seeing the project for the first time, and details belong in `docs/`. Its pictures come from `docs/pictures.py` and name no players.
 
 ## Pull requests
 
