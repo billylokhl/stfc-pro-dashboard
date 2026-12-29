@@ -77,8 +77,9 @@ Fill in `.github/pull_request_template.md` from the actual diff, not from memory
 
 ```bash
 python -m unittest discover tests     # tracker logic; also runs in GitHub Actions
+python tests/check_numbers.py         # the page's own arithmetic, on a made-up server; needs a browser too
 python tests/check_layout.py          # page at 10 screen sizes; needs: pip install playwright && playwright install chromium
 python tests/check_layout.py URL      # the published page, as the "look" job does after every run
 ```
 
-Add a test for every tracker bug you fix. Look at the page as well: passing checks don't prove it reads well.
+Add a test for every tracker bug you fix, and for every wrong number on the page. Work the expected answer out by hand and put the sum beside it; never copy what the page says. Then break the page on purpose to see the test fail. Look at the page as well: passing checks don't prove it reads well.

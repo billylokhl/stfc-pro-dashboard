@@ -1,0 +1,209 @@
+"""Check the page's own arithmetic against answers worked out by hand.
+
+Needs a browser, like check_layout.py:
+  pip install playwright && playwright install chromium
+
+The tracker's tests cover what is saved. This covers what the page works out from it: Depth, who moved
+where, shares of power, and who was active. It opens the real page with a small made-up server, at a
+fixed time, and reads what a visitor would read. Every expected answer has its sum beside it.
+"""
+import json
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from playwright.sync_api import Error, sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = "http://dashboard.test/"
+NOW = datetime(2027, 1, 12, 20, tzinfo=timezone.utc)  # noon in Pacific time
+
+
+def at(day, hour=20):
+    """That day of January 2027. 20:00 UTC is noon Pacific."""
+    return datetime(2027, 1, day, hour, tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ---- A server with three followed alliances ----
+FOLLOWED = {"1": ("US", "Us", 560), "2": ("BIG", "Big", 100), "3": ("TWO", "Two", 50001)}
+ALLIANCES = {i: {"tag": tag, "name": name, "server": 63, "members": 12, "power": power, "checked_at": at(12), "data_as_of": at(12),
+                 "tracking_since": at(1) if i == "1" else at(5, 0), **({"ours": True} if i == "1" else {})} for i, (tag, name, power) in FOLLOWED.items()}
+POWERS = {1: [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 5, 5], 2: [50, 30, 10, 10], 3: [10000] * 5 + [1]}
+# id, name, level, power, max power, alliance, then hostiles and ships destroyed, mined, raided. Only Big has destroyed any ships.
+OVERVIEW = [[f"{a}{n}", f"P{a}-{n}", 50, p, p * 2, a, None, p if a == 2 else 0, 1, 1] for a, list_ in POWERS.items() for n, p in enumerate(list_)]
+BALANCE = {"2027-01-11": {"1": [12, 560, 1], "2": [4, 100, 1], "3": [6, 340, 1]}, "2027-01-12": {"1": [12, 250, 1], "2": [4, 250, 1], "3": [6, 500, 1]}}
+
+
+def move(player, day, a, b, **more):
+    return {"time": at(day), "player": player, "name": player, "level": 50, "power": 5, "from": a, "to": b, **more}
+
+
+MOVES = {"since": at(5, 0), "places": {}, "started": at(5, 0), "alliances": {"7": {"tag": "TINY", "name": "Tiny", "server": 63}, "8": {"tag": "FAR", "name": "Far", "server": 5}}, "moves": [
+    move("Straight", 8, 1, 2),
+    move("Gap", 7, 2, 3, none_at=at(7), arrived=at(9)),
+    move("Waiting", 11, 1, None, status="waiting", end="none", none_at=at(11)),
+    move("Twice", 7, 2, 0), move("Twice", 10, 0, 3),
+    move("Gone", 9, 3, None, end="unlisted"),
+    move("Newcomer", 9, None, 1),
+    move("Boomerang", 10, 1, 1),
+    move("Abroad", 10, 2, 8), move("Little", 10, 7, 2),
+    move("Older", 2, 2, 1),  # over a week ago
+]}
+
+# ---- Our members, read every six hours from January 1 at noon Pacific to now ----
+TIMES = [datetime(2027, 1, 1, 20, tzinfo=timezone.utc) + timedelta(hours=6 * n) for n in range(45)]
+check = lambda day, hour=20: TIMES.index(datetime(2027, 1, day, hour, tzinfo=timezone.utc))
+HISTORY = {
+    "Daily": {"missions": [[check(d), d] for d in range(1, 13)]},  # up every day at noon
+    "Quiet": {"missions": [[0, 5]]},
+    "Early": {"missions": [[0, 5], [check(4), 6]]},  # last seen 8 days ago
+    "Some": {"missions": [[0, 5], [check(7), 6], [check(9), 7]]},
+    "Evening": {"missions": [[0, 5], [check(9), 6], [check(10, 2), 7]]},  # noon, then 6 PM Pacific: one day, though two in UTC
+    "Takenback": {"missions": [[0, 10], [check(8), 50], [check(8) + 1, 10]]},  # a rise that stfc.pro took back
+    "Dipped": {"missions": [[0, 100], [check(8), 40], [check(8) + 1, 100]]},  # a dip that came back up
+    "Powerful": {"missions": [[0, 5]], "power": [[0, 1], [check(10), 9]], "power_destroyed": [[0, 1], [check(10), 9]]},  # can change while someone is away
+    "Recent": {"missions": [[check(11), 5]]},
+}
+STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "https://stfc.pro/alliances/1"}, "data_as_of": at(12), "tracking_since": at(1),
+         "members": {n: {"name": n, "level": 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 0}} for n in HISTORY}}
+FILES = {"alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
+         "history": {"times": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in TIMES], "members": HISTORY}, "former": {"players": {}}, "past_power": {}, "smaller": {"alliances": {}, "gone": {}}}
+
+wrong, right = [], 0
+
+
+def same(what, got, expected):
+    global right
+    if got == expected:
+        right += 1
+    else:
+        wrong.append(f"{what}\n    the page says: {got!r}\n    it should say: {expected!r}")
+
+
+def serve(route):
+    name = route.request.url.split("?")[0].removeprefix(BASE) or "index.html"
+    if name == "index.html":
+        return route.fulfill(content_type="text/html", body=(ROOT / "site" / "index.html").read_text())
+    data = FILES.get(name.removeprefix("data/").removesuffix(".json"))
+    route.fulfill(status=200, content_type="application/json", body=json.dumps(data)) if data is not None else route.fulfill(status=404, body="")
+
+
+def visit(browser, view, zone="UTC"):
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, timezone_id=zone, locale="en-US")
+    context.set_default_timeout(10000)
+    page = context.new_page()
+    page.on("pageerror", lambda e: wrong.append(f"script error on {view}: {e}"))
+    page.clock.set_fixed_time(NOW)
+    page.route("**/*", lambda route: route.abort())
+    page.route(BASE + "**", serve)
+    page.goto(f"{BASE}#{view}")
+    page.wait_for_selector("#main:not([hidden])")
+    return page
+
+
+def depth(page):
+    """{alliance: [top 5, top 10, members for half]}"""
+    rows = page.evaluate("""() => [...document.querySelectorAll("#drows .gain")].map(r => [r.querySelector("a").textContent, ...[...r.querySelectorAll(":scope > .num")].map(n => n.textContent)])""")
+    return {name.split("]")[0].strip("["): rest for name, *rest in rows}
+
+
+def check_depth(browser):
+    page = visit(browser, "depth")
+    page.wait_for_selector("#drows .gain")
+    same("Depth by power", depth(page), {
+        "US": ["71%", "98%", "Top 4"],  # 400 of 560; 550 of 560; 100+90+80 = 270 falls short of 280, and 70 more passes it
+        "BIG": ["100%", "100%", "Top 1"],  # only 4 members; the first has exactly half
+        "TWO": [">99%", "100%", "Top 3"]})  # 50,000 of 50,001 isn't everyone; 3 x 10,000 passes 25,000.5
+    bar = page.locator("#drows .gain", has_text="[US]").locator(".stack").get_attribute("aria-label")
+    same("Depth bar", bar, "Top 5: 400, 71%. Next 5: 150, 27%. Everyone else: 10, 2%.")
+    page.select_option("#dstat", "ships_destroyed")
+    same("Depth when nobody has any", depth(page), {"US": ["–", "–", "–"], "BIG": ["100%", "100%", "Top 1"], "TWO": ["–", "–", "–"]})
+    page.context.close()
+
+
+def check_balance(browser):
+    page = visit(browser, "power-balance")
+    page.wait_for_selector("#power-balance svg.marks")
+    text = page.locator("#power-balance svg.marks").text_content()
+    for tag, share in (("US", "25.0%"), ("BIG", "25.0%"), ("TWO", "50.0%")):  # of 1,000 on the last day
+        same(f"Balance of power for {tag}", f"{tag} {share}" in text, True)
+    marks = page.evaluate("""() => [...document.querySelectorAll("#power-balance svg.marks [aria-label]")].map(n => n.getAttribute("aria-label"))""")
+    same("Balance of power, change", [m for m in marks if m.startswith("[US] Us, Jan 12")], ["[US] Us, Jan 12: 25.0%, 250 power, 12 members. Down 31.0 points since Jan 11."])  # from 560 of 1,000
+    page.context.close()
+
+
+def moved(page):
+    """{player: [the moves in words, the note under them]}"""
+    page.wait_for_selector("#mlist li:not(.axis)")
+    return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll("#mlist li:not(.axis)")].map(li => {
+      const path = li.querySelector(".path"); return [li.querySelector("b").textContent, [path.children[0].textContent, path.querySelector(".small")?.textContent || ""]]; }))""")
+
+
+def check_moves(browser):
+    page = visit(browser, "move-list")
+    got = moved(page)
+    same("Moves in words", got, {
+        "Straight": ["[US] Us → [BIG] Big", ""],
+        "Gap": ["[BIG] Big → No alliance → [TWO] Two", "2 days without an alliance"],  # the 7th to the 9th
+        "Waiting": ["[US] Us → No alliance", "No alliance for 1 day so far"],
+        "Twice": ["[BIG] Big → No alliance → [TWO] Two", "3 days without an alliance"],  # the 7th to the 10th, as two moves
+        "Gone": ["[TWO] Two → Not on stfc.pro", "Account may be deleted"],
+        "Newcomer": ["Elsewhere → [US] Us", ""],
+        "Boomerang": ["Left [US] Us and came back", ""],
+        "Abroad": ["[BIG] Big → [FAR] Far (server 5)", ""],
+        "Little": ["[TINY] Tiny → [BIG] Big", ""],
+        "Older": ["[BIG] Big → [US] Us", ""]})
+    # The strip runs from January 1 at noon to now: 11 days. The gap starts 6 days in and lasts 2.
+    strip = page.locator("#mlist li", has_text="Gap").locator(".trip")
+    same("Timeline of a gap", strip.get_attribute("aria-label"), "Before we began recording, until Jan 5; [BIG] Big, from Jan 5; No alliance, from Jan 7; [TWO] Two, from Jan 9")
+    where = strip.evaluate("""s => { const w = s.clientWidth, i = s.querySelector("i.none"); return [i.offsetLeft / w * 11, (i.offsetWidth + 2) / w * 11].map(x => +x.toFixed(1)); }""")
+    same("Where the gap is drawn, in days", where, [6, 2])
+    # Nine players left or changed, since Boomerang came back. Twice moved twice.
+    same("Moves, heading", page.locator("#mlead").text_content().split(". ")[0], "9 players left or changed alliance, 10 moves in all")
+    gains = """() => Object.fromEntries([...document.querySelectorAll("#mnets tr")].map(r => [r.cells[0].textContent.split("]")[0].slice(1), [1, 2, 3].map(i => r.cells[i].textContent)]))"""
+    same("Gains and losses", page.evaluate(gains), {
+        "TWO": ["2", "1", "+1"],  # Gap and Twice in; Gone out
+        "US": ["2", "2", "0"],  # Newcomer and Older in; Straight and Waiting out
+        "BIG": ["2", "4", "−2"]})  # Straight and Little in; Gap, Twice, Abroad and Older out
+    page.locator("#mspan button").first.click()
+    same("Moves in 7 days", sorted(set(got) - set(moved(page))), ["Older"])
+    same("Gains in 7 days", page.evaluate(gains), {"TWO": ["2", "1", "+1"], "BIG": ["2", "3", "−1"], "US": ["1", "2", "−1"]})
+    page.context.close()
+
+
+def check_activity(browser, zone):
+    page = visit(browser, "activity", zone)
+    page.wait_for_selector("#slists h3")
+    got = page.evaluate("""() => { const out = {}; let title; for (const n of document.querySelector("#slists").children) {
+      if (n.tagName === "H3") title = n.textContent.split(":")[0];
+      for (const b of n.querySelectorAll(".crew button, button") || []) if (b.querySelector(".figure")) (out[title] ??= {})[b.querySelector("span").textContent] = b.querySelector(".figure").textContent; } return out; }""")
+    # Over 7 days, the longest choice offered first. Tracked for 11 days, so someone never seen has been quiet for at least 11.
+    same(f"Activity, read from {zone}", got, {
+        "Quiet": {"Dipped": "11+", "Powerful": "11+", "Quiet": "11+", "Takenback": "11+", "Early": "8"},
+        "Some days": {"Evening": "1 of 7", "Some": "2 of 7"},
+        "Every day": {"Daily": "11"},  # January 2 to 12. The first reading is only a starting point.
+        "Not sure yet": {"Recent": ""}})
+    page.context.close()
+
+
+def main():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
+        zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
+        for part, *more in ((check_depth,), (check_balance,), (check_moves,), *((check_activity, z) for z in zones)):
+            try:
+                part(browser, *more)
+            except Error as e:  # something it reads is missing
+                wrong.append(f"{part.__name__} couldn't finish: {str(e).splitlines()[0]}")
+        browser.close()
+    for w in wrong:
+        print("FAIL", w)
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::error title=Wrong number on the page::" + w.splitlines()[0])
+    print(f"{right} right, {len(wrong)} wrong")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
