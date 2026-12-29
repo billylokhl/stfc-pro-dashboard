@@ -1303,7 +1303,8 @@ function drawGrades(server) {
     }
     who.append(name, el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%"; mid.append(bar);
     if (many) mid.append(spark(lines[i], { from: first.t, to: last.t }, lo, hi, 22, `G${g}: ${signed(by, whole)} since ${popDay(first.t)}`));
-    num.append(el("b", "", whole(n)), el("span", "small", `${(n / total * 100).toFixed(0)}%${many ? `, ${by ? signed(by, whole) : "no change"}` : ""}`)); row.append(who, mid, num);
+    const share = el("span", "small", `${(n / total * 100).toFixed(0)}%${many && by ? `, ${signed(by, whole)}` : ""}`); if (many && !by) share.append(el("span", "wide", ", no change")); // too wide for a phone
+    num.append(el("b", "", whole(n)), share); row.append(who, mid, num);
     const why = [up[g] && `${up[g]} moved up from G${g - 1}`, down[g] && `${down[g]} moved up to G${g + 1}`, joined[g] && `${joined[g]} joined`, left[g] && `${left[g]} left`].filter(Boolean);
     if (why.length) row.append(el("div", "small why", why.join(", "))); return opens && open ? [row, makeupOf(g)] : [row];
   }));
@@ -1410,7 +1411,8 @@ function drawPicked() {
   $("ugrades").replaceChildren(...GRADES.map(([k, a, b]) => {
     const row = el("div", "gain grade"), who = el("div"), bar = el("div", "gradebar g" + k), num = el("div", "num"), n = g.last.n[k], by = n - g.first.n[k];
     who.append(el("b", "", `G${k}`), el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%";
-    num.append(el("b", "", whole(n)), el("span", "small", `${(n / g.last.total * 100).toFixed(0)}%${later ? `, ${by ? signed(by, whole) : "no change"}` : ""}`)); row.append(who, bar, num); return row;
+    const share = el("span", "small", `${(n / g.last.total * 100).toFixed(0)}%${later && by ? `, ${signed(by, whole)}` : ""}`); if (later && !by) share.append(el("span", "wide", ", no change"));
+    num.append(el("b", "", whole(n)), share); row.append(who, bar, num); return row;
   }));
 }
 
