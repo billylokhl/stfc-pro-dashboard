@@ -953,7 +953,7 @@ function addFold(s, name) {
 }
 function showSection() {
   const s = document.getElementById(linked().id);
-  if (s?.matches("section, #all-servers, .part") && s.closest("section").getClientRects().length) { unfold(s.closest("section")); s.scrollIntoView(); }
+  if (s?.matches("section, #all-servers, .part") && s.closest("section").getClientRects().length) { aimed = s.closest("section").id; unfold(s.closest("section")); s.scrollIntoView(); spy(); }
 }
 function addShare() {
   for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
