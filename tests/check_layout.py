@@ -22,6 +22,9 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import track  # noqa: E402
+
 SIZES = [(360, 740), (390, 844), (430, 932), (600, 960), (820, 1180), (844, 390), (1024, 768), (1280, 720), (1440, 900), (1920, 1080)]
 PROBLEMS = """() => {
   const seen = e => e.offsetParent !== null, W = document.documentElement.clientWidth, out = [];
@@ -76,7 +79,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def check(browser, base, view, width, height):
     """Open one view at one size, open what can be opened, and list what's wrong."""
     page = browser.new_page(viewport={"width": width, "height": height})
-    problems = []
+    problems, asked = [], set()
+    page.on("request", lambda r: asked.add(r.url.split("?")[0].split("/data/")[1].removesuffix(".json")) if "/data/" in r.url and r.url.startswith(base) else None)
     page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
     page.on("response", lambda r: problems.append(f"didn't load ({r.status}): {r.url.split('?')[0]}") if r.status >= 400 and r.url.startswith(base) else None)
     page.route("**/*fonts.g*/**", lambda route: route.abort())  # same result with or without a network
@@ -85,6 +89,10 @@ def check(browser, base, view, width, height):
         page.goto(f"{base}?check={time.time():.0f}#{view}")
         page.wait_for_selector("#main:not([hidden])")
         page.wait_for_timeout(200)
+        tab = {"alliance": "Alliances", "moves": "Server 63", "servers": "Servers"}.get(view)
+        page.wait_for_load_state("networkidle")
+        if tab and asked != set(track.TABS[tab]):  # operations.html adds up the sizes of these
+            problems.append(f"{tab} downloads other files than TABS in track.py says: {sorted(asked ^ set(track.TABS[tab]))}")
         if view in SMALL and page.locator("#smalls button").count():  # every small alliance in the second row
             page.locator("#smalls button").first.click()
         if view == "servers":  # a row picks out its bar, and a bar its row
@@ -117,15 +125,34 @@ def check(browser, base, view, width, height):
     return list(dict.fromkeys(problems))
 
 
+def check_operations(browser, base, view, width, height):
+    """The page about the project itself."""
+    page, problems = browser.new_page(viewport={"width": width, "height": height}), []
+    page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
+    page.route("**/*fonts.g*/**", lambda route: route.abort())
+    try:
+        page.goto(f"{base}{view}.html?check={time.time():.0f}")
+        page.wait_for_selector("#main:not([hidden])", timeout=15000)
+        if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+            problems.append("the page scrolls sideways")
+        if not page.locator("#pages svg").count() or not page.locator("#size svg rect").count() or not page.locator("#runs tr").count():
+            problems.append("something wasn't drawn")
+    except Error as e:
+        problems.append("couldn't finish: " + str(e).splitlines()[0])
+    page.close()
+    return problems
+
+
 def run(browser, base, sizes, tries=1):
     failed = 0
     for width, height in sizes:
-        for view in ("alliance", "servers", "moves", *SMALL):
-            problems = check(browser, base, view, width, height)
+        for view in ("alliance", "servers", "moves", *SMALL, "operations"):
+            look = check_operations if view == "operations" else check
+            problems = look(browser, base, view, width, height)
             for _ in range(tries - 1):  # a passing network problem isn't worth an email
                 if problems:
                     time.sleep(20)
-                    problems = check(browser, base, view, width, height)
+                    problems = look(browser, base, view, width, height)
             failed += bool(problems)
             print(f"{'FAIL' if problems else 'ok  '} {width}x{height} {view} {'; '.join(problems)}")
             if problems and os.environ.get("GITHUB_ACTIONS"):  # shown at the top of the run's page
@@ -142,6 +169,9 @@ def main():
     shutil.copytree(ROOT / "site", folder, dirs_exist_ok=True)
     shutil.copytree(ROOT / "data", folder / "data")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not (folder / "data" / "runs.json").exists():  # a new copy has no log yet
+        track.DATA, track.RUNS, track.THIS_JOB, track.US = folder / "data", folder / "data" / "runs.json", folder / "data" / "job.json", folder / "data" / "us"
+        track.record_run(track.iso(datetime.now(timezone.utc)), "main")
     (folder / "data" / "status.json").write_text(json.dumps({"checked_at": now}))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()

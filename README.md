@@ -58,7 +58,7 @@ There is no server to run, no database and nothing to build. GitHub does all of 
 - 🔍 **Don't trust one reading.** Someone who drops off a list has only left once a later update agrees. If 30% of an alliance vanishes at once, nothing is saved until that is confirmed.
 - 📊 **Show what isn't known.** Days without data are shaded as "No data yet", never drawn as zero. A day only counts as quiet if all of it was watched.
 - 🤝 **Be a polite guest.** There is a pause between pages, most are read once a day or less, and reading stops at the first refusal. Nothing that `robots.txt` disallows is read.
-- 🔔 **Don't fail quietly.** After each update, the published page is opened and checked. Data that hasn't been read for too long fails the run, and GitHub sends an email.
+- 🔔 **Don't fail quietly.** After each update, the published page is opened and checked. Data that hasn't been read for too long fails the run, and GitHub sends an email. The [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html) shows how it is running, including how much it asks of stfc.pro.
 - 🔒 **Count visits, not people.** There are no cookies, and which player or alliance someone looks at is never sent.
 
 ## Try it on your computer

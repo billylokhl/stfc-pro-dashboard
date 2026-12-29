@@ -58,6 +58,10 @@ In `history.json`, each stat is a list of `[index into times, value]`, written o
 - `us/` isn't published on the page. It is kept for the day the page covers more than Server 63.
 - `us_ops.json` covers alliances with 20 or more members, and only counts are saved, never who. Alliances that look abandoned (under `EMPTY_POWER` per member) are skipped and counted in `empty`. So are those whose page lists nobody, as long as they hold no more than 2% of the power read. If they hold more, nothing is saved for that server.
 
+## The project itself
+
+`runs.json` is the log behind the [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html). `runs` has one entry for each job in the last 14 days: when it began, seconds taken, pages read by purpose, refusals and failed tries. `days` keeps each day's totals for good, with the size of the saved data and what each tab downloads, in bytes. It has counts only, nothing about players.
+
 ## Rebuilt on every run
 
 These aren't saved in the project. `python scripts/track.py overview` makes the first two again.
@@ -67,4 +71,5 @@ These aren't saved in the project. `python scripts/track.py overview` makes the 
 | `overview.json` | Everyone in the alliances we follow, with the career totals that Depth adds up |
 | `pvp.json` | 90 days of PvP |
 | `status.json` | When the last check ran |
+| `job.json` | What one job has read so far, until it is added to `runs.json` |
 | `pending.json` | Changes waiting to be posted to Discord |

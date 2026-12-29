@@ -4,3 +4,4 @@ _site/
 __pycache__/
 data/overview.json
 data/pvp.json
+data/job.json

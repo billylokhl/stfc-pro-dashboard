@@ -13,7 +13,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Dark by default,** with a light option that is remembered. Check both.
 - **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
-- **One page.** Alliance, our server and Servers are a switch (`#moves` is our server's view, `#servers` compares servers), not separate pages. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
+- **One page.** Alliance, our server and Servers are a switch (`#moves` is our server's view, `#servers` compares servers), not separate pages. `operations.html`, about the project itself, is the one exception: it is linked only from the README and the footer, so it stays out of readers' way. Every section has an `id` people can link to; new sections need one, and existing ones must not change because links have been shared. The same goes for the setting names and values in `SETTINGS`; a new control in a section belongs there too.
 - **Only our own dated readings.** Billy doesn't want older numbers on the page that can't be checked against an independent source.
 - **Familiar first.** On every tab the sections go from simple and familiar to specialist: who is here, who is strong, what they do, what changed, then anything that needs explaining. A new section takes its place in that order, not the top.
 - **A grade keeps its color** on every chart, `.g1` to `.g7`. Neighbors differ in brightness as well as hue so color-blind readers can tell them apart; none is close to the orange that marks our server. Check any change for both modes.
@@ -45,6 +45,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Sections on Alliances run Roster, Activity, Progress, Changes, Former members,** after the ops chart (players' request, December 27, 2026).
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Nothing stops quietly.** One failed step doesn't hold up the rest, so `track.py health` fails the run once rosters or server lists are overdue, and the Server 63 tab says when the other alliances' are. A new source of data needs a line in `health`.
+- **Every request to stfc.pro goes through `fetch`,** which counts it for `data/runs.json`. When a tab starts or stops loading a file, change `TABS` too; the page check compares them. Limits in `LIMITS` sit well above normal, so that an email always means something.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
