@@ -67,7 +67,11 @@ HISTORY = {
 }
 STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "https://stfc.pro/alliances/1"}, "data_as_of": at(12), "tracking_since": at(1),
          "members": {n: {"name": n, "level": 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 0}} for n in HISTORY}}
-FILES = {"alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
+# 20 of the 60 players on the server are in an alliance. Yesterday one of the G5 players was still at ops 50.
+OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
+SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
+SERVER_HISTORY = [{"date": d, "servers": {"63": [60, 28.0, 1000, 1, 1]}} for d in ("2027-01-11", "2027-01-12")]
+FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
          "history": {"times": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in TIMES], "members": HISTORY}, "former": {"players": {}}, "past_power": {}, "smaller": {"alliances": {}, "gone": {}}}
 
 wrong, right = [], 0
@@ -119,6 +123,20 @@ def check_depth(browser):
     same("Depth bar", bar, "Top 5: 400, 71%. Next 5: 150, 27%. Everyone else: 10, 2%.")
     page.select_option("#dstat", "ships_destroyed")
     same("Depth when nobody has any", depth(page), {"US": ["–", "–", "–"], "BIG": ["100%", "100%", "Top 1"], "TWO": ["–", "–", "–"]})
+    page.context.close()
+
+
+def check_grades(browser):
+    page = visit(browser, "population")
+    page.wait_for_selector("#glist .gain")
+    rows = page.evaluate("""() => [...document.querySelectorAll("#glist > .gain")].map(r => [r.querySelector(".who b").textContent, r.querySelector(".num b").textContent, r.querySelector(".num .small").textContent, r.querySelector(".why")?.textContent || "", r.querySelector(".gradebar").style.width])""")
+    same("Each grade", rows, [  # shares are of all 60; bars are against the longest, 40
+        ["G7", "0", "0%", "", "0%"], ["G6", "4", "7%", "", "10%"],
+        ["G5", "8", "13%, +1", "1 moved up from G4", "20%"], ["G4", "8", "13%, −1", "1 moved up to G5", "20%"],
+        ["G3", "0", "0%", "", "0%"], ["G2", "0", "0%", "", "0%"], ["G1", "0", "0%", "", "0%"],
+        ["Not known", "40", "67%", "", "100%"]])  # 60 less 20
+    # 60 x 28 = 1,680 levels in all. The 20 we see have 280 + 400 + 440 = 1,120. That leaves 560 for 40 people: 14 each.
+    same("Level of those not known", "about ops 14," in page.locator("#gwhy").text_content(), True)
     page.context.close()
 
 
@@ -191,7 +209,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_balance,), (check_moves,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
