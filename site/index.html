@@ -90,12 +90,13 @@ p { margin: 0; }
 a { color: inherit; text-underline-offset: .2em; }
 .muted { color: var(--muted); }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; }
-.side { display: grid; justify-items: end; gap: .6rem; }
-.fresh { font-size: .9rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 3px; margin-bottom: 1.5rem; background: var(--surface); }
+.viewbar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1.5rem; }
+#theme { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; } #theme svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fresh { margin-left: auto; font-size: .9rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 3px; background: var(--surface); }
 .switch button { background: none; border: 0; border-radius: 4px; padding: .45rem 1.4rem; font-weight: 600; cursor: pointer; color: var(--muted); }
 .switch button[aria-pressed=true] { background: var(--mark); color: light-dark(#fff, #071420); }
-.switch.unit { margin: 0; background: var(--bg); }
+.switch.unit { background: var(--bg); }
 .switch.unit button { padding: .25rem .8rem; }
 .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1.25rem 1.5rem; margin-top: 1.25rem; }
 .home b { display: block; font-size: 1.7rem; font-stretch: 80%; line-height: 1.2; }
@@ -326,17 +327,20 @@ td.date { white-space: nowrap; }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 [hidden] { display: none !important; }
 @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); gap: 0; } }
-@media (max-width: 34rem) { .switch button { padding-inline: 1rem; } .side { justify-items: start; } .fresh { text-align: left; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } .crew { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem .2rem; margin: 0 -.25rem; } .crew button { padding-inline: .25rem; gap: .35rem; font-size: .9rem; letter-spacing: -.01em; } .crew button svg { display: none; } .crew .figure { font-size: .82rem; } .crew .open { padding: .8rem; } .facts { gap: .6rem 1.4rem; } #search { width: 100%; } }
+@media (max-width: 34rem) { .switch button { padding-inline: .7rem; } .wide, #formertable .planet { display: none; } .gain, .gainhead { grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: .75rem; } .gain .planet, .squares .planet { display: none; } .narrow { display: block; } #asearch { width: 100%; } .sq .pct { display: none; } .squares td.name { font-size: .95rem; } .squares td.name, .squares th.first { min-width: 9.25rem; max-width: 9.25rem; } .squares .who { white-space: normal; } .squares .instead { font-size: .78rem; white-space: nowrap; } .squares th.dayhead, .squares td.sq { min-width: 11px; } .gain button { font-size: .95rem; padding: .3rem 0; } th, td { padding-right: .9rem; } td.name { min-width: 9.5rem; max-width: 11rem; } .who { gap: .5rem; } .who .planet { width: 28px; height: 28px; } #formertable td.name { min-width: 6.5rem; max-width: 8rem; } #log { max-height: none; } .card { max-width: calc(100vw - 4.5rem - var(--scrollbar, 0px)); } .panel { padding: 1rem; } .crew { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .1rem .2rem; margin: 0 -.25rem; } .crew button { padding-inline: .25rem; gap: .35rem; font-size: .9rem; letter-spacing: -.01em; } .crew button svg { display: none; } .crew .figure { font-size: .82rem; } .crew .open { padding: .8rem; } .facts { gap: .6rem 1.4rem; } #search { width: 100%; } }
+@media (max-width: 56rem) { .fresh { margin-left: 0; text-align: left; } }
+@media (max-width: 24rem) { #switch button { padding-inline: .45rem; white-space: nowrap; } }
+@media (max-width: 21.5rem) { #switch button { padding-inline: .25rem; font-size: .9rem; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliances</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav>
+  <div class="viewbar"><nav class="switch" id="switch" aria-label="View"><button type="button" data-view="alliance">Alliances</button><button type="button" data-view="moves">Our server</button><button type="button" data-view="servers">Servers</button></nav><button id="theme" class="plain" type="button"></button></div>
   <nav class="teams" id="teams" aria-label="Alliance to show" hidden></nav>
   <nav class="teams second" id="smalls" aria-label="Small alliance to show" hidden></nav>
   <header class="head">
     <div><div class="titlebar"><h1 id="title">Alliance roster</h1><span class="caret" id="caret" aria-hidden="true" hidden></span><select id="pickalliance" aria-label="Alliance to show" hidden></select></div><p id="summary" class="muted"></p></div>
-    <div class="side"><button id="theme" class="plain" type="button">Light mode</button><div id="fresh" class="fresh"></div></div>
+    <div id="fresh" class="fresh"></div>
   </header>
   <p id="notice" class="notice" role="status" hidden></p>
   <nav class="jump" id="jump" aria-label="Sections on this page" hidden><button type="button" id="totop" aria-label="Back to the top" title="Back to the top"></button><span class="quick" id="quick" hidden><b id="quicktag" aria-hidden="true"></b><select id="quickpick" aria-label="Alliance to show, staying in this section"></select></span><div id="jumps"></div></nav>
@@ -1609,7 +1613,11 @@ function drawRoster() {
 }
 
 // Dark unless this visitor picked light before.
-const root = document.documentElement, labelTheme = () => { $("theme").textContent = root.dataset.theme === "light" ? "Dark mode" : "Light mode"; };
+const root = document.documentElement, labelTheme = () => {
+  // The icon is what a tap switches to: a sun in dark mode, a moon in light mode.
+  const light = root.dataset.theme === "light", name = `Switch to ${light ? "dark" : "light"} mode`, b = $("theme"); b.title = name; b.setAttribute("aria-label", name);
+  b.replaceChildren(drawn(light ? "M20 14.5A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" : "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"));
+};
 $("theme").onclick = () => {
   if (root.dataset.theme === "light") delete root.dataset.theme; else root.dataset.theme = "light";
   labelTheme();
