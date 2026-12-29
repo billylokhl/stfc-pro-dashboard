@@ -178,3 +178,7 @@ jobs:
         run: python tests/check_layout.py https://billylokhl.github.io/stfc-pro-dashboard/
         env:
           CHECK_BROWSER: chrome  # already on GitHub's machines
+      # A step that fails doesn't stop the others, so this is what notices when one keeps failing.
+      - name: Has everything been read lately?
+        if: ${{ !cancelled() }}
+        run: python scripts/track.py health

@@ -663,7 +663,12 @@ function drawFresh() {
   if (old) $("notice").textContent = `stfc.pro hasn't updated this alliance for ${Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) < 2 ? "over a day" : Math.floor((Date.now() - new Date(state.data_as_of)) / 864e5) + " days"}, so recent changes may be missing.`;
   const doubt = chosen && alliances[chosen]?.doubt_since;
   if (doubt) { $("notice").hidden = false; $("notice").textContent = `stfc.pro's list for this alliance shrank suddenly ${ago(doubt)}. That may be a fault or a real change, so this is the last full roster until it has lasted 12 hours.`; }
-  if (stopped) $("notice").textContent = `The last check was ${ago(status.checked_at)}, so this roster may be out of date. See the Actions tab in the repository.`;
+  if (stopped) $("notice").textContent = `The last check was ${ago(status.checked_at)}, so ${page === "moves" ? "this page" : "this roster"} may be out of date. See the Actions tab in the repository.`;
+  else if (page === "moves") {
+    // The time above is our own roster's. The rest of this tab depends on the other alliances, which are read separately.
+    const others = Object.entries(alliances).filter(([id, a]) => id !== ours && a.members && a.checked_at), late = others.filter(([, a]) => Date.now() - new Date(a.checked_at) > 864e5).sort((a, b) => a[1].checked_at < b[1].checked_at ? -1 : 1);
+    if (late.length) { $("notice").hidden = false; $("notice").textContent = `${late.length === others.length ? "The other alliances were" : late.length === 1 ? `${fullName(late[0][0])} was` : `${late.length} of the other alliances were`} last read ${ago(late.at(-1)[1].checked_at)}${late.length > 1 && late.length < others.length ? " or earlier" : ""}, so parts of this page are out of date. See the Actions tab in the repository.`; }
+  }
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
