@@ -793,6 +793,10 @@ def small_places():
     return where, {i: {k: a.get(k, "") for k in ("tag", "name", "server")} for i, a in small["alliances"].items()}
 
 
+# Career totals the Depth card adds up, in this order after each player's alliance.
+CAREER = ("hostiles_destroyed", "ships_destroyed", "mined", "raided")
+
+
 def record_overview(now):
     """Everyone on the server that we can see, in one small file, and each alliance's totals for the day."""
     index, places, players, totals = load(ALLIANCES, {}), load(MOVES, {}).get("places", {}), [], {}
@@ -805,7 +809,7 @@ def record_overview(now):
             if places.get(i, int(a)) not in (int(a), None):  # two pages can both list someone who has just moved
                 continue
             top = m["stats"].get("max_power") or m["power"]
-            players.append([i, m["name"], m["level"], m["power"], top, int(a)])
+            players.append([i, m["name"], m["level"], m["power"], top, int(a), *(m["stats"].get(k) for k in CAREER)])
             totals[a] = [n + v for n, v in zip(totals[a], (1, m["power"], top))]
     save(OVERVIEW, players, compact=True)
     # The last check of each day stands for that day.

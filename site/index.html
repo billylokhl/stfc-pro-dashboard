@@ -519,8 +519,8 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="max-width: 80ch">Joining dates come from stfc.pro and cover today's members, so people who joined and left before we began recording are missing and older months look smaller than they were. Departures are counted only since then, so don't read earlier months as a net gain. A tall bar can be a merger, but it can also be stfc.pro catching up with its records.</p>
       </section>
       <section class="panel" id="depth" hidden>
-        <div class="bar"><h2>Depth</h2><div class="controls"><div class="switch unit" data-strength role="group" aria-label="Kind of power"><button type="button" data-by="power">Power</button><button type="button" data-by="max_power">Max power</button></div></div></div>
-        <p class="count">How much of each alliance's power its strongest 5 and 10 members hold. Alliances with few members rely on them more.</p>
+        <div class="bar"><h2>Depth</h2><div class="controls"><select id="dstat" aria-label="Stat to add up"></select></div></div>
+        <p class="count" id="dlead" role="status"></p>
         <div class="gains" id="drows"></div>
         <button id="dall" class="plain more" type="button" hidden></button>
         <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
@@ -914,7 +914,7 @@ const SETTINGS = {
     filter: filterSetting("roster"), all: flag(() => allMembers, v => { allMembers = v; }),
   },
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
-  depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "ten", "ten-low", "name", "name-z"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
+  depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "ten", "ten-low", "name", "name-z"]), by: oneOf(() => depthBy, v => { depthBy = v; }, () => DEPTH_STATS) },
   strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
   pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["1", "3", "7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: flag(() => allFighters, v => { allFighters = v; }) },
   flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]), route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
@@ -2047,7 +2047,7 @@ async function drawOverview() {
     const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null)]).catch(() => null);
     if (got) { opsDays = got[3]; drawPopulation(); }
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = $("depth").hidden = !everyone; if (!everyone) return; }
-    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); drawPopulation(); }
+    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a, hostiles_destroyed, ships_destroyed, mined, raided]) => ({ id, name, level, power, max_power, hostiles_destroyed, ships_destroyed, mined, raided, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); drawPopulation(); }
     if (page !== "moves") return;
     $("overview").hidden = $("depth").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
@@ -2110,16 +2110,23 @@ function drawBalance() {
   }
   mount(box, s, marks, { byX: false, start: marks.findIndex(m => m.home) });
 }
+// Only stats that mean something added up, and that more than a player or two take part in.
+// Damage and power destroyed are mostly one player's in many alliances, and players report that ISO contributed is wrong.
+const DEPTH_STATS = ["power", "max_power", "hostiles_destroyed", "ships_destroyed", "mined", "raided"];
+let depthBy = "power";
 function drawDepth() {
+  if (!$("dstat").options.length) $("dstat").replaceChildren(...DEPTH_STATS.map(k => new Option(STATS[k][0], k)));
+  $("dstat").value = depthBy;
+  $("dlead").textContent = "How much of each alliance's total comes from its top 5 and top 10 members. " + (depthBy.includes("power") ? "Alliances with few members rely on them more." : "These are career totals of today's members, so they include what people did before joining.");
   const list = Object.keys(alliances).map(id => {
-    const p = everyone.filter(x => x.a === id).map(x => x[strength]).sort((a, b) => b - a), sum = l => l.reduce((n, v) => n + v, 0), total = sum(p);
+    const p = everyone.filter(x => x.a === id).map(x => x[depthBy] || 0).sort((a, b) => b - a), sum = l => l.reduce((n, v) => n + v, 0), total = sum(p);
     return { id, n: p.length, total, parts: [sum(p.slice(0, 5)), sum(p.slice(5, 10)), sum(p.slice(10))], top: total ? sum(p.slice(0, 5)) / total : 0, ten: total ? sum(p.slice(0, 10)) / total : 0 };
   }).filter(a => a.n), most = Math.max(...list.map(a => a.total));
   const up = { "power-low": (a, b) => a.total - b.total, even: (a, b) => a.top - b.top, "ten-low": (a, b) => a.ten - b.ten, name: (a, b) => plain(alliances[a.id].name).localeCompare(plain(alliances[b.id].name)) };
   const orders = { ...up, power: (a, b) => up["power-low"](b, a), top: (a, b) => up.even(b, a), ten: (a, b) => up["ten-low"](b, a), "name-z": (a, b) => up.name(b, a) };
   list.sort((a, b) => orders[depthSort](a, b) || b.total - a.total);
   const head = el("div", "gainhead"); // Selecting a heading sorts by it, and again turns it round.
-  head.append(...[["Alliance", "", "name", "name-z"], [strength === "power" ? "Power" : "Max power", "", "power", "power-low"], ["Top 5", "num", "top", "even"], ["Top 10", "num", "ten", "ten-low"]].map(([text, cls, one, two], i) => {
+  head.append(...[["Alliance", "", "name", "name-z"], ["Total", "", "power", "power-low"], ["Top 5", "num", "top", "even"], ["Top 10", "num", "ten", "ten-low"]].map(([text, cls, one, two], i) => {
     const n = el("span", cls), on = depthSort === one || depthSort === two, down = ["power", "top", "ten", "name-z"].includes(depthSort), b = el("button", "", text + (on ? down ? " \u25bc" : " \u25b2" : "")); b.type = "button";
     b.setAttribute("aria-label", `Sort by ${text.toLowerCase()}${on ? `, now ${{ name: "A to Z", "name-z": "Z to A" }[depthSort] || (down ? "highest first" : "lowest first")}` : ""}`);
     b.onclick = () => { depthSort = depthSort === one ? two : one; drawDepth(); $("drows").firstChild.children[i].firstChild.focus(); };
@@ -2128,9 +2135,9 @@ function drawDepth() {
   const short = phone.matches && list.length > 7;
   $("dall").hidden = !short; $("dall").textContent = allDepth ? "Show first 6" : `Show all ${list.length}`;
   $("drows").replaceChildren(head, ...firstFew(list, 6, allDepth || !short, a => a.id === ours).map(a => {
-    const row = el("div", "gain"), bar = el("div", "stack" + (a.id === ours ? " own" : "")), share = v => Math.round(v * 100) + "%";
+    const row = el("div", "gain"), bar = el("div", "stack" + (a.id === ours ? " own" : "")), share = v => !a.total ? "–" : v < 1 && v > .995 ? ">99%" : Math.round(v * 100) + "%"; // 100% only when nobody else has any
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", bar.title = ["Top 5", "Next 5", "Everyone else"].map((t, i) => `${t}: ${big(a.parts[i])}${a.total ? `, ${share(a.parts[i] / a.total)}` : ""}.`).join(" "));
-    a.parts.forEach((v, i) => { if (!v) return; const n = el("i", "d" + (i + 1)); n.style.width = v / most * 100 + "%"; bar.append(n); });
+    a.parts.forEach((v, i) => { if (!v) return; const n = el("i", "d" + (i + 1)); n.style.width = v / (most || 1) * 100 + "%"; bar.append(n); });
     row.append(allianceName(a.id, `${big(a.total)}, ${plural(a.n, "member", "members").replace(" ", "\u00a0")}`), bar, el("span", "num", share(a.top)), el("span", "num", share(a.ten))); return row;
   }));
 }
@@ -2531,6 +2538,7 @@ async function tick() {
   $("srmore").onclick = () => { allSmall = !allSmall; drawSmallRoster(); };
   $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
   for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
+  $("dstat").onchange = () => { depthBy = $("dstat").value; drawDepth(); };
   $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
   $("upick").onchange = e => { popPick = e.target.value; drawColumns(); };
   for (const b of $("nview").children) b.onclick = () => { homeView = b.dataset.view; drawPopulation(); };
