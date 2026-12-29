@@ -315,13 +315,14 @@ class Tracker(unittest.TestCase):
         us = track.ALLIANCE_ID
         self.assertEqual(track.record_overview("2026-01-02T05:00:00Z"), [])  # nothing recorded yet
         track.save(track.ALLIANCES, {str(us): {}, "7": {}})
-        track.save(track.STATE, {"members": {"1": member(5, 9), "2": member(6)}})
+        track.save(track.STATE, {"members": {"1": {**member(5, 9), "stats": {"max_power": 9, "hostiles_destroyed": 40, "raided": 7}}, "2": member(6)}})
         track.save(track.folder(7) / "state.json", {"members": {"2": member(6), "3": member(1, 1)}})
         track.save(track.MOVES, {"places": {"1": us, "2": 7, "3": 7}})  # 2 has moved but our page still lists them
         track.record_overview("2026-01-02T05:00:00Z")  # still January 1 in the US
         track.record_overview("2026-01-02T07:00:00Z")
         track.record_overview("2026-01-02T09:00:00Z")
         self.assertEqual([p[0] for p in track.load(track.OVERVIEW, [])], ["1", "2", "3"])
+        self.assertEqual(track.load(track.OVERVIEW, [])[0], ["1", "x", 9, 5, 9, us, 40, None, None, 7])  # ends with the career totals
         saved = track.load(track.BALANCE, {})
         self.assertEqual(list(saved), ["2026-01-01", "2026-01-02"])
         self.assertEqual(saved["2026-01-02"], {str(us): [1, 5, 9], "7": [2, 7, 7]})
