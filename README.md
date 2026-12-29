@@ -85,4 +85,8 @@ This uses the data already saved here and doesn't contact stfc.pro, so the page 
 | ⚙️ [Running your own](docs/running.md) | Setting up a copy, Discord alerts, following another alliance, and the checks |
 | 🤖 [Rules for changes](AGENTS.md) | What every change has to respect, for people and coding agents |
 
+## About this project
+
+Designed and directed by Billy Lo, with code written by Claude. You're welcome to look around and try it on your own computer. If you'd like to build on it, please open an issue and tell me what you have in mind. I'd like projects based on this to be noncommercial and stay open.
+
 <sub>A fan project, not affiliated with the makers of the game or with stfc.pro. Pictures taken on December 29, 2026; the dashboard has moved on since.</sub>
