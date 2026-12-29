@@ -1264,6 +1264,8 @@ function makeupOf(g) {
   box.append(el("p", "small", shown.length < list.length ? `In ${list.length} alliances. The top 5 have ${Math.round(top.reduce((n, x) => n + x.n, 0) / total * 100)}% of these players.` : `In ${plural(list.length, "alliance", "alliances")}.`));
   for (const x of shown) {
     const row = el("div", "gain" + (x.a === mine ? " homerow" : "")), a = el("a", "", x.tag ? `[${x.tag}]` : x.name), bar = el("div", "gradebar g" + g), num = el("div", "num", whole(x.n));
+    // Fewer players, fainter bar: still the grade's own color, so it can't be taken for another grade.
+    bar.style.opacity = (.48 + .52 * (x.n / list[0].n) ** 1.3).toFixed(2);
     if (x.tag) a.append(el("span", "wide", " " + x.name)); a.href = hashFor("alliance", x.a); a.setAttribute("aria-label", `${x.tag ? `[${x.tag}] ` : ""}${x.name}`); bar.style.width = x.n / list[0].n * 100 + "%"; row.append(a, bar, num); box.append(row);
   }
   if (list.length > 6) { const b = el("button", "plain more", allMakeup ? "Show top 5" : `Show all ${list.length}`); b.type = "button"; b.onclick = () => { allMakeup = !allMakeup; drawPopulation(); $("makeup").querySelector(".more").focus({ preventScroll: true }); if (!allMakeup) $("makeup").parentElement.querySelector(`[data-grade="${g}"]`).scrollIntoView({ block: "nearest" }); }; box.append(b); }
