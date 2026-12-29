@@ -56,7 +56,7 @@ h2 { font-size: 1.5rem; }
 .teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .teams button { display: flex; align-items: center; gap: .45rem; min-height: 2.25rem; padding: .2rem .7rem; font-size: .95rem; } .teams button svg { width: .8rem; height: .8rem; fill: none; stroke: currentColor; stroke-width: 3; transform: rotate(180deg); } .teams button[aria-expanded=true] svg { transform: none; }
 .teams.second { margin-top: -.75rem; padding: .75rem; border: 1px solid var(--line); border-radius: 4px; } .teams.second a { font-weight: 400; font-size: .85rem; min-height: 2rem; } .teams.second a[aria-current] { font-weight: 600; } .teams.second button { min-height: 2rem; font-size: .85rem; } .teams.second .break { flex-basis: 100%; } .teams.second p { flex-basis: 100%; margin: .2rem 0 0; }
-.g7 { fill: light-dark(#c4166e, #f0509a); } i.g7, .gradebar.g7 { background: light-dark(#c4166e, #f0509a) !important; } .g6 { fill: light-dark(#a04bd0, #cf97fa); } i.g6, .gradebar.g6 { background: light-dark(#a04bd0, #cf97fa) !important; } .g5 { fill: light-dark(#3b3fb0, #6460e4); } i.g5, .gradebar.g5 { background: light-dark(#3b3fb0, #6460e4) !important; } .g4 { fill: light-dark(#4aa3ea, #5fb8f7); } i.g4, .gradebar.g4 { background: light-dark(#4aa3ea, #5fb8f7) !important; } .g3 { fill: light-dark(#1b9e86, #24a38b); } i.g3, .gradebar.g3 { background: light-dark(#1b9e86, #24a38b) !important; } .g2 { fill: light-dark(#9fce45, #a5cf4c); } i.g2, .gradebar.g2 { background: light-dark(#9fce45, #a5cf4c) !important; } .g1 { fill: light-dark(#a9b7c2, #5f717d); } i.g1, .gradebar.g1 { background: light-dark(#a9b7c2, #5f717d) !important; } #ucolumns [class^=g] { stroke: var(--surface); stroke-width: .75; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
+.g7 { --c: light-dark(#c4166e, #f0509a); fill: var(--c); } i.g7, .gradebar.g7 { background: var(--c) !important; } .g6 { --c: light-dark(#a04bd0, #cf97fa); fill: var(--c); } i.g6, .gradebar.g6 { background: var(--c) !important; } .g5 { --c: light-dark(#3b3fb0, #6460e4); fill: var(--c); } i.g5, .gradebar.g5 { background: var(--c) !important; } .g4 { --c: light-dark(#4aa3ea, #5fb8f7); fill: var(--c); } i.g4, .gradebar.g4 { background: var(--c) !important; } .g3 { --c: light-dark(#1b9e86, #24a38b); fill: var(--c); } i.g3, .gradebar.g3 { background: var(--c) !important; } .g2 { --c: light-dark(#9fce45, #a5cf4c); fill: var(--c); } i.g2, .gradebar.g2 { background: var(--c) !important; } .g1 { --c: light-dark(#a9b7c2, #5f717d); fill: var(--c); } i.g1, .gradebar.g1 { background: var(--c) !important; } #ucolumns [class^=g] { stroke: var(--surface); stroke-width: .75; } .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; } #ucolumns svg { cursor: pointer; } #ucolumns .merged { opacity: .45; } .key i.merged { opacity: .45; } #ucolumns .zero { stroke: var(--muted); } .gradebar { height: .85rem; border-radius: 0 3px 3px 0; background: var(--mark); min-width: 2px; } .grade .spark { stroke-width: 1.5; } .grade svg { margin-top: .4rem; } .grade .why { grid-column: 1 / -1; margin: -.9rem 0 .2rem; } .grade .num b { display: block; }
 .cut { fill: var(--surface); }
 .picknote { margin: 1rem 0; color: var(--muted); } .picknote:has(#rtiles:not([hidden])) { padding: 1rem 1.25rem 1.25rem; border-radius: 6px; background: color-mix(in srgb, var(--mark) 12%, var(--surface)); }
 @media (max-width: 34rem) { .picknote:has(#rtiles:not([hidden])) { padding: .75rem .9rem 1rem; } }
@@ -185,8 +185,8 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 @media (max-width: 23rem) { #drows :is(.gain, .gainhead) { grid-template-columns: 5rem minmax(0, 1fr) 2.4rem 3.4rem; } #drows .ten { display: none; } }
 .gainhead .ends { display: flex; justify-content: space-between; }
 .gain svg, .mini svg { display: block; width: 100%; overflow: visible; }
-.spark { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.under { fill: var(--mark); opacity: .14; }
+.spark { fill: none; stroke: var(--c, var(--mark)); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.under { fill: var(--c, var(--mark)); opacity: .14; }
 .readable { touch-action: pan-y; cursor: crosshair; overflow: visible; }
 .spot { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; visibility: hidden; } .spot.on { visibility: visible; }
 .gap { background: repeating-linear-gradient(135deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 7px) left / var(--gap) 100% no-repeat; }
@@ -256,7 +256,7 @@ section h2:focus { outline: none; }
 .quick { position: relative; display: none; flex: none; align-items: center; align-self: center; gap: .5rem; height: 2.1rem; margin-right: .5rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); } .stuck .quick:not([hidden]) { display: flex; }
 .quick::after { content: ""; width: .4rem; height: .4rem; margin-top: -.2rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .quick b { font-weight: 600; font-size: .9rem; }
 .quick select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 1rem; } .quick option { background: var(--surface); color: var(--ink); } .quick:hover { border-color: var(--muted); } .quick:focus-within { outline: 2px solid var(--mark); outline-offset: 2px; }
-@media (max-width: 34rem) { .quick { height: 1.9rem; gap: .35rem; padding: 0 .45rem; margin-right: .3rem; } .quick b { font-size: .82rem; } #totop { padding: 0 .45rem 0 0; margin-right: .4rem; } .teams { gap: .3rem; margin: -.75rem 0 1rem; } .teams button { min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .teams.second { margin-top: -.4rem; padding: .5rem; } .teams a { min-width: 0; min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .jump a { flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .55rem; min-width: 3.6rem; } }
+@media (max-width: 34rem) { .quick { height: 1.9rem; gap: .35rem; padding: 0 .45rem; margin-right: .3rem; } .quick b { font-size: .82rem; } #totop { padding: 0 .45rem 0 0; margin-right: .4rem; } .teams { gap: .3rem; margin: -.75rem 0 1rem; } .teams button { min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .teams.second { margin-top: -.4rem; padding: .5rem; } .teams a { min-width: 0; min-height: 2rem; padding: .1rem .5rem; font-size: .82rem; } .jump a { flex: none; flex-direction: column; gap: .15rem; font-size: .78rem; line-height: 1.2; padding: .3rem .25rem; min-width: 2.75rem; } }
 .heading { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .link { background: none; border: 1px solid var(--line); cursor: pointer; margin-left: .5rem; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .6rem; border-radius: 4px; color: var(--muted); font-size: .85rem; }
 .link:hover { color: var(--ink); }
@@ -835,11 +835,11 @@ const JUMPS = {
   "ops-levels": ["Ops", "M5 20v-6M12 20V9M19 20V4"], changes: ["Changes", "M4 8h15l-4-4M20 16H5l4 4"], progress: ["Progress", "M3 17l6-6 4 4 8-9M15 6h6v6"],
   activity: ["Activity", "M2 12h4l3-8 5 16 3-8h5"], roster: ["Roster", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"], "former-members": ["Former", "M13 4H4v16h9M9 12h12M17 8l4 4-4 4"],
   "power-balance": ["Balance", "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"], depth: ["Depth", "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"],
-  strongest: ["Top players", "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"], pvp: ["PvP", "M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3"],
+  strongest: ["Strongest", "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"], pvp: ["PvP", "M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3"],
   flow: ["Moves", "M3 6c10 0 8 12 18 12M3 18c10 0 8-12 18-12"], arrivals: ["Joined", "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4"],
   "our-server": ["Summary", "M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM6.5 14.5C3 17 1.500 19 2.500 20c2 1.500 19-11 19-15 0-1.500-2.500-1-5.500 1"], "server-ranking": ["Ranking", "M3 20v-6h6M9 20V6h6v14M15 11h6v9M2 20h20"],
-  population: ["People", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
-  "server-population": ["People", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
+  population: ["Population", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
+  "server-population": ["Population", "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"],
   "compare-servers": ["Compare", "M4 4v16h16M9 14.5h.01M12 10h.01M16 12h.01M18 6h.01"], "servers-opened": ["Opened", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 3"],
 };
 const drawn = d => { const i = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); i.append(svg("path", { d })); return i; };
@@ -1317,7 +1317,7 @@ function drawGrades(server) {
       button.append(name, drawn("M6 9l6 6 6-6")); name = button; row.classList.add("opens"); row.onclick = () => openGrade(String(g));
     }
     who.append(name, el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%"; mid.append(bar);
-    if (many) mid.append(spark(lines[i], { from: first.t, to: last.t }, lo, hi, 22, `G${g}: ${signed(by, whole)} since ${popDay(first.t)}`));
+    if (many) { const trend = spark(lines[i], { from: first.t, to: last.t }, lo, hi, 22, `G${g}: ${signed(by, whole)} since ${popDay(first.t)}`); trend.classList.add("g" + g); mid.append(trend); }
     const share = el("span", "small", `${(n / total * 100).toFixed(0)}%${many && by ? `, ${signed(by, whole)}` : ""}`); if (many && !by) share.append(el("span", "wide", ", no change")); // too wide for a phone
     num.append(el("b", "", whole(n)), share); row.append(who, mid, num);
     const why = [up[g] && `${up[g]} moved up from G${g - 1}`, down[g] && `${down[g]} moved up to G${g + 1}`, joined[g] && `${joined[g]} joined`, left[g] && `${left[g]} left`].filter(Boolean);
@@ -2319,7 +2319,7 @@ async function drawMoves() {
   $("mroute").hidden = !moveRoute;
   if (onRoute) { const say = p => p.name ? `${p.text} ${p.name}` : p.text; $("mroutename").textContent = `${say(moveEnd(onRoute, "from"))} \u2192 ${say(moveEnd(onRoute, "to"))}`; }
   const q = plain($("msearch").value.trim()), pick = $("mwho").value, hits = (moveRoute ? moved.filter(m => route(m) === moveRoute) : inTime).filter(m => plain(m.name).includes(q) && (!pick || String(m.from) === pick || String(m.to) === pick));
-  const list = [...new Set(hits.map(m => m.player))], shown = allMoves ? list : list.slice(0, 15);
+  const list = [...new Set(hits.map(m => m.player))], shown = allMoves ? list : list.slice(0, 10);
   $("mcount").textContent = !inTime.length ? "No moves in this period yet." : list.length ? `${plural(list.length, "player", "players")}, newest move first.` : "No moves match.";
   const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : p.text); if (!p.a) { a.append(el("span", "wide", ` ${p.name}`)); a.setAttribute("aria-label", `${p.text} ${p.name}`); } a.href = p.tracked || isSmall(p.id) ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
   const open = Math.max(from, Math.min(startOf(ours), first)), shut = Math.min(to, now), wide = shut - open || 1, kinds = new Set();
@@ -2348,7 +2348,7 @@ async function drawMoves() {
   $("mlist").replaceChildren(...(rows.length ? [axis, ...rows] : []));
   for (const i of $("mlist").querySelectorAll(".trip i")) if (i.firstChild?.offsetWidth > i.clientWidth - 8) i.textContent = "";
   $("tkey").hidden = !rows.length; $("tkey").replaceChildren(...[["in", "In an alliance"], ["ours", alliances[ours].name], ["none", "No alliance"], ["unsure", "Not known"]].filter(([k]) => kinds.has(k)).map(([k, text]) => { const x = el("span"); x.append(el("i", k), text); return x; }));
-  $("mmore").hidden = list.length <= 15; $("mmore").textContent = allMoves ? "Show newest 15" : `Show all ${list.length}`;
+  $("mmore").hidden = list.length <= 10; $("mmore").textContent = allMoves ? "Show newest 10" : `Show all ${list.length}`;
   drawFlow(moved); $("mkey").hidden = !moved.length; $("melse").hidden = !moved.some(m => moveEnd(m, "from").key === "elsewhere");
   drawArrivals();
 }
