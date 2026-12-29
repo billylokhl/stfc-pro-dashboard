@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a comparison of US servers. GitHub Actions reads stfc.pro, saves JSON in `data/`, and publishes `site/` to GitHub Pages. `README.md` explains the data files and behaviour; read it first.
+A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a comparison of US servers. GitHub Actions reads stfc.pro, saves JSON in `data/`, and publishes `site/` to GitHub Pages. Read `README.md` first, then `docs/what-it-shows.md` for behaviour and `docs/data-files.md` for the data.
 
 ## Ask first
 
@@ -57,7 +57,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - Python standard library only; one HTML file with no build step or framework.
 - GitHub skips many scheduled runs. Gaps of several hours are normal, so never promise hourly checks.
 - The workflow commits to `main` too: run `git pull --rebase` before pushing.
-- Update the README when behaviour changes, and this file when a requirement does.
+- Update `docs/` when behaviour changes, and this file when a requirement does. The README stays short: it is for someone seeing the project for the first time, and details belong in `docs/`. Its pictures come from `docs/pictures.py` and name no players.
 
 ## Pull requests
 
