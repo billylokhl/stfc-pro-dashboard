@@ -69,6 +69,11 @@ h2 { font-size: 1.5rem; }
 #srows tr.picked td { background: color-mix(in srgb, var(--mark) 24%, var(--surface)); } #srows tr.picked td:first-child { box-shadow: inset 3px 0 var(--mark); padding-left: .6rem; }
 #srows tr.homerow.picked td { background: color-mix(in srgb, var(--home) 40%, var(--surface)); } #srows tr.homerow.picked td:first-child { box-shadow: inset 3px 0 var(--home); }
 .gnone { fill: url(#nograde); }
+/* A grade opens to show which alliances its players are in. The bars line up with the grade's own bar, on a scale of their own. */
+.grade.opens { cursor: pointer; } @media (hover: hover) { .grade.opens:hover b { color: var(--mark); } }
+.grade button.pickgrade { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; white-space: nowrap; overflow-wrap: normal; } #glist .pickgrade svg { flex: none; width: .9rem; height: .9rem; margin: 0; fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .pickgrade[aria-expanded=true] svg { transform: rotate(180deg); }
+.makeup { padding: .1rem 0 .9rem; } .makeup .gain { border: 0; padding: .15rem 0; } .makeup .gradebar { height: .6rem; } .makeup .small { margin: 0 0 .35rem; } .makeup .gain > a { overflow-wrap: anywhere; font-weight: 400; } .makeup .homerow > * { font-weight: 700 !important; } .makeup .more { margin-top: .5rem; padding: .25rem .75rem; }
+@media (max-width: 34rem) { #glist .gain { grid-template-columns: 4.75rem minmax(0, 1fr) 4.6rem; } .makeup .gain { padding: .25rem 0; } }
 .poplines line { stroke: var(--mark); stroke-width: 2; } .poplines.own line { stroke: var(--home); } .gain.homerow .spark { stroke: var(--home); } .poplines .guess { stroke-dasharray: 3 5; opacity: .7; } .popmore { padding: .5rem 0 1rem; } .gain.homerow button { font-weight: 700; }
 #alliance.tiny > :not(#small-roster), #alliance:not(.tiny) > #small-roster { display: none; }
 /* The title is also an alliance picker, with full names: a real menu lies invisibly over the text, so it works as usual on every device. */
@@ -914,7 +919,7 @@ const SETTINGS = {
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
-  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]) },
+  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]), open: oneOf(() => gradeOpen, v => { gradeOpen = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), all: flag(() => allMakeup, v => { allMakeup = v; }) },
   "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)), server: oneOf(() => rankPick || "", v => { rankPick = v; }, () => Object.keys(serverData.servers)), sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
@@ -1249,6 +1254,26 @@ const GRADES = [[7, 71, 80], [6, 61, 70], [5, 51, 60], [4, 40, 50], [3, 26, 39],
 let opsDays = null, homeView = "total";
 const gradeTally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
 const isoOf = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
+let gradeOpen = "", allMakeup = false;
+// The alliances a grade's players are in, most first: the top few, and the reader's own alliance wherever it stands.
+function makeupOf(g) {
+  const by = {}; for (const p of [...everyone, ...smallPlayers]) if (gradeOf(p.level) === g) by[p.a] = (by[p.a] || 0) + 1;
+  const about = a => alliances[a]?.members ? alliances[a] : smaller[a], mine = String(chosen || ours);
+  const list = Object.entries(by).map(([a, n]) => ({ a, n, tag: about(a).tag, name: about(a).name })).sort((x, y) => y.n - x.n || (x.tag || x.name).localeCompare(y.tag || y.name));
+  const total = list.reduce((n, x) => n + x.n, 0), top = list.length > 6 && !allMakeup ? list.slice(0, 5) : list, own = list.find(x => x.a === mine), shown = own && !top.includes(own) ? [...top, own] : top, box = el("div", "makeup"); box.id = "makeup";
+  box.append(el("p", "small", shown.length < list.length ? `In ${list.length} alliances. The top 5 have ${Math.round(top.reduce((n, x) => n + x.n, 0) / total * 100)}% of these players.` : `In ${plural(list.length, "alliance", "alliances")}.`));
+  for (const x of shown) {
+    const row = el("div", "gain" + (x.a === mine ? " homerow" : "")), a = el("a", "", x.tag ? `[${x.tag}]` : x.name), bar = el("div", "gradebar g" + g), num = el("div", "num", whole(x.n));
+    if (x.tag) a.append(el("span", "wide", " " + x.name)); a.href = hashFor("alliance", x.a); a.setAttribute("aria-label", `${x.tag ? `[${x.tag}] ` : ""}${x.name}`); bar.style.width = x.n / list[0].n * 100 + "%"; row.append(a, bar, num); box.append(row);
+  }
+  if (list.length > 6) { const b = el("button", "plain more", allMakeup ? "Show top 5" : `Show all ${list.length}`); b.type = "button"; b.onclick = () => { allMakeup = !allMakeup; drawPopulation(); $("makeup").querySelector(".more").focus({ preventScroll: true }); if (!allMakeup) $("makeup").parentElement.querySelector(`[data-grade="${g}"]`).scrollIntoView({ block: "nearest" }); }; box.append(b); }
+  return box;
+}
+// Closing the grade above shouldn't move the one just selected.
+function openGrade(g) {
+  const at = () => $("glist").querySelector(`[data-grade="${g}"]`), top = at().getBoundingClientRect().top;
+  gradeOpen = gradeOpen === g ? "" : g; allMakeup = false; drawPopulation(); scrollBy(0, at().getBoundingClientRect().top - top); at().focus({ preventScroll: true });
+}
 function drawGrades(server) {
   const days = Object.keys(opsDays || {}).sort().map(d => ({ t: +new Date(d + "T12:00"), ...opsDays[d] })); $("grades").hidden = !days.length; if (!days.length) return;
   const tally = gradeTally;
@@ -1260,14 +1285,19 @@ function drawGrades(server) {
     for (const [m, k] of Object.entries(d.moved || {})) { const [a, b] = m.split(">").map(n => gradeOf(+n)); if (a !== b) { add(up, { [b]: k }); add(down, { [a]: k }); } }
   }
   const lines = GRADES.map(([g]) => counts.map(c => [c.t, (c.n[g] || 0) - (counts[0].n[g] || 0)])), all = lines.flat().map(p => p[1]), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
-  $("gnote").textContent = `${whole(total)} players in an alliance on Server ${server}.${many ? ` Changes are since ${popDay(first.t)}${first.t > from + 864e5 ? ", when we began counting" : ""}.` : ` We began counting on ${popDay(first.t)}, so trends appear from the next day.`}`;
-  $("glist").replaceChildren(...GRADES.map(([g, a, b], i) => {
+  $("gnote").textContent = `${whole(total)} players in an alliance on Server ${server}.${many ? ` Changes are since ${popDay(first.t)}${first.t > from + 864e5 ? ", when we began counting" : ""}.` : ` We began counting on ${popDay(first.t)}, so trends appear from the next day.`}${everyone ? " Select a grade to see its alliances." : ""}`;
+  $("glist").replaceChildren(...GRADES.flatMap(([g, a, b], i) => {
     const row = el("div", "gain grade"), who = el("div"), mid = el("div"), bar = el("div", "gradebar g" + g), num = el("div", "num"), n = counts.at(-1).n[g] || 0, by = lines[i].at(-1)[1];
-    who.append(el("b", "", `G${g}`), el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%"; mid.append(bar);
+    const open = String(g) === gradeOpen, opens = everyone && n > 0; let name = el("b", "", `G${g}`);
+    if (opens) {
+      const button = el("button", "pickgrade"); button.type = "button"; button.dataset.grade = g; button.setAttribute("aria-expanded", open); if (open) button.setAttribute("aria-controls", "makeup"); button.setAttribute("aria-label", `G${g}, show its alliances`);
+      button.append(name, drawn("M6 9l6 6 6-6")); name = button; row.classList.add("opens"); row.onclick = () => openGrade(String(g));
+    }
+    who.append(name, el("span", "small", `Ops ${a}–${b}`)); bar.style.width = n / most * 100 + "%"; mid.append(bar);
     if (many) mid.append(spark(lines[i], { from: first.t, to: last.t }, lo, hi, 22, `G${g}: ${signed(by, whole)} since ${popDay(first.t)}`));
     num.append(el("b", "", whole(n)), el("span", "small", `${(n / total * 100).toFixed(0)}%${many ? `, ${by ? signed(by, whole) : "no change"}` : ""}`)); row.append(who, mid, num);
     const why = [up[g] && `${up[g]} moved up from G${g - 1}`, down[g] && `${down[g]} moved up to G${g + 1}`, joined[g] && `${joined[g]} joined`, left[g] && `${left[g]} left`].filter(Boolean);
-    if (why.length) row.append(el("div", "small why", why.join(", "))); return row;
+    if (why.length) row.append(el("div", "small why", why.join(", "))); return opens && open ? [row, makeupOf(g)] : [row];
   }));
   const whole63 = serverData?.servers[server]?.players;
   $("gwhy").textContent = `${whole63 ? `stfc.pro counts ${whole(whole63)} players on the server, so this covers about ${Math.round(total / whole63 * 100)}% of them. ` : ""}Players without an alliance aren't included, and they are probably lower level, so the lower grades are likely undercounted. Joined and left mean joining or leaving the server's alliances as a whole.`;
@@ -2003,7 +2033,7 @@ async function drawOverview() {
     const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null)]).catch(() => null);
     if (got) { opsDays = got[3]; drawPopulation(); }
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = $("depth").hidden = !everyone; if (!everyone) return; }
-    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); }
+    else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a]) => ({ id, name, level, power, max_power, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); drawPopulation(); }
     if (page !== "moves") return;
     $("overview").hidden = $("depth").hidden = false;
     if (fresh) requestAnimationFrame(showSection);
