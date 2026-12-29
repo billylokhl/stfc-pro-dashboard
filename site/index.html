@@ -1021,7 +1021,7 @@ function drawSmalls() {
 }
 function drawSmallRoster() {
   $("alliance").classList.toggle("tiny", bare); $("daily").hidden = !isSmall(chosen) || bare;
-  $("changes").hidden = isSmall(chosen) && members.length < 2 && !events.length; if (!bare) return;
+  $("changes").hidden = partial || isSmall(chosen) && members.length < 2 && !events.length; if (!bare) return;
   const list = [...members].sort((a, b) => b.power - a.power);
   $("smallrows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
     const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div", "", m.name); words.append(el("span", "small narrow", `Ops ${m.level}`));
@@ -2505,7 +2505,10 @@ const hashFor = (id, a = chosen) => `#${id}${a ? `?a=${a}` : ""}`;
 // A small alliance in the shape of a followed one, without what we don't know.
 const smallState = id => { const { tag, name, server, checked_at, members } = smaller[id]; return { alliance: { id: +id, tag, name, server, url: "https://stfc.pro/alliances/" + encodeURIComponent(id) }, data_as_of: null, tracking_since: checked_at,
   members: Object.fromEntries(Object.entries(members).map(([i, [name, level, power, max_power]]) => [i, { name, level, power, rank: "", joined: "", title: "", stats: { max_power } }])) }; };
-async function load() {
+// Member history is by far the biggest thing here and grows every day, so it loads only when an alliance is shown.
+let partial = false;
+const onRoster = () => !document.getElementById(linked().id)?.closest("#servers, #moves");
+async function load(everything = onRoster()) {
   // Only the roster itself is essential; the rest of the page copes without the others.
   const turn = ++loading, may = f => f ? get(f).catch(() => null) : null;
   const [index, check, small, us] = await Promise.all([may("alliances"), may("status"), may("smaller"), may("us_ops")]); usOps = us;
@@ -2513,16 +2516,16 @@ async function load() {
   alliances = index; ours = index && Object.keys(index).find(a => index[a].ours) || null; if (!ours) alliances = null;
   smaller = small?.alliances || {}; smallListed = small?.listed || 0;
   const showing = wanted(), tiny = isSmall(showing), at = showing ? `alliances/${showing}/` : "";
-  const all = await Promise.all([tiny ? get(at + "state").catch(() => null) : get(at + "state"), ...[at + "events", "servers", "server_history", !showing && "former", at + "history", !showing && "past_power"].map(may)]);
+  const all = await Promise.all([tiny ? get(at + "state").catch(() => null) : get(at + "state"), ...[everything && at + "events", "servers", "server_history", everything && !showing && "former", everything && at + "history", everything && !showing && "past_power"].map(may)]);
   if (turn !== loading) return;
   const focused = document.activeElement?.dataset?.id; let past;
   if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny; if (tiny) { allSmall = false; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
   bare = tiny && !all[0]; if (bare) all[0] = smallState(showing); // not read since we began keeping full rosters
-  chosen = showing; lastCheck = check?.checked_at;
+  chosen = showing; lastCheck = check?.checked_at; partial = !everything;
   [state, events, serverData, serverHistory, former, history, past] = all;
   status = showing ? { checked_at: (alliances[showing] || smaller[showing]).checked_at } : check;
   if (history) history.at = history.times.map(t => +new Date(t));
-  $("soon").hidden = !chosen || history?.at.length >= 2;
+  $("soon").hidden = partial || !chosen || history?.at.length >= 2;
   $("soon").querySelector("h2").textContent = tiny ? "Progress" : "Progress and Activity";
   $("soon").querySelector(".count").textContent = `We began tracking ${state.alliance.name} on ${shortDate(state.tracking_since)}. ${tiny ? "It is read about once a day, so this appears after the next reading." : "These sections appear after the next check or two."}`;
   if (history && history.at.length < 2) history = null;
@@ -2545,7 +2548,8 @@ async function load() {
   serverList = readServers(); if (serverHistory?.length) SERVER_HEADS.grown = `Change since ${monthDay(new Date(serverHistory[0].date + "T12:00"))}`;
   $("switch").hidden = !serverList.length;
   if (!linkUsed) { linkUsed = true; useLink(); }
-  drawPicker(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
+  drawPicker(); drawPage(); if (partial && page === "alliance") return load(true); // the tab asked for has nothing to show
+  drawLog(); drawProgress(); drawActivity(); drawRoster(); drawFormer(); drawLadder();
   if (focused) document.querySelector(`#rows button[data-id="${focused}"]`)?.focus({ preventScroll: true });
 }
 // Keeps the times current and picks up new checks without a reload.
@@ -2617,7 +2621,8 @@ async function tick() {
   let fromTop = false; document.addEventListener("click", e => { fromTop = !!e.target.closest?.('#moves a[href^="#alliance"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey; });
   addEventListener("hashchange", async () => {
     hideTip(); if (fromTop) { fromTop = false; scrollTo({ top: 0, behavior: "instant" }); }
-    if (wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(showSection); return; }
+    const more = partial && onRoster(); if (more && wanted() === chosen) drawPage(); // the roster is here already; the rest follows
+    if (more || wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(showSection); return; }
     useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
   if (location.hash) {
