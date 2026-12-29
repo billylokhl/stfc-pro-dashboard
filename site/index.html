@@ -178,7 +178,7 @@ h3 { font-size: 1rem; font-weight: 600; margin: 0; }
 .gain, .gainhead { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7rem; gap: 1.25rem; align-items: center; }
 .gain { border-top: 1px solid var(--line); padding: .3rem 0; }
 .gainhead { color: var(--muted); font-size: .9rem; padding-bottom: .3rem; }
-#drows :is(.gain, .gainhead) { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4.25rem 4.25rem 4.25rem; } #drows .gainhead button { white-space: nowrap; position: relative; } #drows .way { font-style: normal; }
+#drows :is(.gain, .gainhead) { grid-template-columns: clamp(8.5rem, 22vw, 14rem) minmax(0, 1fr) 3.5rem 4.1rem 3.7rem; gap: clamp(1rem, 2vw, 1.25rem); } #drows .gainhead button { white-space: nowrap; position: relative; } #drows .way { font-style: normal; } @media (max-width: 44rem) { #drows .gain .wide { display: none; } }
 /* On a phone the sorting arrow sits above its heading, so the columns can be as narrow as their numbers. */
 @media (max-width: 34rem) { #drows :is(.gain, .gainhead) { grid-template-columns: 5rem minmax(0, 1fr) 2.4rem 2.9rem 3.4rem; gap: .5rem; } #drows .gainhead { font-size: .8rem; margin-top: 1.1rem; } #drows .way { position: absolute; right: 0; bottom: calc(100% - .35rem); font-size: .65rem; line-height: 1; } }
 @media (max-width: 23rem) { #drows :is(.gain, .gainhead) { grid-template-columns: 5rem minmax(0, 1fr) 2.4rem 3.4rem; } #drows .ten { display: none; } }
