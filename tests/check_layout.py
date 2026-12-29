@@ -86,7 +86,14 @@ def check(browser, base, view, width, height):
             page.locator("#srows tr").nth(1).locator("td").nth(1).click()
             if page.locator("#ranking .picked").count() != 1:
                 problems.append("picking a row didn't highlight its bar")
-            page.locator("#ranking .col").last.click(force=True)
+            # By position, because the chart may be redrawn between finding a bar and clicking it.
+            x, y = page.evaluate("""() => {
+              const last = () => [...document.querySelectorAll("#ranking .col")].at(-1);
+              last().scrollIntoView({ block: "center" });
+              const r = last().getBoundingClientRect();
+              return [r.left + r.width / 2, r.bottom - 5];
+            }""")
+            page.mouse.click(x, y)
             if page.locator("#srows .picked").count() != 1 or page.locator("#srows .picked .pickrow").get_attribute("data-id") != str(page.evaluate("ranked(rankBy).at(-1).id")):
                 problems.append("picking a bar didn't highlight its row")
         if view == "alliance":  # open one of everything
