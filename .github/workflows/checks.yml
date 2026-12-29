@@ -22,6 +22,10 @@ jobs:
       - name: Rebuild the files that aren't saved in the project
         run: python scripts/track.py overview
       - run: pip install --quiet playwright
+      - name: Numbers on the page
+        run: python tests/check_numbers.py
+        env:
+          CHECK_BROWSER: chrome
       - name: Page at 10 screen sizes
         run: python tests/check_layout.py
         env:
