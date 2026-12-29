@@ -1,6 +1,12 @@
-# STFC roster tracker
+# STFC dashboard
 
-Checks an alliance on [stfc.pro](https://stfc.pro/alliances/1057081481) every few hours, records who joined, who left, and whose rank, ops level or name changed, and publishes a dashboard on GitHub Pages. Discord alerts are optional.
+A [public dashboard](https://billylokhl.github.io/stfc-pro-dashboard/) for *Star Trek Fleet Command* players. It keeps a history of what stfc.pro shows only for the present, so people can see how their alliance and server change over time. It has three tabs:
+
+- **Alliances:** who is in each alliance on server 63, how active they are, and how their stats, ranks and names change.
+- **Server 63:** the server as a whole, including its population, balance of power, PvP and who moved between alliances.
+- **Servers:** how every US server compares.
+
+GitHub Actions reads [stfc.pro](https://stfc.pro) every few hours, saves what it finds in `data/`, and publishes the page on GitHub Pages. Discord alerts about Obsidian Order's roster are optional.
 
 ## Set up
 
@@ -93,6 +99,6 @@ Each section has an arrow that hides it. The choice is kept in that browser only
 
 Code changes go through a pull request, where `checks.yml` runs the tracker tests and opens the page at 10 screen sizes. Nothing is published until it is merged.
 
-After each run, a second job named `look` opens the published page at a phone and a desktop size and checks for script errors, files that don't load, empty tables and layout problems. If it finds any, the run fails and GitHub emails about it; the details are at the top of the run's page.
+After each run, a second job named `look` opens the published page at a phone and a desktop size and checks for script errors, files that don't load, empty tables and layout problems. If it finds any, the run fails and GitHub emails about it; the details are at the top of the run's page. It also runs `track.py health`, which fails when rosters or server lists are overdue (`OVERDUE`), because one failed step doesn't stop the others. The Server 63 tab shows a notice when the other alliances haven't been read for a day.
 
 The public page counts visits with [GoatCounter](https://www.goatcounter.com/) at `stfc-s63.goatcounter.com`, which needs Billy's sign-in. Each tab counts once per visit as `/alliance`, `/our-server` or `/servers`; which alliance or player someone looks at isn't sent. Script errors on a reader's device are counted there too, as events starting with `error:`, with the message and line number only. No cookies are set. Copies and local tests aren't counted. To leave your own browser out, open the page once with `#toggle-goatcounter` at the end of the address, in a new tab; do it again to undo.

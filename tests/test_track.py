@@ -566,6 +566,27 @@ class Tracker(unittest.TestCase):
         row = track.load(track.US_OPS, {})["2"]["2026-01-01"]
         self.assertEqual((row["alliances"], row["empty"]), (1, 3))
 
+    def test_health_notices_what_has_stopped(self):
+        now = lambda h: track.iso(datetime(2026, 1, 10, tzinfo=timezone.utc) + timedelta(hours=h))
+        def saved(ours=0, a=0, b=0, small=0, servers=0, day="2026-01-10"):
+            member = {"members": 20}
+            track.save(track.ALLIANCES, {str(track.ALLIANCE_ID): {**member, "tag": "US", "checked_at": now(ours)}, "7": {**member, "tag": "A", "checked_at": now(a)},
+                                         "8": {**member, "tag": "B", "checked_at": now(b)}, "9": {"members": 0, "tag": "GONE", "checked_at": now(-900)}})
+            track.save(track.SMALLER, {"alliances": {"5": {"checked_at": now(small)}}})
+            track.save(track.SERVERS, {"fetched_at": now(servers)})
+            for p in (track.US / "days").glob("*.json"):
+                p.unlink()
+            track.save(track.US / "days" / f"{day}.json", {})
+            return track.health(now(12))
+        self.assertEqual(track.health(now(0)), [])  # a new copy has nothing to be late
+        self.assertEqual(saved(), [])
+        self.assertEqual(saved(b=-20), [])  # one that missed a day or so, while the others are fine
+        for late, words in ((dict(ours=-20), "our roster"), (dict(a=-20, b=-30), "the other alliances"), (dict(b=-40), "B was"),
+                            (dict(small=-70), "small alliances"), (dict(servers=-40), "list of servers"), (dict(day="2026-01-07"), "other servers'")):
+            found = saved(**late)
+            self.assertEqual(len(found), 1, found)
+            self.assertIn(words, found[0])
+
     def test_time_between_alliances_is_kept(self):
         old, us = "2025-01-01", track.ALLIANCE_ID
         b = [(i, old) for i in range(21, 31)]

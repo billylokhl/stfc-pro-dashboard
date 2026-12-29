@@ -25,7 +25,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Plain, honest wording.** Say when data is old, partial or a guess ("may have left", "account may be deleted"). Never imply more history than there is.
 - **No data is never shown as quiet.** Activity counts as soon as it is seen, but a day is quiet only once we have watched all of it. Only stats a player has to raise themselves count. It is a sign, not proof, and the page must say so. That is why the page says "quiet", not "inactive".
 - **Show stfc.pro's numbers as reported,** errors included; don't smooth or correct them. Only Activity, which draws a conclusion about a person, ignores rises that are taken back.
-- **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone in a discussion sees the same boxes. The same goes for PvP and Balance of power. Show dates there, never "today", with a `ptime` line giving the time now in Pacific. `DAY_ZONE` in the tracker must match.
+- **Activity days are Pacific days,** the one exception to the reader's time zone, so everyone sees the same boxes. The same goes for PvP and Balance of power. Show dates there, never "today", with a `ptime` line giving the time now in Pacific. `DAY_ZONE` in the tracker must match.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
 - **Visits are counted, people are not.** Our code sends GoatCounter the tab name, and for a script error its message and line number (at most three a visit). Never the alliance, player, search or filters. Keep the notice in the footer.
@@ -39,11 +39,12 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Former members** can join another alliance, move again, have no alliance, rejoin, or vanish from stfc.pro when an account is deleted. Handle all five and keep their last known details.
 - **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
-- **Don't stop tracking an alliance that shrinks or merges.** Its history is what a merger discussion needs.
+- **Don't stop tracking an alliance that shrinks or merges.** Its history stays useful, and it may grow again.
 - **Activity says whether someone played, not how well.** Mining and hostile damage count as signs of life, but their amounts aren't shown there, and ISO contributed isn't used (players' feedback, December 27, 2026).
 - **Keep Activity's Simple view simple.** One number of days decides all three groups; don't add a second. The groups differ by color and by the shape of their dot, so color is never the only sign. Readers found the daily table overwhelming (December 27, 2026). New filters, stats and columns belong in Day by day.
 - **Sections on Alliances run Roster, Activity, Progress, Changes, Former members,** after the ops chart (players' request, December 27, 2026).
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
+- **Nothing stops quietly.** One failed step doesn't hold up the rest, so `track.py health` fails the run once rosters or server lists are overdue, and the Server 63 tab says when the other alliances' are. A new source of data needs a line in `health`.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
@@ -69,7 +70,7 @@ Fill in `.github/pull_request_template.md` from the actual diff, not from memory
 - **Facts are checked again just before posting.** Recount numbers and re-read dates and names. Keep what was measured, what someone told us and what we assume apart. Give a cause only if something showed it; otherwise say it isn't known.
 - **Checks lists only what was run, with the result,** and says what wasn't tested. "Please look at" names the riskiest or least tested part. "Not covered" names what is still wrong.
 - **Keep it current.** After more commits, reread it against the new diff.
-- **It is public.** No secrets, no merger talks, and no feedback or requests credited to a named person.
+- **It is public.** No secrets, no alliance business, and no feedback or requests credited to a named person.
 
 ## Before calling a change done
 

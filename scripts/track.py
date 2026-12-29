@@ -7,6 +7,8 @@
   track.py past           read new members' earlier max power, once each
   track.py alliances      record the other alliances on our server, and who moves between them
   track.py us             read some of the other US servers' lists of alliances, each once a day
+  track.py overview       put everyone in one file and count the day's totals; reads nothing
+  track.py health         fail if rosters or server lists are overdue; reads nothing
   track.py notify         post the changes from the last check to Discord
   track.py test-discord   post a test message to Discord
 """
@@ -1096,6 +1098,37 @@ def post_discord(webhook, content):
             time.sleep(RETRY_WAIT * (attempt + 1))
 
 
+# How long each kind of data can go unread before something must be wrong. GitHub skips many runs, so
+# each allows for several missed turns.
+OVERDUE = {"alliances": timedelta(days=1), "one alliance": timedelta(days=2), "small alliances": timedelta(days=3),
+           "servers": timedelta(days=2), "other servers": timedelta(days=3)}
+
+
+def health(now):
+    """What has stopped being read. Each step can fail without failing the run, so something has to notice."""
+    def late(at, kind):
+        return bool(at) and parse_time(now) - parse_time(at) > OVERDUE[kind]
+    found, read = [], {i: a for i, a in load(ALLIANCES, {}).items() if a.get("members") and a.get("checked_at")}
+    others = [a for i, a in read.items() if int(i) != ALLIANCE_ID]
+    ours, newest = read.get(str(ALLIANCE_ID), {}).get("checked_at"), max((a["checked_at"] for a in others), default="")
+    if late(ours, "alliances"):
+        found.append(f"our roster was last read at {ours}")
+    if late(newest, "alliances"):
+        found.append(f"the other alliances were last read at {newest}")
+    else:
+        found += [f"{a['tag']} was last read at {a['checked_at']}" for a in others if late(a["checked_at"], "one alliance")]
+    small = max((a["checked_at"] for a in load(SMALLER, {}).get("alliances", {}).values()), default="")
+    if late(small, "small alliances"):
+        found.append(f"the small alliances were last read at {small}")
+    servers = load(SERVERS, {}).get("fetched_at")
+    if late(servers, "servers"):
+        found.append(f"the list of servers was last read at {servers}")
+    day = max((p.stem for p in (US / "days").glob("*.json")), default="")
+    if day and late(day + "T00:00:00Z", "other servers"):
+        found.append(f"the other servers' alliances were last read on {day}")
+    return found
+
+
 def main(command):
     if command == "check":
         now, big_drop = iso(datetime.now(timezone.utc)), os.environ.get("ALLOW_BIG_DROP") == "true"
@@ -1142,6 +1175,14 @@ def main(command):
         if not problems:  # after any trouble, leave stfc.pro alone until next time
             done, problems = record_us_ops(iso(datetime.now(timezone.utc)))
             print(f"{len(done)} servers counted by ops level: {', '.join(done) or 'none'}", *problems, sep="\n")
+        return
+    if command == "health":
+        found = health(iso(datetime.now(timezone.utc)))
+        for f in found:
+            print(f"::error title=Data is overdue::{f}")
+        if found:
+            raise CheckError("some data is overdue: " + "; ".join(found))
+        print("Everything has been read recently.")
         return
     if command == "overview":
         now = iso(datetime.now(timezone.utc))
