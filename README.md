@@ -43,15 +43,7 @@ Orange always marks our own alliance or server. It all works on a phone, in dark
 
 There is no server to run, no database and nothing to build. GitHub does all of it, and the history is saved as files in this repository.
 
-```mermaid
-flowchart LR
-  A["stfc.pro<br/>public pages"] -->|every few hours| B["track.py<br/>on GitHub Actions"]
-  B -->|saves changes| C[("data/<br/>JSON files")]
-  C --> D["index.html<br/>on GitHub Pages"]
-  D --> E["You"]
-  B -.->|optional| F["Discord alerts"]
-  D -->|checked after every update| G["Email if<br/>something broke"]
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.png"><img alt="stfc.pro's public pages are read every few hours by track.py on GitHub Actions, which saves changes as JSON files in data. Those feed the dashboard, index.html on GitHub Pages. Discord alerts are optional, and GitHub sends an email if a check finds something broken." src="docs/images/how-it-works-light.png" width="100%"></picture>
 
 | Part | What it does |
 |---|---|

@@ -49,6 +49,21 @@ BANNER = """() => {
   words.append(h, p); out.append(words); document.body.append(out);
 }"""
 
+# How the parts fit together. A picture, because GitHub puts zoom buttons on top of a Mermaid diagram.
+DIAGRAM = """() => {
+  const out = document.createElement("div"); out.id = "diagram";
+  out.style.cssText = "position:fixed;inset:0 auto auto 0;z-index:99;width:1000px;height:330px;background:var(--bg)";
+  const box = (x, y, name, what, color, dashed) => `<g transform="translate(${x} ${y})"><rect width="190" height="92" rx="8" fill="var(--surface)" stroke="${color}" stroke-width="2.5" ${dashed ? 'stroke-dasharray="7 6"' : ""}/>
+    <text x="95" y="41" font-size="23" font-weight="600" fill="var(--ink)">${name}</text><text x="95" y="68" font-size="17" fill="var(--muted)">${what}</text></g>`;
+  const line = (d, dashed) => `<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="2.5" ${dashed ? 'stroke-dasharray="7 6"' : ""} marker-end="url(#arrowhead)"/>`;
+  out.innerHTML = `<svg width="1000" height="330" text-anchor="middle"><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+    ${line("M220 86H277")}${line("M470 86H527")}${line("M720 86H777")}${line("M375 134V215", 1)}${line("M875 134V215")}
+    <text x="390" y="180" font-size="17" fill="var(--muted)" text-anchor="start">optional</text><text x="860" y="180" font-size="17" fill="var(--muted)" text-anchor="end">checked after every update</text>
+    ${box(30, 40, "stfc.pro", "read every few hours", "#5fb8f7")}${box(280, 40, "track.py", "on GitHub Actions", "#cf97fa")}${box(530, 40, "data/", "history as JSON files", "#4cc584")}${box(780, 40, "index.html", "on GitHub Pages", "#f0509a")}
+    ${box(280, 218, "Discord", "roster alerts", "var(--muted)", 1)}${box(780, 218, "Email", "if something broke", "var(--home)")}</svg>`;
+  document.body.append(out);
+}"""
+
 HERO = """<style>body{margin:0;background:transparent}div{position:relative;width:1240px;height:700px}
 img{position:absolute;display:block;border:1px solid %s;box-shadow:0 10px 30px #0005}
 .desk{left:20px;top:20px;width:960px;border-radius:10px}.phone{right:20px;top:50px;width:300px;border-radius:26px;border-width:5px}</style>
@@ -92,6 +107,11 @@ def main():
             page.evaluate(BANNER.replace("MEMBERS", json.dumps(members)))
             page.wait_for_timeout(200)
             page.locator("#banner").screenshot(path=OUT / f"banner-{mode}.png")
+            page.context.close()
+
+            page = view("alliance", 1000, 330)
+            page.evaluate(DIAGRAM)
+            page.locator("#diagram").screenshot(path=OUT / f"how-it-works-{mode}.png")
             page.context.close()
 
             shots = []
