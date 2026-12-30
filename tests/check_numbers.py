@@ -227,9 +227,18 @@ def check_activity(browser, zone):
         "Every day": {"Daily": "11"},  # January 2 to 12. The first reading is only a starting point.
         "Not sure yet": {"Recent": ""}})
     page.click('#pspan button:text-is("7 days")')
-    page.select_option("#pstat", "missions")
-    got = page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])")
+    page.click('#gains .gainhead button:text-is("Missions")')
+    got = page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.querySelector('[data-stat=missions] > :nth-child(2)').textContent])")
     same("Missions gained in 7 days", {k: v for k, v in got if v != "0"}, {"Daily": "+7", "Some": "+2", "Evening": "+2", "Streaky": "+1"})  # from January 5 at noon, when Daily had 5
+    same("Longest missions bar, and one of 2 out of 7", page.evaluate("""["Daily", "Some"].map(n => [...document.querySelectorAll("#gains .gain")].find(r => r.querySelector("button").textContent === n).querySelector("[data-stat=missions] i").style.width.slice(0, 5))"""), ["100%", "28.57"])
+    same("Most missions first", got[0][0], "Daily")
+    page.click('#gains .gainhead button:text-matches("Missions")')
+    same("Fewest missions first", page.locator("#gains .gain").last.locator("button").text_content(), "Daily")
+    # What each day adds. The rise that was taken back and the dip that came back count for nothing.
+    days = page.evaluate("""() => { const w = period(), of = id => Object.fromEntries([...dayGains(series(id, "missions", w))].map(([d, v]) => [isoDay(d).slice(8), v])); return Object.fromEntries(["Daily", "Some", "Evening", "Takenback", "Dipped"].map(n => [n, of(n)])); }""")
+    same("Missions each day", days, {"Daily": {f"{d:02}": 1 for d in range(6, 13)}, "Some": {"07": 1, "09": 1}, "Evening": {"09": 2}, "Takenback": {}, "Dipped": {}})
+    page.click('#gains button:text-is("Some")')
+    same("Bars behind a name", page.locator("#gains .bars").first.evaluate("s => [s.querySelectorAll('g').length, s.querySelectorAll('rect:not(.hit)').length]"), [8, 2])
     page.context.close()
 
 
