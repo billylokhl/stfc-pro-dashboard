@@ -286,6 +286,7 @@ i.in { background: light-dark(#c3d9ea, #33566f); } i.ours { background: light-da
 .controls select { max-width: 100%; }
 #gains :is(.gain, .gainhead) { grid-template-columns: minmax(0, 13rem) repeat(6, minmax(0, 1fr)); } #gains .gain { padding: .4rem 0; } #gains .gainhead button { white-space: nowrap; } #gains .way { font-style: normal; }
 #gains .got { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #gains .got.nil { color: var(--muted); } #gains .lab { display: none; }
+#pgrade { margin-top: .5rem; } .howmany { opacity: .65; font-variant-numeric: tabular-nums; }
 .meter { display: block; height: 4px; margin-top: .2rem; border-radius: 2px; background: var(--line); } .meter i { display: block; height: 100%; border-radius: 2px; background: var(--mark); min-width: 2px; }
 @media (max-width: 58rem) { #gains :is(.gain, .gainhead) { grid-template-columns: minmax(0, 8rem) repeat(6, minmax(0, 1fr)); gap: .75rem; } #gains .planet { display: none; } }
 @media (max-width: 46rem) { #gains :is(.gain, .gainhead) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; } #gains .gain { padding: .7rem 0 .8rem; } #gains :is(.gain, .gainhead) > :first-child { grid-column: 1 / -1; } #gains .gainhead { row-gap: 0; } #gains :is(.got, .gainhead .num) { text-align: left; } #gains .lab { display: block; } }
@@ -430,6 +431,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
           <label for="pfrom">From</label><input id="pfrom" type="date"><label for="pto">to</label><input id="pto" type="date">
           <span class="hint" id="phint" role="status"></span>
         </div>
+        <div class="views" id="pgrade" role="group" aria-label="Grade"></div>
         <p id="pnote" class="count" role="status"></p>
         <div class="gains" id="gains"></div>
         <button id="pmore" class="plain more" type="button"></button>
@@ -923,7 +925,7 @@ const rankSetting = id => oneOf(() => $(id).value, v => { if (![...$(id).options
 const SETTINGS = {
   changes: { period: pick("period"), type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
   progress: {
-    stat: oneOf(() => gainSort, v => { gainSort = v; }, () => ["name", ...Object.keys(GAINS)]), low: flag(() => gainLow, v => { gainLow = v; }), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
+    stat: oneOf(() => gainSort, v => { gainSort = v; }, () => ["name", ...Object.keys(GAINS)]), low: flag(() => gainLow, v => { gainLow = v; }), grade: oneOf(() => gainGrade, v => { gainGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
     from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
   },
   activity: {
@@ -1639,7 +1641,7 @@ labelTheme();
 const SPANS = { 1: "24 hours", 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
 const amount = n => n < 1e6 ? whole(+n.toFixed(2)) : big(n);
 const signed = (n, f) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + f(Math.abs(n));
-let history, span = "7", allGains = false, gainSort = "hostiles_destroyed", gainLow = false, openGains = new Set();
+let history, span = "7", allGains = false, gainSort = "hostiles_destroyed", gainLow = false, gainGrade = "", openGains = new Set();
 // The columns in Progress, and the running totals, which are drawn as a bar for each day.
 const GAINS = { hostiles_destroyed: "Hostiles", mined: "Mined", helps: "Helps", missions: "Missions", ships_destroyed: "PvP ships", max_power: "Max power" };
 const TOTALS = ["hostiles_destroyed", "mined", "helps", "missions", "ships_destroyed", "hostile_damage", "player_damage", "raided", "rss_contributed", "iso_contributed"];
@@ -1771,14 +1773,20 @@ function drawProgress() {
   const began = history.at[0], first = day(began), last = day(history.at[history.at.length - 1]), when = period();
   $("pfrom").min = $("pto").min = first;
   $("phint").textContent = span !== "custom" || when ? "" : $("pfrom").value > $("pto").value ? "The first date must be before the second." : `Choose dates from ${shortDate(first + "T12:00")} to ${shortDate(last + "T12:00")}.`;
-  $("gains").hidden = $("pmore").hidden = $("pnote").hidden = !when; if (!when) return;
+  $("gains").hidden = $("pmore").hidden = $("pnote").hidden = $("pgrade").hidden = !when; if (!when) return;
   // Every column covers the same time, so max power from before tracking began is only behind a name.
   const keys = Object.keys(GAINS), shared = { from: Math.max(when.from, began), to: when.to };
-  const rows = members.map(m => { const d = Object.fromEntries(keys.map(k => [k, series(m.id, k, shared)])), late = keys.map(k => d[k]).find(Boolean)?.late; return { m, d, late }; }).filter(x => keys.some(k => x.d[k]));
+  const all = members.map(m => { const d = Object.fromEntries(keys.map(k => [k, series(m.id, k, shared)])), late = keys.map(k => d[k]).find(Boolean)?.late; return { m, d, late }; }).filter(x => keys.some(k => x.d[k]));
+  // Players of one grade can be seen on their own, with bars against the best of that grade. Grades go by ops level now.
+  const inGrade = g => all.filter(x => String(gradeOf(x.m.level)) === g), grades = GRADES.map(g => String(g[0])).filter(g => inGrade(g).length), grade = grades.includes(gainGrade) ? gainGrade : "", rows = grade ? inGrade(grade) : all;
+  $("pgrade").replaceChildren(...["", ...grades].map((g, i) => {
+    const b = el("button", "", g ? `G${g} ` : "All "), n = (g ? inGrade(g) : all).length; b.type = "button"; b.append(el("span", "howmany", n)); b.setAttribute("aria-label", `${g ? `Grade ${g}` : "All grades"}, ${plural(n, "member", "members")}`); b.setAttribute("aria-pressed", g === grade);
+    b.onclick = () => { gainGrade = g; drawProgress(); $("pgrade").children[i].focus(); }; return b;
+  }));
   const gain = (x, k) => x.d[k] ? x.d[k].gain : null, most = Object.fromEntries(keys.map(k => [k, Math.max(0, ...rows.map(x => gain(x, k) ?? 0))])), byName = (a, b) => plain(a.m.name).localeCompare(plain(b.m.name)), way = gainLow ? -1 : 1;
   rows.sort(gainSort === "name" ? (a, b) => way * byName(a, b) : (a, b) => (gain(a, gainSort) === null) - (gain(b, gainSort) === null) || way * (gain(b, gainSort) - gain(a, gainSort)) || byName(a, b));
   const shown = allGains ? rows : rows.slice(0, 10), date = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(when.to - shared.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
-  $("pnote").textContent = `What each member gained from ${date(shared.from)} to ${date(when.to)}${when.cut ? ". Tracking began then, so earlier days have no data" : ""}. Bars compare with the most anyone gained in that column. Select a name to see ${when.to - when.from > 3 * 864e5 ? "each day" : "every stat"}.`;
+  $("pnote").textContent = `What each ${grade ? `G${grade} ` : ""}member gained from ${date(shared.from)} to ${date(when.to)}${when.cut ? ". Tracking began then, so earlier days have no data" : ""}. Bars compare with the most any${grade ? ` G${grade} member` : "one"} gained in that column. Select a name to see ${when.to - when.from > 3 * 864e5 ? "each day" : "every stat"}.`;
   const head = el("div", "gainhead"); // Selecting a heading sorts by it, and again turns it round.
   head.append(...["name", ...keys].map((k, i) => {
     const n = el("span", i ? "num" : ""), on = gainSort === k, b = el("button", "", i ? GAINS[k] : "Member"), down = (k === "name") === gainLow; b.type = "button"; if (on) b.append(el("i", "way", down ? " \u25bc" : " \u25b2"));
@@ -1790,7 +1798,7 @@ function drawProgress() {
     const { m } = x, row = el("div", "gain"), who = el("div", "who"), b = el("button", "", m.name), isOpen = openGains.has(m.id), label = el("div");
     b.type = "button"; b.dataset.gain = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? openGains.delete(m.id) : openGains.add(m.id); drawProgress(); document.querySelector(`#gains button[data-gain="${m.id}"]`).focus(); };
-    label.append(b); if (x.late) label.append(el("span", "small", `Since ${shortDate(keys.map(k => x.d[k]).find(Boolean).points[0][0])}`));
+    label.append(b); label.append(el("span", "small", `Ops ${m.level}${x.late ? `, since ${shortDate(keys.map(k => x.d[k]).find(Boolean).points[0][0])}` : ""}`));
     who.append(planetImg(m.id, 28), label);
     row.append(who, ...keys.map(k => {
       const v = gain(x, k), cell = el("div", "got" + (v ? "" : " nil")), meter = el("span", "meter"); cell.dataset.stat = k;
