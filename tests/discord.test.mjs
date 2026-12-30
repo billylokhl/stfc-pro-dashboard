@@ -12,13 +12,35 @@ const DATA = {
 };
 const say = (command, options = {}, data = DATA) => answer(data, command, options, NOW), all = embed => JSON.stringify(embed);
 
-test("changes stay inside the days asked for, and can be of one kind", () => {
-  const week = say("changes").description; // since January 5 at 20:00 UTC
-  assert.match(week, /ops 59/); assert.match(week, /Gone/); assert.doesNotMatch(week, /Billy Two|Tracking began/);
-  assert.doesNotMatch(say("changes", { days: 2 }).description, /Gone/);
-  assert.match(say("changes", { days: 30 }).description, /Tracking began .*less than 30 days[^]*Billy Two/);
-  assert.doesNotMatch(say("changes", { kind: "left" }).description, /ops 59/);
-  assert.match(say("changes", { days: 1, kind: "rank" }).description, /Nothing changed/);
+const GAINS = { ...DATA, now: { 1: [1.5e9, 393580, ...Array(12).fill(0)], 2: Array(14).fill(0), 3: [2e6, 7, ...Array(12).fill(0)] },
+  gains: { 1: { 3: [-5e5, 2, ...Array(12).fill(0)] }, 7: { 1: [2.5e8, 12345, ...Array(12).fill(0)], 3: [-5e5, 7, ...Array(12).fill(0)], 99: [9e9, ...Array(13).fill(0)] }, 14: {}, 30: {}, 90: {} } };
+
+test("/progress alone sums up the news and who gained most", () => {
+  const week = say("progress", {}, GAINS).description; // since January 5 at 20:00 UTC
+  assert.match(week, /^__Members__\n🔴 \*\*Gone\*\* left/); assert.match(week, /Leveled up\n`B\u0131lly\u00a060`/); assert.doesNotMatch(week, /New name|Tracking began/);
+  assert.match(week, /\*\*Power\*\*\n`B\u0131lly` \+250\.00M\n\n\*\*Hostiles destroyed\*\*\n`B\u0131lly` \+12,345\n`Billy\u00a0Two` \+7\n\nRoster/); // a fall isn't a gain, and 99 isn't one of ours
+  assert.match(say("progress", { days: 30 }, GAINS).description, /^Tracking began .*less than 30 days[^]*New name\n`Billy\u00a0Two`[^]*Nothing moved/);
+  assert.match(say("progress", { days: 22 }, GAINS).description, /1 day, 7 days, 14 days/);
+});
+
+test("/progress can show one stat, one kind of news, or one member", () => {
+  const power = say("progress", { show: "power" }, GAINS);
+  assert.match(power.description, /^\*\*1\.\*\* `B\u0131lly` \*\*\+250\.00M\*\*\n\n1 of 3 members gained\. 1 went down\./); assert.match(power.url, /#progress\?stat=power&as=amount&days=7$/);
+  assert.match(say("progress", { show: "power", days: 1 }, GAINS).description, /Nobody gained any/);
+  const left = say("progress", { show: "left" }, GAINS); assert.match(left.description, /Gone/); assert.doesNotMatch(left.description, /ops 59/); assert.match(left.url, /#changes\?type=left$/);
+  assert.match(say("progress", { show: "rank" }, GAINS).description, /Nothing changed/);
+  assert.match(say("progress", { player: "1" }, GAINS).description, /^__News__\n.*ops 59 → 60\n\n__Stats__\nPower: \*\*\+250\.00M\*\*, now 1\.50B\nHostiles destroyed: \*\*\+12,345\*\*, now 393\.58K\n\nRoster/);
+  assert.match(say("progress", { player: "3" }, GAINS).description, /^__Stats__\nPower: \*\*−500\.00K\*\*/);
+  assert.match(say("progress", { player: "2" }, GAINS).description, /Nothing moved/);
+  assert.match(say("progress", { player: "nobody" }, GAINS).title, /No single member/);
+});
+
+test("every choice Discord offers is one the bot knows", async () => {
+  const commands = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../discord/commands.json", import.meta.url), "utf8"));
+  const option = name => commands[0].options.find(o => o.name === name).choices; assert.ok(option("show").length <= 25);
+  for (const c of option("show")) assert.ok(say("progress", { show: c.value }, GAINS).title.startsWith(c.name + ":"), c.name);
+  for (const c of option("days")) assert.doesNotMatch(say("progress", { days: c.value }, GAINS).description, /Choose one/);
+  for (const c of commands) assert.doesNotMatch(say(c.name, { name: "1" }, GAINS).title, /don't know/);
 });
 
 test("a member is found by ID, by whole name, and by lookalike letters", () => {
@@ -90,31 +112,29 @@ test("the ten boxes add up, and nobody is rounded away", () => {
 });
 
 test("days are suggested, and any other whole number still works", () => {
-  const offer = (command, text) => suggestDays(DATA, command, text).map(c => c.value);
-  assert.deepEqual(offer("activity", ""), [1, 3]); // tracked for 3 days
-  assert.deepEqual(offer("changes", ""), [1, 7, 14]); // tracked for 11 days, so 14 already covers everything
-  assert.deepEqual(offer("changes", "22"), [22]);
-  assert.deepEqual(offer("changes", "1"), [1, 14]);
-  for (const bad of ["0", "91", "x", "-1", "1.5"]) assert.deepEqual(offer("changes", bad), []);
-  assert.deepEqual(offer("activity", "9"), []);
+  const offer = text => suggestDays(DATA, text).map(c => c.value);
+  assert.deepEqual(offer(""), [1, 3]); // tracked for 3 days
+  assert.deepEqual(offer("2"), [2]);
+  for (const bad of ["0", "91", "x", "-1", "1.5", "9"]) assert.deepEqual(offer(bad), []);
   const six = { ...DATA, activity: Object.fromEntries([1, 2, 3, 4, 5, 6].map(d => [d, DATA.activity[3]])) };
-  assert.deepEqual(suggestDays(six, "activity", "").map(c => c.name), ["Last day", "Last 3 days", "Last 6 days"]);
+  assert.deepEqual(suggestDays(six, "").map(c => c.name), ["Last day", "Last 3 days", "Last 6 days"]);
   assert.match(all(buttons(DATA, "activity", {})), /"disabled":true,"label":"3 days","custom_id":"activity:3:"/); // the usual length
   assert.match(all(buttons(DATA, "activity", { player: "billy" })), /activity:1:1"/);
-  assert.match(all(buttons(DATA, "changes", { days: 22, kind: "left" })), /changes:14:left/);
+  assert.match(all(buttons(DATA, "progress", { days: 7, show: "left" })), /progress:14:left/); // tracked for 11 days, so 14 already covers everything
+  assert.doesNotMatch(all(buttons(DATA, "progress", {})), /progress:30/); assert.match(all(buttons(DATA, "progress", { player: "1" })), /progress:1:1"/);
   assert.deepEqual([buttons(DATA, "player", { name: "1" }), buttons(DATA, "activity", { player: "nobody" }), buttons({ ...DATA, activity: {} }, "activity", {})], [[], [], []]);
 });
 
 test("old data says so", () => {
-  assert.doesNotMatch(all(say("changes")), /older than usual/);
-  assert.match(all(say("changes", {}, { ...DATA, as_of: at(10) })), /older than usual/);
+  assert.doesNotMatch(all(say("progress")), /older than usual/);
+  assert.match(all(say("progress", {}, { ...DATA, as_of: at(10) })), /older than usual/);
 });
 
 test("the longest replies fit Discord's limits", () => {
   const name = "_".repeat(40), many = Array.from({ length: 100 }, (_, i) => String(i + 100));
   const full = { ...DATA, players: Object.fromEntries(many.map(i => [i, { name, level: 50, rank: "Agent", power: 1, joined: "2026-01-01" }])),
     changes: Array.from({ length: 500 }, () => [at(12), "name", "100", "✏️ " + "\\_".repeat(80)]), activity: { 3: { off: many.slice(50).map(i => [i, "4"]), some: many.slice(0, 50).map(i => [i, "1"]), on: [], none: [] } } };
-  for (const e of [say("changes", {}, full), say("player", { name: "100" }, full), say("activity", {}, full)]) {
+  for (const e of [say("progress", {}, full), say("progress", { show: "name" }, full), say("progress", { player: "100" }, full), say("player", { name: "100" }, full), say("activity", {}, full)]) {
     assert.ok((e.description || "").length <= 4096 && e.title.length <= 256);
     assert.ok(e.title.length + (e.description || "").length <= 6000);
   }
@@ -148,6 +168,7 @@ test("only messages signed by Discord are answered, privately", async () => {
     assert.deepEqual(days.data.choices.map(c => c.value), [1, 3]);
     const pressed = await (await ask({ type: 3, guild_id: "77", data: { custom_id: "activity:1:3" } })).json();
     assert.equal(pressed.type, 7); assert.match(pressed.data.embeds[0].title, /Billy Two: last 1 day$/);
+    const stat = await (await ask({ type: 3, guild_id: "77", data: { custom_id: "progress:7:power" } })).json(); assert.match(stat.data.embeds[0].title, /^Power: most gained in the last 7 days$/);
     assert.equal(read, "https://billylokhl.github.io/stfc-pro-dashboard/data/answers.json");
     env.ANSWERS_URL = "https://example.com/answers.json"; await ask(command); assert.equal(read, env.ANSWERS_URL);
     up = false; assert.match(all(await (await ask(command)).json()), /1 of 3/); // still remembered

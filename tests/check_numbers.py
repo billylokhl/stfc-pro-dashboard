@@ -224,6 +224,20 @@ def check_activity(browser, zone):
         boxes = page.eval_on_selector_all("#smore .week i", "list => list.map(i => i.className)")
         ours = letters[name][-7:]
         same(f"{name}'s last 7 days, the page against the Discord commands", [b if o != "s" else "s" for b, o in zip(boxes, ours)], [{"a": "on", "q": "off", "-": "none", "s": "s"}[o] for o in ours])
+    # What each gained, over the lengths both offer.
+    gained, _ = track.gains(FILES["history"], HISTORY, (1, 7, 30))
+    for days, rows in gained.items():
+        page.click(f'#pspan button:text-is("{ {1: "24 hours", 7: "7 days", 30: "30 days"}[days] }")')
+        page.select_option("#pstat", "missions")
+        got = dict(page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])"))
+        more = page.locator("#pmore")
+        if more.is_visible():
+            more.click()
+            got = dict(page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])"))
+            more.click()
+        n = track.GAINED.index("missions")
+        same(f"Missions gained in {days} days, the page against /progress", {k: v for k, v in got.items() if v != "0"}, {k: f"+{r[n]}" for k, r in rows.items() if r[n]})
+    same("Missions gained in 7 days", {k: r[4] for k, r in gained[7].items() if r[4]}, {"Daily": 7, "Some": 2, "Evening": 2, "Streaky": 1})  # from January 5 at noon, when Daily had 5
     same("Days filled in from a streak", {n: s[-7:] for n, s in letters.items() if "s" in s}, {"Streaky": "-qssssa"})  # January 8 to 11, before being seen on the 12th
     page.context.close()
 

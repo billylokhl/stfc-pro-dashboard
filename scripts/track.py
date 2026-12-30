@@ -954,6 +954,34 @@ def activity(state, history, spans):
     return groups, letters
 
 
+GAINED = ("power", "hostiles_destroyed", "hostile_damage", "helps", "missions", "mined", "raided", "rss_contributed", "assessment",
+          "arena", "prestige", "ships_destroyed", "player_damage", "power_destroyed")  # what /progress shows, in GAINED in discord/worker.js too
+GAIN_DAYS = (1, 7, 14, 30, 90)
+
+
+def gains(history, ids, spans):
+    """{days: {player ID: [how much each stat in GAINED rose, or fell]}}, as in Progress on the page, and
+    {player ID: [what each is now]}. Only players with a change are listed. Numbers are as reported, mistakes included."""
+    times, tidy = [parse_time(t) for t in history["times"]], lambda v: int(v) if v == int(v) else round(v, 2)
+    if not times:
+        return {}, {}
+    now = {i: [tidy(points[-1][1]) if (points := history["members"][i].get(k)) else None for k in GAINED] for i in ids if i in history["members"]}
+    out = {}
+    for span in spans:
+        start = times[-1] - timedelta(days=span)
+        first = max((n for n, t in enumerate(times) if t <= start), default=0)  # a value holds until the next change
+        out[span] = {}
+        for i, latest in now.items():
+            row = []
+            for k, v in zip(GAINED, latest):
+                points = history["members"][i].get(k) or []
+                before = [x for n, x in points if n <= first][-1:] or [x for _, x in points[:1]]  # or since we first saw them
+                row.append(tidy(v - before[0]) if before else 0)
+            if any(row):
+                out[span][i] = row
+    return out, now
+
+
 def record_answers():
     """One small file with everything the Discord commands need. Others appear only when /player asks for them by name."""
     state, history, events = load(STATE, None), load(HISTORY, {"times": [], "members": {}}), load(EVENTS, [])
@@ -961,12 +989,14 @@ def record_answers():
     if not state:
         raise CheckError("There is no roster yet.")
     groups, letters = activity(state, history, range(1, ANSWER_DAYS + 1))
+    gained, now = gains(history, state["members"], GAIN_DAYS)
     save(ANSWERS, {
         "as_of": state["data_as_of"], "since": state["tracking_since"], "alliance": {k: state["alliance"][k] for k in ("name", "tag")},
         "players": {i: {k: m[k] for k in ("name", "level", "rank", "power", "joined")} for i, m in state["members"].items()},
         "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0]] for e in reversed(events)],
         "activity": groups, "days": letters,  # one letter a day, the last one being:
         "today": str(parse_time(history["times"][-1]).astimezone(DAY_ZONE).date()) if history["times"] else None,
+        "gains": gained, "now": now,
         "former": {i: {k: f.get(k) for k in ("name", "level", "power", "left", "status", "alliance")} for i, f in former.items() if i not in state["members"]},
         "alliances": {i: [a.get("tag"), a.get("name"), a.get("data_as_of")] for i, a in index.items() if int(i) != ALLIANCE_ID},
         "others": [[i, name, level, power, a] for i, name, level, power, _, a, *_ in load(OVERVIEW, []) if a != ALLIANCE_ID and i not in state["members"]],

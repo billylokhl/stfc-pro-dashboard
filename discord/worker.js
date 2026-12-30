@@ -52,22 +52,22 @@ function fit(lines, room) {
 const longest = data => Math.max(0, ...Object.keys(data.activity).map(Number)), usual = (most, one) => one ? Math.min(7, most) : [7, 3].find(d => d <= most) ?? most; // for one player, as much of the last week as there is
 function lengths(data, command) {
   if (command === "activity") { const most = longest(data), good = [1, 3, 7, 14, 30].filter(d => d <= most); return good.includes(most) || good.length === 5 ? good : [...good, most].filter(Boolean).slice(-5); }
-  const tracked = (new Date(data.as_of) - new Date(data.since)) / DAY, all = [1, 7, 14, 30, 90];
-  return all.filter((d, i) => !i || all[i - 1] < tracked); // up to the first that covers everything
+  const tracked = (new Date(data.as_of) - new Date(data.since)) / DAY;
+  return GAIN_DAYS.filter((d, i) => !i || GAIN_DAYS[i - 1] < tracked); // up to the first that covers everything
 }
 
-export function suggestDays(data, command, text) {
-  const good = lengths(data, command), n = /^\d{1,2}$/.test(text) ? +text : 0, top = command === "activity" ? longest(data) : 90;
-  const list = !text ? good : [...(n >= 1 && n <= top ? [n] : []), ...good.filter(d => d !== n && String(d).startsWith(text))];
+export function suggestDays(data, text) { // for /activity; /progress has a fixed list
+  const good = lengths(data, "activity"), n = /^\d{1,2}$/.test(text) ? +text : 0;
+  const list = !text ? good : [...(n >= 1 && n <= longest(data) ? [n] : []), ...good.filter(d => d !== n && String(d).startsWith(text))];
   return list.map(d => ({ name: `Last ${days(d)}`.replace("Last 1 day", "Last day"), value: d }));
 }
 
 // Buttons that show the same thing over another length, so nobody has to type the command again.
 export function buttons(data, command, options) {
-  const rest = command === "changes" ? options.kind || "" : command === "activity" && options.player !== undefined ? find(data.players, options.player) : "";
-  if (!["changes", "activity"].includes(command) || rest === null) return [];
-  const now = options.days ?? (command === "changes" ? 7 : usual(longest(data), options.player !== undefined)), good = lengths(data, command);
-  return good.length < 2 ? [] : [{ type: 1, components: good.map(d => ({ type: 2, style: d === now ? 1 : 2, disabled: d === now, label: days(d), custom_id: `${command}:${d}:${rest}` })) }];
+  const rest = options.player !== undefined ? find(data.players, options.player) : options.show || "";
+  if (!["progress", "activity"].includes(command) || rest === null) return [];
+  const chosen = options.days ?? (command === "progress" ? 7 : usual(longest(data), options.player !== undefined)), good = lengths(data, command);
+  return good.length < 2 ? [] : [{ type: 1, components: good.map(d => ({ type: 2, style: d === chosen ? 1 : 2, disabled: d === chosen, label: days(d), custom_id: `${command}:${d}:${rest}` })) }];
 }
 
 // Lines of names, cut between names when there are too many.
@@ -105,14 +105,41 @@ export function suggest(data, text, wide = false) {
 
 const notFound = (text, who) => ({ title: "No single member matches", description: `I couldn't tell who you mean by "${clean(text.slice(0, 60))}". Start typing a name and pick one from the list. ${who}` });
 
-function changes(data, { days: n = 7, kind }, now) {
-  const from = now - n * DAY, began = +new Date(data.since), list = data.changes.filter(([t, k]) => +new Date(t) >= from && (!kind || k === kind));
-  const what = { joined: "Joined", left: "Left", rank: "Rank changes", level: "Ops level changes", name: "Name changes" }[kind] || "Changes";
-  return {
-    title: `${what} in the last ${days(n)}`, url: `${SITE}#changes${kind ? `?type=${kind}` : ""}`,
-    description: (began > from ? `Tracking began ${when(data.since, "D")}, so this covers less than ${days(n)}.\n\n` : "")
-      + (list.length ? fit(list.map(([t, , , line]) => `${when(t, "d")} ${line}`), 3500) : "Nothing changed."),
-  };
+// Must match GAINED in the tracker, in order.
+const GAINED = { power: "Power", hostiles_destroyed: "Hostiles destroyed", hostile_damage: "Hostile damage", helps: "Helps", missions: "Missions complete", mined: "Resources mined", raided: "Resources raided",
+  rss_contributed: "RSS contributed", assessment: "Assessment", arena: "Arena rating", prestige: "Prestige", ships_destroyed: "Player ships destroyed", player_damage: "Player damage", power_destroyed: "Player power destroyed" };
+const KEYS = Object.keys(GAINED), GAIN_DAYS = [1, 7, 14, 30, 90], NEWS = { joined: "Who joined", left: "Who left", level: "Ops levels", rank: "Rank changes", name: "Name changes" };
+const amount = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + (Math.abs(n) < 1e5 ? String(+Math.abs(n).toFixed(2)).replace(/\B(?=(\d{3})+$)/g, ",") : big(Math.abs(n)));
+const now = n => n < 1e5 ? amount(n).replace("+", "") : big(n);
+
+function progress(data, { days: n = 7, show, player: who }, time) {
+  if (!GAIN_DAYS.includes(n)) return { title: "Progress", description: `Choose one of these: ${GAIN_DAYS.map(d => days(d)).join(", ")}.` };
+  const from = time - n * DAY, note = +new Date(data.since) > from ? `Tracking began ${when(data.since, "D")}, so this covers less than ${days(n)}.\n\n` : "";
+  const news = data.changes.filter(([t]) => +new Date(t) >= from), gains = data.gains?.[n] || {};
+  const dated = list => list.map(([t, , , line]) => `${when(t, "d")} ${line}`), page = [1, 7, 30, 90].find(d => d >= n), chart = stat => `${SITE}#progress?stat=${stat}&as=amount&days=${page}`;
+  // Whoever gained the most of one stat.
+  const top = (key, count) => Object.entries(gains).map(([id, row]) => [data.players[id], row[KEYS.indexOf(key)]]).filter(([p, v]) => p && v > 0).sort((a, b) => b[1] - a[1]).slice(0, count);
+  if (who !== undefined) {
+    const id = find(data.players, who), p = data.players[id]; if (!p) return notFound(who, "Only our current members are there.");
+    const theirs = news.filter(c => c[2] === id), row = gains[id] || [], moved = KEYS.map((k, i) => row[i] ? `${GAINED[k]}: **${amount(row[i])}**, now ${now(data.now[id][i])}` : "").filter(Boolean);
+    return { title: `${clean(p.name)}: what changed in the last ${days(n)}`, url: chart("power"),
+      description: note + [theirs.length && `__News__\n${fit(dated(theirs), 1200)}`, `__Stats__\n${moved.length ? moved.join("\n") : "Nothing moved."}`].filter(Boolean).join("\n\n") };
+  }
+  if (Object.hasOwn(NEWS, show ?? "")) {
+    const list = news.filter(c => c[1] === show);
+    return { title: `${NEWS[show]}: last ${days(n)}`, url: `${SITE}#changes?type=${show}`, description: note + (list.length ? fit(dated(list), 3500) : "Nothing changed.") };
+  }
+  if (Object.hasOwn(GAINED, show ?? "")) {
+    const all = top(show, Infinity), total = Object.keys(data.players).length, fell = Object.values(gains).filter(row => row[KEYS.indexOf(show)] < 0).length;
+    return { title: `${GAINED[show]}: most gained in the last ${days(n)}`, url: chart(show),
+      description: note + (all.length ? `${all.slice(0, 10).map(([p, v], i) => `**${i + 1}.** ${label(p.name)} **${amount(v)}**`).join("\n")}\n\n${all.length} of ${total} members gained.${fell ? ` ${fell} went down.` : ""}` : "Nobody gained any.") };
+  }
+  // Everything at once, briefly. Names are as they are now, and each person is listed once.
+  const some = kind => [...new Set(news.filter(c => c[1] === kind).map(c => c[2]))].map(id => data.players[id]).filter(Boolean), names = (title, list, more = () => "") => list.length ? `${title}\n${fitNames([list.map(p => label(p.name + more(p))).join("  ")], 700)}` : "";
+  const people = [fit(news.filter(c => ["joined", "left", "rank"].includes(c[1])).map(c => c[3]), 900), names("🔷 Leveled up", some("level"), p => ` ${p.level}`), names("✏️ New name", some("name"))].filter(Boolean);
+  const best = ["power", "hostiles_destroyed", "power_destroyed", "helps"].map(k => [k, top(k, 3)]).filter(([, list]) => list.length).map(([k, list]) => `**${GAINED[k]}**\n${list.map(([p, v]) => `${label(p.name)} ${amount(v)}`).join("\n")}`);
+  return { title: `What's new in the last ${days(n)}`, url: `${SITE}#changes`,
+    description: `${note}__Members__\n${people.join("\n\n") || "No changes."}\n\n__Most gained__\n${best.join("\n\n") || "Nothing moved."}` };
 }
 
 function player(data, { name }) {
@@ -169,7 +196,7 @@ function activity(data, { days: asked, player: who }) {
 }
 
 export function answer(data, command, options, now = Date.now()) {
-  const made = { changes, player, activity }[command]?.(data, options, now) || { title: "I don't know that command" };
+  const made = { progress, player, activity }[command]?.(data, options, now) || { title: "I don't know that command" };
   const { seen = data.as_of, ...shown } = made, late = now - new Date(seen) > DAY ? " This is older than usual, so something may be wrong." : "";
   // Everything is one text with blank lines in it, because Discord's phone and tablet apps drop the space between fields.
   return { color: GOLD, ...shown, description: `${shown.description || ""}\n\nRoster as of ${when(seen, "f")}.${late}`.trim() };
@@ -210,12 +237,12 @@ export default {
     const pressed = asked.type === 3;
     if (pressed) {
       const [name, length, rest] = asked.data.custom_id.split(":");
-      command = name; given = [{ name: "days", value: +length }, ...(rest ? [{ name: name === "changes" ? "kind" : "player", value: rest }] : [])];
+      command = name; given = [{ name: "days", value: +length }, ...(rest ? [{ name: /^\d+$/.test(rest) ? "player" : "show", value: rest }] : [])];
     }
     const options = Object.fromEntries(given.map(o => [o.name, o.value])), typed = given.find(o => o.focused);
     try {
       const data = await load(env.ANSWERS_URL);
-      if (typing) return Response.json({ type: 8, data: { choices: (typed?.name === "days" ? suggestDays(data, command, String(typed.value).trim()) : suggest(data, String(typed?.value ?? ""), command === "player")) } });
+      if (typing) return Response.json({ type: 8, data: { choices: (typed?.name === "days" ? suggestDays(data, String(typed.value).trim()) : suggest(data, String(typed?.value ?? ""), command === "player")) } });
       return reply(answer(data, command, options), buttons(data, command, options), pressed ? 7 : 4);
     } catch (e) {
       console.error(e.message);
