@@ -955,8 +955,9 @@ def activity(state, history, spans):
 
 
 def record_answers():
-    """One small file with everything the Discord commands need. Our alliance only, as for the alerts."""
+    """One small file with everything the Discord commands need. Others appear only when /player asks for them by name."""
     state, history, events = load(STATE, None), load(HISTORY, {"times": [], "members": {}}), load(EVENTS, [])
+    index, former = load(ALLIANCES, {}), load(FORMER, {}).get("players", {})
     if not state:
         raise CheckError("There is no roster yet.")
     groups, letters = activity(state, history, range(1, ANSWER_DAYS + 1))
@@ -966,6 +967,9 @@ def record_answers():
         "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0]] for e in reversed(events)],
         "activity": groups, "days": letters,  # one letter a day, the last one being:
         "today": str(parse_time(history["times"][-1]).astimezone(DAY_ZONE).date()) if history["times"] else None,
+        "former": {i: {k: f.get(k) for k in ("name", "level", "power", "left", "status", "alliance")} for i, f in former.items() if i not in state["members"]},
+        "alliances": {i: [a.get("tag"), a.get("name"), a.get("data_as_of")] for i, a in index.items() if int(i) != ALLIANCE_ID},
+        "others": [[i, name, level, power, a] for i, name, level, power, _, a, *_ in load(OVERVIEW, []) if a != ALLIANCE_ID and i not in state["members"]],
     }, compact=True)
 
 

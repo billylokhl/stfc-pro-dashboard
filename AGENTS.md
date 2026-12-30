@@ -37,7 +37,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Someone has left only when a later stfc.pro refresh agrees.** A bad, partial or blocked page must never change saved history; fail the run instead.
 - **History is permanent.** Don't rewrite or drop past events except to correct a proven mistake.
 - **Former members** can join another alliance, move again, have no alliance, rejoin, or vanish from stfc.pro when an account is deleted. Handle all five and keep their last known details.
-- **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
+- **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach the Discord alerts. `/player` may look someone up in them, because a private answer to a question disturbs nobody; `/activity` and `/changes` stay ours.
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
 - **Don't stop tracking an alliance that shrinks or merges.** Its history stays useful, and it may grow again.
 - **Activity says whether someone played, not how well.** Mining and hostile damage count as signs of life, but their amounts aren't shown there, and ISO contributed isn't used (players' feedback, December 27, 2026).

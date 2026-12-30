@@ -17,7 +17,7 @@ const clean = name => name.replace(/[\\*_~`|>[\]()#<:@-]/g, "\\$&"); // names ar
 const label = name => `\`${name.replaceAll("`", "\u02cb").trim().replace(/\s+/g, "\u00a0") || "?"}\``;
 // As on the page: "billy" finds Bılly.
 const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
-const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]).trim();
+const plain = t => /^[\x20-\x7e]*$/.test(t) ? t.toLowerCase().trim() : t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]).trim();
 
 // The alliance as ten boxes. Every group with someone in it gets at least one, and the rest go by size.
 export function split(sizes) {
@@ -29,15 +29,16 @@ export function split(sizes) {
 
 // One player's days, oldest first. Few enough and each has its date and a word; more, and they are rows of a week.
 const BOX = { a: "🟦", s: "🟦", q: "⚪", "-": "➖" }, WORD = { a: "Active", s: "Active, going by stfc.pro's streak", q: "Quiet", "-": "No data" };
-const dated = (t, how) => new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", ...how });
+// Written out, because the built-in formatter alone can use up the 10 ms the free plan allows.
+const MONTHS = "January February March April May June July August September October November December".split(" "), WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const short = t => { const d = new Date(t); return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`; }, long = t => { const d = new Date(t); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
 export function strip(data, id, n) {
   const all = data.days?.[id]; if (!all) return "";
   // The day in progress never counts against anyone, so it is an extra one unless they have played.
   const over = all.endsWith("a"), shown = all.slice(-(over ? n : n + 1)), today = +new Date(data.today), list = [...shown].map((s, i) => [today - (shown.length - 1 - i) * DAY, s]);
-  if (list.length <= 8) return list.map(([t, s], i) => `${BOX[s]} ${dated(t, { weekday: "short", month: "short", day: "numeric" })}: ${i === list.length - 1 && s !== "a" ? "Nothing yet, day not over" : WORD[s]}`).join("\n");
+  if (list.length <= 8) return list.map(([t, s], i) => `${BOX[s]} ${WEEKDAYS[new Date(t).getUTCDay()]}, ${short(t)}: ${i === list.length - 1 && s !== "a" ? "Nothing yet, day not over" : WORD[s]}`).join("\n");
   const rows = []; for (let i = list.length; i > 0; i -= 7) rows.unshift(list.slice(Math.max(0, i - 7), i));
-  const day = t => dated(t, { month: "short", day: "numeric" });
-  return `${rows.map(r => `${r.map(([, s]) => BOX[s]).join("")} ${day(r[0][0])}${r.length > 1 ? ` to ${day(r.at(-1)[0])}` : ""}`).join("\n")}\n\n${BOX.a} Active  ${BOX.q} Quiet  ${BOX["-"]} No data${over ? "" : ", or day not over"}`;
+  return `${rows.map(r => `${r.map(([, s]) => BOX[s]).join("")} ${short(r[0][0])}${r.length > 1 ? ` to ${short(r.at(-1)[0])}` : ""}`).join("\n")}\n\n${BOX.a} Active  ${BOX.q} Quiet  ${BOX["-"]} No data${over ? "" : ", or day not over"}`;
 }
 
 // As many whole lines as fit, and how many didn't.
@@ -63,7 +64,7 @@ export function suggestDays(data, command, text) {
 
 // Buttons that show the same thing over another length, so nobody has to type the command again.
 export function buttons(data, command, options) {
-  const rest = command === "changes" ? options.kind || "" : command === "activity" && options.player !== undefined ? find(data, options.player) : "";
+  const rest = command === "changes" ? options.kind || "" : command === "activity" && options.player !== undefined ? find(data.players, options.player) : "";
   if (!["changes", "activity"].includes(command) || rest === null) return [];
   const now = options.days ?? (command === "changes" ? 7 : usual(longest(data), options.player !== undefined)), good = lengths(data, command);
   return good.length < 2 ? [] : [{ type: 1, components: good.map(d => ({ type: 2, style: d === now ? 1 : 2, disabled: d === now, label: days(d), custom_id: `${command}:${d}:${rest}` })) }];
@@ -76,49 +77,74 @@ function fitNames(lines, room) {
   return `${kept}\nand ${count(text) - count(kept)} more`;
 }
 
-function find(data, text) {
-  if (Object.hasOwn(data.players, text)) return text; // picked from the suggestions, which carry the ID
-  const q = plain(text), all = Object.entries(data.players), exact = all.filter(([, p]) => plain(p.name) === q), some = exact.length ? exact : q ? all.filter(([, p]) => plain(p.name).includes(q)) : [];
+// Everyone /player knows: our members, then those who left us, then the other alliances the dashboard follows.
+function everyone(data) {
+  const all = { ...data.players };
+  for (const [id, name, level, power, a] of data.others || []) all[id] ??= { name, level, power, in: data.alliances[a] || [] };
+  for (const [id, f] of Object.entries(data.former || {})) if (!Object.hasOwn(data.players, id)) {
+    const now = all[id], away = f.status === "alliance" && f.alliance;
+    all[id] = { name: now?.name ?? f.name, level: now?.level ?? f.level, power: now?.power ?? f.power, left: f.left, status: now ? "alliance" : f.status, in: now?.in ?? (away ? [away.tag, away.name] : null) };
+  }
+  return all;
+}
+const tagged = p => p.in?.[0] ? ` [${p.in[0]}]` : p.left ? " (left us)" : "", whose = p => p.left ? 1 : p.in ? 2 : 0;
+
+function find(people, text) {
+  if (Object.hasOwn(people, text)) return text; // picked from the suggestions, which carry the ID
+  const q = plain(text), all = Object.entries(people), exact = all.filter(([, p]) => plain(p.name) === q), some = exact.length ? exact : q ? all.filter(([, p]) => plain(p.name).includes(q)) : [];
   return some.length === 1 ? some[0][0] : null;
 }
 
-export function suggest(data, text) {
-  const q = plain(text), at = p => plain(p.name).indexOf(q);
-  return Object.entries(data.players).filter(([, p]) => at(p) >= 0)
-    .sort(([, a], [, b]) => (at(a) > 0) - (at(b) > 0) || a.name.localeCompare(b.name)).slice(0, 25)
-    .map(([id, p]) => ({ name: `${p.name} (ops ${p.level})`.slice(0, 100), value: id }));
+export function suggest(data, text, wide = false) {
+  const q = plain(text), some = [];
+  const people = wide && q.length > 1 ? everyone(data) : data.players; // one letter fits hundreds, so only ours
+  for (const [id, p] of Object.entries(people)) { const at = plain(p.name).indexOf(q); if (at >= 0) some.push({ id, p, key: `${whose(p)}${at > 0 ? 1 : 0}${p.name}` }); }
+  return some.sort((a, b) => a.key < b.key ? -1 : 1).slice(0, 25) // ours first, then names that begin with it
+    .map(({ id, p }) => ({ name: `${p.name.slice(0, 70)}${tagged(p)} ops ${p.level}`.slice(0, 100), value: id }));
 }
 
-const notFound = text => ({ title: "No single member matches", description: `I couldn't tell who you mean by "${clean(text.slice(0, 60))}". Start typing a name and pick one from the list. Only current members are there.` });
+const notFound = (text, who) => ({ title: "No single member matches", description: `I couldn't tell who you mean by "${clean(text.slice(0, 60))}". Start typing a name and pick one from the list. ${who}` });
 
 function changes(data, { days: n = 7, kind }, now) {
   const from = now - n * DAY, began = +new Date(data.since), list = data.changes.filter(([t, k]) => +new Date(t) >= from && (!kind || k === kind));
   const what = { joined: "Joined", left: "Left", rank: "Rank changes", level: "Ops level changes", name: "Name changes" }[kind] || "Changes";
   return {
-    title: `${what} in the last ${days(n)}`, url: `${SITE}#changes`,
+    title: `${what} in the last ${days(n)}`, url: `${SITE}#changes${kind ? `?type=${kind}` : ""}`,
     description: (began > from ? `Tracking began ${when(data.since, "D")}, so this covers less than ${days(n)}.\n\n` : "")
       + (list.length ? fit(list.map(([t, , , line]) => `${when(t, "d")} ${line}`), 3500) : "Nothing changed."),
   };
 }
 
 function player(data, { name }) {
-  const id = find(data, name), p = data.players[id]; if (!p) return notFound(name);
+  const people = everyone(data), id = find(people, name), p = people[id]; if (!p) return notFound(name, "It has our members, people who left us, and the larger alliances on our server.");
+  if (whose(p)) return outsider(data, p);
   const theirs = data.changes.filter(c => c[2] === id);
   return {
-    title: clean(p.name), url: `${SITE}#roster`,
-    description: [`Ops: **${p.level}**`, `Rank: **${p.rank || "Unknown"}**`, `Power: **${big(p.power)}**`, ...(p.joined ? [`Joined: **${dated(p.joined, { year: "numeric", month: "long", day: "numeric" })}**`] : [])].join("\n")
-      + `\n\n__Changes since ${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" })}__\n${theirs.length ? fit(theirs.map(([t, , , line]) => `${when(t, "d")} ${line}`), 2000) : "None"}`,
+    title: clean(p.name), url: `${SITE}#roster?find=${encodeURIComponent(p.name)}`,
+    description: [`Ops: **${p.level}**`, `Rank: **${p.rank || "Unknown"}**`, `Power: **${big(p.power)}**`, ...(p.joined ? [`Joined: **${long(p.joined)}**`] : [])].join("\n")
+      + `\n\n__Changes__ since ${when(data.since, "D")}\n${theirs.length ? fit(theirs.map(([t, , , line]) => `${when(t, "d")} ${line}`), 2000) : "None"}`,
+  };
+}
+
+// Someone in another alliance, or who left ours. We know less about them.
+function outsider(data, p) {
+  const [tag, name, seen] = p.in || [], place = Object.keys(data.alliances || {}).find(a => data.alliances[a] === p.in);
+  const where = p.in ? `[${clean(tag || "?")}] ${clean(name || "")}`.trim() : { none: "None", unlisted: "Not on stfc.pro, so the account may be deleted", returned: "Not known yet", waiting: "Not known yet" }[p.status] || "Not known";
+  return {
+    title: clean(p.name), url: place ? `${SITE}#roster?a=${place}&find=${encodeURIComponent(p.name)}` : `${SITE}#former-members`, seen,
+    description: [`Alliance: **${where}**`, `Ops: **${p.level}**`, `Power: **${p.power == null ? "Unknown" : big(p.power)}**`, ...(p.left ? [`Left us: ${when(p.left, "D")}`] : [])].join("\n")
+      + (p.left && !place ? "\n\nOps and power are the last we know." : ""),
   };
 }
 
 function activity(data, { days: asked, player: who }) {
-  const url = `${SITE}#activity`, most = longest(data);
+  const most = longest(data), url = `${SITE}#activity${asked || most ? `?view=simple&quiet=${asked ?? usual(most, who !== undefined)}` : ""}`;
   if (!most) return { title: "Activity", url, description: "Tracking has only just begun. Try again after a full day." };
   const n = asked ?? usual(most, who !== undefined), groups = data.activity[n];
   if (!groups) return { title: "Activity", url, description: `We have tracked for ${days(most)} so far, so choose from 1 to ${most}.` };
   const note = "A sign, not proof: it shows whether a number only the player can raise went up.";
   if (who !== undefined) {
-    const id = find(data, who); if (!id) return notFound(who);
+    const id = find(data.players, who); if (!id) return notFound(who, "Only our current members are there.");
     const [kind, [, figure]] = Object.entries(groups).flatMap(([k, list]) => list.filter(x => x[0] === id).map(x => [k, x]))[0];
     return { title: `${clean(data.players[id].name)}: last ${days(n)}`, url, footer: { text: `${note} Days are Pacific time.` }, description: `${{
       off: `Quiet. Last seen active ${figure.endsWith("+") ? `over ${days(parseInt(figure))}` : days(+figure)} ago${figure.endsWith("+") ? ", or not since we began tracking them" : ""}.`,
@@ -144,9 +170,9 @@ function activity(data, { days: asked, player: who }) {
 
 export function answer(data, command, options, now = Date.now()) {
   const made = { changes, player, activity }[command]?.(data, options, now) || { title: "I don't know that command" };
-  const late = now - new Date(data.as_of) > DAY ? " This is older than usual, so something may be wrong." : "";
+  const { seen = data.as_of, ...shown } = made, late = now - new Date(seen) > DAY ? " This is older than usual, so something may be wrong." : "";
   // Everything is one text with blank lines in it, because Discord's phone and tablet apps drop the space between fields.
-  return { color: GOLD, ...made, description: `${made.description || ""}\n\nRoster as of ${when(data.as_of, "f")}.${late}`.trim() };
+  return { color: GOLD, ...shown, description: `${shown.description || ""}\n\nRoster as of ${when(seen, "f")}.${late}`.trim() };
 }
 
 // Only Discord can sign with the key that matches ours. Anything else is refused, as Discord requires.
@@ -158,15 +184,19 @@ async function fromDiscord(request, body, key) {
   return crypto.subtle.verify("Ed25519", publicKey, signature, new TextEncoder().encode(time + body));
 }
 
+let kept; // the last copy read, while this instance lasts
 async function load(address) {
+  if (kept && kept.address === address && Date.now() - kept.at < 300_000) return kept.data;
   // Kept for five minutes, so a burst of questions is one download.
   const r = await fetch(address || `${SITE}data/answers.json`, { signal: AbortSignal.timeout(2000), cf: { cacheTtl: 300, cacheEverything: true } });
   if (!r.ok) throw new Error(`answers.json: ${r.status}`);
-  return r.json();
+  kept = { address, at: Date.now(), data: await r.json() };
+  return kept.data;
 }
 
-// 4 is a new reply. 7 changes the reply whose button was pressed.
-const reply = (embed, components = [], type = 4) => Response.json({ type, data: { flags: PRIVATE, allowed_mentions: { parse: [] }, embeds: [embed], components } });
+// 4 is a new reply. 7 changes the reply whose button was pressed. Every reply ends with a button to the same thing on the dashboard.
+const reply = (embed, components = [], type = 4) => Response.json({ type, data: { flags: PRIVATE, allowed_mentions: { parse: [] }, embeds: [embed],
+  components: [...components, { type: 1, components: [{ type: 2, style: 5, label: "Open the dashboard", url: embed.url?.length <= 512 ? embed.url : SITE }] }] } }); // Discord's limit for a button's address
 
 export default {
   async fetch(request, env) {
@@ -185,7 +215,7 @@ export default {
     const options = Object.fromEntries(given.map(o => [o.name, o.value])), typed = given.find(o => o.focused);
     try {
       const data = await load(env.ANSWERS_URL);
-      if (typing) return Response.json({ type: 8, data: { choices: (typed?.name === "days" ? suggestDays(data, command, String(typed.value).trim()) : suggest(data, String(typed?.value ?? ""))) } });
+      if (typing) return Response.json({ type: 8, data: { choices: (typed?.name === "days" ? suggestDays(data, command, String(typed.value).trim()) : suggest(data, String(typed?.value ?? ""), command === "player")) } });
       return reply(answer(data, command, options), buttons(data, command, options), pressed ? 7 : 4);
     } catch (e) {
       console.error(e.message);

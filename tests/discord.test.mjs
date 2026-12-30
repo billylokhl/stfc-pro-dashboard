@@ -28,8 +28,8 @@ test("a member is found by ID, by whole name, and by lookalike letters", () => {
   for (const odd of ["constructor", "", "__proto__"]) assert.match(say("player", { name: odd }).title, /No single member/);
   assert.deepEqual(suggest(DATA, "two").map(c => c.value), ["3"]);
   assert.deepEqual(suggest(DATA, "").length, 3);
-  assert.match(say("player", { name: "1" }).description, /^Ops: \*\*60\*\*\nRank: \*\*Admiral\*\*\nPower: \*\*1\.50B\*\*\nJoined: \*\*March 4, 2025\*\*\n\n__Changes since January 1, 2027__\n.*ops 59 → 60\n\nRoster/);
-  assert.match(say("player", { name: "2" }).description, /Rank: \*\*Unknown\*\*[^]*__\nNone\n/); assert.doesNotMatch(say("player", { name: "2" }).description, /Joined/);
+  assert.match(say("player", { name: "1" }).description, /^Ops: \*\*60\*\*\nRank: \*\*Admiral\*\*\nPower: \*\*1\.50B\*\*\nJoined: \*\*March 4, 2025\*\*\n\n__Changes__ since <t:\d+:D>\n.*ops 59 → 60\n\nRoster/);
+  assert.match(say("player", { name: "2" }).description, /Rank: \*\*Unknown\*\*[^]*:D>\nNone\n/); assert.doesNotMatch(say("player", { name: "2" }).description, /Joined/);
   assert.equal(say("player", { name: "2" }).title, "\\_x\\_ \\@everyone");
 });
 
@@ -48,6 +48,23 @@ test("activity can't be asked for further back than we have tracked", () => {
   assert.match(say("activity").title, /last 3 days/); // 7 isn't there yet
   assert.match(say("activity", { days: 20 }).description, /from 1 to 3/);
   assert.match(say("activity", {}, { ...DATA, activity: {} }).description, /only just begun/);
+});
+
+test("/player also finds other alliances and people who left, ours first", () => {
+  const wide = { ...DATA, alliances: { 7: ["TWO", "Team *Two*", at(12)] }, others: [["20", "Billy Far", 55, 5e8, 7], ["21", "Mover", 45, 4e6, 7]],
+    former: { 21: { name: "Old name", level: 40, power: 1, left: at(8), status: "alliance", alliance: { tag: "TWO", name: "Team Two" } }, 22: { name: "Gone Billy", level: 30, power: 3e6, left: at(9), status: "unlisted", alliance: null }, 23: { name: "Alone", level: 31, power: null, left: at(9), status: "none", alliance: null }, 1: { name: "Back again", level: 1, power: 1, left: at(2), status: "returned", alliance: null } } };
+  assert.deepEqual(suggest(wide, "billy", true).map(c => c.name), ["Billy Two ops 50", "B\u0131lly ops 60", "Gone Billy (left us) ops 30", "Billy Far [TWO] ops 55"]);
+  assert.deepEqual(suggest(wide, "billy").map(c => c.value), ["3", "1"]); // /activity stays ours
+  assert.equal(suggest(wide, "", true).length, 3);
+  const far = say("player", { name: "20" }, wide);
+  assert.match(far.description, /^Alliance: \*\*\[TWO\] Team \\\*Two\\\*\*\*\nOps: \*\*55\*\*\nPower: \*\*500\.00M\*\*\n\nRoster as of/);
+  assert.equal(far.url, "https://billylokhl.github.io/stfc-pro-dashboard/#roster?a=7&find=Billy%20Far"); assert.equal(far.seen, undefined);
+  const moved = say("player", { name: "21" }, wide); // the newest name and numbers, and that they were ours
+  assert.equal(moved.title, "Mover"); assert.match(moved.description, /TWO[^]*Ops: \*\*45[^]*Left us: <t:1799409600:D>\n\nRoster/);
+  assert.match(say("player", { name: "22" }, wide).description, /account may be deleted[^]*Left us[^]*last we know/);
+  assert.match(say("player", { name: "23" }, wide).description, /Alliance: \*\*None\*\*[^]*Power: \*\*Unknown/);
+  assert.match(say("player", { name: "1" }, wide).description, /Admiral/); // back with us
+  assert.match(say("activity", { days: 3, player: "20" }, wide).title, /No single member/);
 });
 
 test("one player's days are shown, and match the count", () => {
@@ -122,16 +139,19 @@ test("only messages signed by Discord are answered, privately", async () => {
     const command = { type: 2, guild_id: "77", data: { name: "activity", options: [{ name: "days", value: 3 }] } };
     const got = (await (await ask(command)).json()).data;
     assert.equal(got.flags, 64); assert.deepEqual(got.allowed_mentions, { parse: [] }); assert.match(got.embeds[0].description, /1 of 3/);
+    assert.deepEqual(got.components.at(-1).components, [{ type: 2, style: 5, label: "Open the dashboard", url: "https://billylokhl.github.io/stfc-pro-dashboard/#activity?view=simple&quiet=3" }]);
+    assert.equal((await (await ask({ type: 2, guild_id: "77", data: { name: "player", options: [{ name: "name", value: "nobody" }] } })).json()).data.components.length, 1);
     assert.match(all(await (await ask({ ...command, guild_id: "78" })).json()), /only answer in one server/);
     const typed = await (await ask({ type: 4, guild_id: "77", data: { name: "player", options: [{ name: "name", value: "tw", focused: true }] } })).json();
-    assert.deepEqual(typed, { type: 8, data: { choices: [{ name: "Billy Two (ops 50)", value: "3" }] } });
+    assert.deepEqual(typed, { type: 8, data: { choices: [{ name: "Billy Two ops 50", value: "3" }] } });
     const days = await (await ask({ type: 4, guild_id: "77", data: { name: "activity", options: [{ name: "days", value: "", focused: true }] } })).json();
     assert.deepEqual(days.data.choices.map(c => c.value), [1, 3]);
     const pressed = await (await ask({ type: 3, guild_id: "77", data: { custom_id: "activity:1:3" } })).json();
     assert.equal(pressed.type, 7); assert.match(pressed.data.embeds[0].title, /Billy Two: last 1 day$/);
     assert.equal(read, "https://billylokhl.github.io/stfc-pro-dashboard/data/answers.json");
     env.ANSWERS_URL = "https://example.com/answers.json"; await ask(command); assert.equal(read, env.ANSWERS_URL);
-    up = false; assert.match(all(await (await ask(command)).json()), /can't reach the data/);
+    up = false; assert.match(all(await (await ask(command)).json()), /1 of 3/); // still remembered
+    env.ANSWERS_URL = "https://example.com/other.json"; assert.match(all(await (await ask(command)).json()), /can't reach the data/);
     assert.equal((await worker.fetch(new Request("https://bot.test/"), env)).status, 405);
   } finally { globalThis.fetch = real; }
 });

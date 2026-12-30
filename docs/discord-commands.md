@@ -1,14 +1,15 @@
 # Discord commands
 
-Members can ask the dashboard about our alliance without leaving Discord:
+Members can ask the dashboard questions without leaving Discord:
 
 | Command | Reply |
 |---|---|
 | `/changes` | Who joined, left, leveled up, or changed rank or name. Choose how many days and one kind of change |
-| `/player` | One member's ops, rank, power and recent changes, with names suggested as you type |
+| `/player` | One of our members: ops, rank, power and recent changes. Also anyone in the other alliances the dashboard follows (alliance, ops and power), and people who left us (where they are now). Names are suggested as you type, ours first |
 | `/activity` | How many members played every day, on some days or not at all, and who has been quiet. Choose one player to see their days one by one |
 
 - **Little typing.** Sending `/activity` or `/changes` alone uses the usual length. Common lengths are suggested, any whole number works, and buttons under the reply switch to another length.
+- **Every reply ends with a button** that opens the same thing on the dashboard.
 - **Every reply is private** to the person who asked.
 - **Everyone sees the same,** names included, as on the dashboard.
 - **Answers are as fresh as the dashboard,** which is updated every few hours. Each reply says when its roster is from.

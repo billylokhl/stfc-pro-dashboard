@@ -9,8 +9,8 @@
     ]
   },
   {
-    "name": "player", "description": "A member's ops, rank, power and recent changes",
-    "options": [{ "type": 3, "name": "name", "description": "Start typing a member's name", "required": true, "autocomplete": true }]
+    "name": "player", "description": "Look up a player on our server, or someone who left us",
+    "options": [{ "type": 3, "name": "name", "description": "Start typing a name", "required": true, "autocomplete": true }]
   },
   {
     "name": "activity", "description": "Who has been playing, and who has been quiet",
