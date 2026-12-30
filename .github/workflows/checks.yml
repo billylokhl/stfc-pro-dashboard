@@ -19,8 +19,6 @@ jobs:
           python-version: "3.13"
       - name: Tracker tests
         run: python -m unittest discover tests
-      - name: Discord commands
-        run: node --test tests/discord.test.mjs
       - name: Rebuild the files that aren't saved in the project
         run: python scripts/track.py overview
       - run: pip install --quiet playwright

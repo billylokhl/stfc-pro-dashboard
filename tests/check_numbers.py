@@ -16,8 +16,6 @@ from pathlib import Path
 from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-import track  # noqa: E402  only for a sum that reads and saves nothing
 BASE = "http://dashboard.test/"
 NOW = datetime(2027, 1, 12, 20, tzinfo=timezone.utc)  # noon in Pacific time
 
@@ -194,15 +192,12 @@ def check_moves(browser):
     page.context.close()
 
 
-READ_ACTIVITY = """() => { const out = {}; let title; for (const n of document.querySelector("#slists").children) {
-      if (n.tagName === "H3") title = n.textContent.split(":")[0];
-      for (const b of n.querySelectorAll(".crew button, button") || []) if (b.querySelector(".figure")) (out[title] ??= {})[b.querySelector("span").textContent] = b.querySelector(".figure").textContent; } return out; }"""
-
-
 def check_activity(browser, zone):
     page = visit(browser, "activity", zone)
     page.wait_for_selector("#slists h3")
-    got = page.evaluate(READ_ACTIVITY)
+    got = page.evaluate("""() => { const out = {}; let title; for (const n of document.querySelector("#slists").children) {
+      if (n.tagName === "H3") title = n.textContent.split(":")[0];
+      for (const b of n.querySelectorAll(".crew button, button") || []) if (b.querySelector(".figure")) (out[title] ??= {})[b.querySelector("span").textContent] = b.querySelector(".figure").textContent; } return out; }""")
     # Over 7 days, the longest choice offered first. Tracked for 11 days, so someone never seen has been quiet for at least 11.
     same(f"Activity, read from {zone}", got, {
         "Quiet": {"Dipped": "11+", "Powerful": "11+", "Quiet": "11+", "Takenback": "11+", "Early": "8"},
@@ -210,35 +205,10 @@ def check_activity(browser, zone):
         "Some days": {"Evening": "1+ of 7", "Some": "2+ of 7", "Streaky": "5+ of 7"},  # Streaky: January 8 to 12
         "Every day": {"Daily": "11"},  # January 2 to 12. The first reading is only a starting point.
         "Not sure yet": {"Recent": ""}})
-    # The Discord commands get theirs from the tracker, which has to agree with the page for every length.
-    titles = {"off": "Quiet", "some": "Some days", "on": "Every day", "none": "Not sure yet"}
-    groups_, letters = track.activity(STATE, FILES["history"], range(1, 12))
-    for days, groups in groups_.items():
-        page.fill("#sdays", str(days))
-        want = {("Active" if days == 1 and k == "on" else titles[k]): {n: f"{figure} of {days}" if k == "some" else figure for n, figure in list_} for k, list_ in groups.items() if list_}
-        same(f"Activity over {days} days, the page against the Discord commands", page.evaluate(READ_ACTIVITY), want)
-    # One player's last 7 days, as boxes. A day filled in from stfc.pro's streak isn't drawn as active there, only mentioned below.
-    page.fill("#sdays", "7")
-    for name in HISTORY:
-        page.locator("#slists button", has=page.get_by_text(name, exact=True)).click()
-        boxes = page.eval_on_selector_all("#smore .week i", "list => list.map(i => i.className)")
-        ours = letters[name][-7:]
-        same(f"{name}'s last 7 days, the page against the Discord commands", [b if o != "s" else "s" for b, o in zip(boxes, ours)], [{"a": "on", "q": "off", "-": "none", "s": "s"}[o] for o in ours])
-    # What each gained, over the lengths both offer.
-    gained, _ = track.gains(FILES["history"], HISTORY, (1, 7, 30))
-    for days, rows in gained.items():
-        page.click(f'#pspan button:text-is("{ {1: "24 hours", 7: "7 days", 30: "30 days"}[days] }")')
-        page.select_option("#pstat", "missions")
-        got = dict(page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])"))
-        more = page.locator("#pmore")
-        if more.is_visible():
-            more.click()
-            got = dict(page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])"))
-            more.click()
-        n = track.GAINED.index("missions")
-        same(f"Missions gained in {days} days, the page against /progress", {k: v for k, v in got.items() if v != "0"}, {k: f"+{r[n]}" for k, r in rows.items() if r[n]})
-    same("Missions gained in 7 days", {k: r[4] for k, r in gained[7].items() if r[4]}, {"Daily": 7, "Some": 2, "Evening": 2, "Streaky": 1})  # from January 5 at noon, when Daily had 5
-    same("Days filled in from a streak", {n: s[-7:] for n, s in letters.items() if "s" in s}, {"Streaky": "-qssssa"})  # January 8 to 11, before being seen on the 12th
+    page.click('#pspan button:text-is("7 days")')
+    page.select_option("#pstat", "missions")
+    got = page.eval_on_selector_all("#gains .gain", "rows => rows.map(r => [r.querySelector('button').textContent, r.lastElementChild.textContent])")
+    same("Missions gained in 7 days", {k: v for k, v in got if v != "0"}, {"Daily": "+7", "Some": "+2", "Evening": "+2", "Streaky": "+1"})  # from January 5 at noon, when Daily had 5
     page.context.close()
 
 

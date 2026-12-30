@@ -37,7 +37,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Someone has left only when a later stfc.pro refresh agrees.** A bad, partial or blocked page must never change saved history; fail the run instead.
 - **History is permanent.** Don't rewrite or drop past events except to correct a proven mistake.
 - **Former members** can join another alliance, move again, have no alliance, rejoin, or vanish from stfc.pro when an account is deleted. Handle all five and keep their last known details.
-- **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach the Discord alerts. `/player` may look someone up in them, because a private answer to a question disturbs nobody; `/activity` and `/progress` stay ours.
+- **Other alliances never affect ours.** They are read after our roster is saved, can fail on their own, and never reach Discord.
 - **Alliances come, go and change names.** Match them by ID, never by name or tag, and never hard-code how many there are.
 - **Don't stop tracking an alliance that shrinks or merges.** Its history stays useful, and it may grow again.
 - **Activity says whether someone played, not how well.** Mining and hostile damage count as signs of life, but their amounts aren't shown there, and ISO contributed isn't used (players' feedback, December 27, 2026).
@@ -46,7 +46,6 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Every alliance is shown the same way.** Billy decided on December 26, 2026 that Activity names members of all alliances, not just ours. Don't single one out.
 - **Nothing stops quietly.** One failed step doesn't hold up the rest, so `track.py health` fails the run once rosters or server lists are overdue, and the Server 63 tab says when the other alliances' are. A new source of data needs a line in `health`.
 - **Every request to stfc.pro goes through `fetch`,** which counts it for `data/runs.json`. When a tab starts or stops loading a file, change `TABS` too; the page check compares them. Limits in `LIMITS` sit well above normal, so that an email always means something.
-- **Discord commands say what the page says.** Activity is worked out twice, in `site/index.html` and by `activity` in the tracker; so are gains (Progress, and `gains` in the tracker); change both together, and `tests/check_numbers.py` compares them. Replies are private to whoever asked, and everyone sees the same, names included, as on the page.
 - **Alerts go out only after the history is saved,** so nothing is announced that wasn't recorded.
 
 ## Respect stfc.pro
@@ -80,7 +79,6 @@ Fill in `.github/pull_request_template.md` from the actual diff, not from memory
 
 ```bash
 python -m unittest discover tests     # tracker logic; also runs in GitHub Actions
-node --test tests/discord.test.mjs    # the Discord commands
 python tests/check_numbers.py         # the page's own arithmetic, on a made-up server; needs a browser too
 python tests/check_layout.py          # page at 10 screen sizes; needs: pip install playwright && playwright install chromium
 python tests/check_layout.py URL      # the published page, as the "look" job does after every run

@@ -83,7 +83,6 @@ This uses the data already saved here and doesn't contact stfc.pro, so the page 
 | 📖 [What the numbers mean](docs/what-it-shows.md) | How activity, moves, PvP and the rest are worked out, and what they can't tell you |
 | 🗂️ [The data files](docs/data-files.md) | What is in each file, so you can use the data yourself |
 | ⚙️ [Running your own](docs/running.md) | Setting up a copy, Discord alerts, following another alliance, and the checks |
-| 💬 [Discord commands](docs/discord-commands.md) | Asking the dashboard questions from Discord, and setting that up |
 | 🤖 [Rules for changes](AGENTS.md) | What every change has to respect, for people and coding agents |
 
 ## About this project
