@@ -68,7 +68,7 @@ HISTORY = {
     "Recent": {"missions": [[check(11), 5]]},
 }
 STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "https://stfc.pro/alliances/1"}, "data_as_of": at(12), "tracking_since": at(1),
-         "members": {n: {"name": n, "level": 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 5 if n == "Streaky" else 0}} for n in HISTORY}}
+         "members": {n: {"name": n, "level": 65 if n == "Dipped" else 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 5 if n == "Streaky" else 0}} for n in HISTORY}}
 # 20 of the 60 players on the server are in an alliance. Yesterday one of the G5 players was still at ops 50.
 OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
@@ -237,6 +237,14 @@ def check_activity(browser, zone):
     # What each day adds. The rise that was taken back and the dip that came back count for nothing.
     days = page.evaluate("""() => { const w = period(), of = id => Object.fromEntries([...dayGains(series(id, "missions", w))].map(([d, v]) => [isoDay(d).slice(8), v])); return Object.fromEntries(["Daily", "Some", "Evening", "Takenback", "Dipped"].map(n => [n, of(n)])); }""")
     same("Missions each day", days, {"Daily": {f"{d:02}": 1 for d in range(6, 13)}, "Some": {"07": 1, "09": 1}, "Evening": {"09": 2}, "Takenback": {}, "Dipped": {}})
+    # Dipped is the only one at ops 65, so on its own among G6. Everyone else is G4.
+    grades = lambda: page.eval_on_selector_all("#pgrade button", "l => l.map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))")
+    same("Grades", grades(), [f"All {len(HISTORY)}*", "G6 1", f"G4 {len(HISTORY) - 1}"])
+    page.click('#pgrade button:has-text("G6")')
+    same("One grade", [grades()[1], page.eval_on_selector_all("#gains .gain button", "l => l.map(b => b.textContent)")], ["G6 1*", ["Dipped"]])
+    page.click('#pgrade button:has-text("G4")')
+    same("The other grade", page.locator("#gains .gain").count(), len(HISTORY) - 1)
+    page.click('#pgrade button:has-text("All")')
     page.click('#gains button:text-is("Some")')
     same("Bars behind a name", page.locator("#gains .bars").first.evaluate("s => [s.querySelectorAll('g').length, s.querySelectorAll('rect:not(.hit)').length]"), [8, 2])
     page.context.close()
