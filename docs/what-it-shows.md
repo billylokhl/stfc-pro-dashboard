@@ -48,9 +48,11 @@ Select a column heading to sort. Pointing at or tapping a box lists what went up
 
 ## Progress
 
-Curves of how each member's stats change. Pointing at, tapping or arrowing along a curve shows the nearest real reading, never a value between two. Charts always show the whole period chosen, with the part we have no data for shaded.
+What each member gained in the period chosen, for six stats side by side, so you can see who fights, who mines and who helps. Select a heading to sort by it, and again to turn the order round. Each bar is compared with the most any member gained in that column, so bars can't be compared across columns. "0" means no gain was seen, and "–" means we have no reading. All six columns cover the same time, which never starts before tracking did.
 
-Max power is the only stat stfc.pro shows any history for, so it alone reaches back before tracking began: 90, 30 and 7 days before we first looked a member up.
+**Behind a name** is every stat over the same period. Running totals, such as hostiles destroyed, have a bar for each Pacific day (each week when the period is over about three months). Paler bars are days we have only part of. A day's bar can include play from late the day before, because stfc.pro refreshes most stats only about three times a day. A dip or spike that reverses is left out of the bars, so the days always add up to the gain shown. Stats that can fall, such as power, are curves, and so is everything when the period is 3 days or less. Pointing at, tapping or arrowing along a chart shows the real numbers. Charts always show the whole period chosen, with the part we have no data for shaded.
+
+Max power is the only stat stfc.pro shows any history for, so its curve behind a name can reach back before tracking began: 90, 30 and 7 days before we first looked a member up.
 
 ## Former members
 
