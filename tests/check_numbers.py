@@ -73,7 +73,7 @@ STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "
 OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
 SERVER_HISTORY = [{"date": d, "servers": {"63": [60, 28.0, 1000, 1, 1]}} for d in ("2027-01-11", "2027-01-12")]
-FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
+FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "alliances/2/state": {**STATE, "alliance": {"id": 2, "name": "Big", "tag": "BIG", "server": 63, "url": "https://stfc.pro/alliances/2"}}, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
          "history": {"times": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in TIMES], "members": HISTORY}, "former": {"players": {}}, "past_power": {}, "smaller": {"alliances": {}, "gone": {}}}
 
 wrong, right = [], 0
@@ -192,6 +192,27 @@ def check_moves(browser):
     page.context.close()
 
 
+def check_highlight(browser):
+    """One alliance is orange on our server's tab: the one last chosen, or ours."""
+    marked = """() => { const names = q => [...new Set([...document.querySelectorAll(q)].map(n => (n.closest(".gain, tr, .lines") || n).textContent.match(/BIG|US|TWO/)?.[0]))];
+      return { menu: document.querySelector("#litpick").selectedOptions[0].textContent, balance: names("#bchart .lines.own"), depth: names("#drows .stack.own"), strongest: names("#tcounts .stack.own"), moves: document.querySelector("#mours").textContent,
+        joined: document.querySelector("#awho").selectedOptions[0].textContent } }"""
+    want = lambda tag, name: {"menu": f"[{tag}] {name}", "balance": [tag], "depth": [tag], "strongest": [tag], "moves": f"To or from {name}", "joined": f"[{tag}] {name}"}
+    page = visit(browser, "moves")
+    page.wait_for_selector("#mlist li")
+    same("Highlighted at first", page.evaluate(marked), want("US", "Us"))
+    page.click('#switch [data-view="alliance"]')
+    page.click('#teams a:text-is("BIG")')
+    page.wait_for_function("document.title.includes('BIG')")
+    page.click('#switch [data-view="moves"]')
+    page.wait_for_function("document.querySelector('#mours').textContent.includes('Big')")
+    same("Highlighted after looking at Big", page.evaluate(marked), want("BIG", "Big"))
+    page.select_option("#litpick", label="[US] Us")
+    page.wait_for_function("document.querySelector('#mours').textContent.includes('Us')")
+    same("Highlighted after choosing Us in the menu", page.evaluate(marked), want("US", "Us"))
+    page.context.close()
+
+
 def check_activity(browser, zone):
     page = visit(browser, "activity", zone)
     page.wait_for_selector("#slists h3")
@@ -216,7 +237,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

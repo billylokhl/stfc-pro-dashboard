@@ -37,7 +37,7 @@
 </tr>
 </table>
 
-Orange always marks our own alliance or server. It all works on a phone, in dark or light mode, and every section has a Share button that links to exactly what you are looking at.
+Orange marks our own server among the others and, on the Server 63 tab, whichever alliance you last chose (ours until you choose another). It all works on a phone, in dark or light mode, and every section has a Share button that links to exactly what you are looking at.
 
 ## How it works
 
