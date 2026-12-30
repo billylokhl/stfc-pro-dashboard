@@ -91,11 +91,11 @@ test("/player also finds other alliances and people who left, ours first", () =>
 
 test("one player's days are shown, and match the count", () => {
   const data = { ...DATA, today: "2027-01-12", days: { 1: "--qqqqqqasqa", 2: "--qqqqqqqqq-" } };
-  assert.equal(strip(data, "1", 3), "🟦 Sun, Jan 10: Active, going by stfc.pro's streak\n⚪ Mon, Jan 11: Quiet\n🟦 Tue, Jan 12: Active");
+  assert.equal(strip(data, "1", 3), "🔵 Sun, Jan 10: Active, going by stfc.pro's streak\n⭕ Mon, Jan 11: Quiet\n🔵 Tue, Jan 12: Active");
   // Not seen today, so the last 3 days are the 9th to the 11th, and today is an extra line.
-  assert.equal(strip(data, "2", 3).split("\n").length, 4); assert.match(strip(data, "2", 3), /Tue, Jan 12: Nothing yet, day not over$/);
-  assert.equal(strip(data, "1", 10).split("\n\n")[0], "🟦🟦⚪ Jan 3 to Jan 5".replace("🟦🟦⚪", "⚪⚪⚪") + "\n⚪⚪⚪🟦🟦⚪🟦 Jan 6 to Jan 12");
-  assert.match(say("activity", { days: 3, player: "1" }, data).description, /2 of the last 3 days\.\n\n🟦 Sun/);
+  assert.equal(strip(data, "2", 3).split("\n").length, 4); assert.match(strip(data, "2", 3), /⏳ Tue, Jan 12: Nothing yet, day not over$/);
+  assert.equal(strip(data, "1", 10).split("\n\n")[0], "🔵🔵⭕ Jan 3 to Jan 5".replace("🔵🔵⭕", "⭕⭕⭕") + "\n⭕⭕⭕🔵🔵⭕🔵 Jan 6 to Jan 12");
+  assert.match(say("activity", { days: 3, player: "1" }, data).description, /2 of the last 3 days\.\n\n🔵 Sun/);
   const six = { ...data, activity: Object.fromEntries([1, 2, 3, 4, 5, 6].map(d => [d, DATA.activity[3]])) };
   assert.match(say("activity", { player: "1" }, six).title, /last 6 days$/); assert.match(say("activity", {}, six).title, /last 3 days$/);
   assert.match(all(buttons(six, "activity", { player: "1" })), /"disabled":true,"label":"6 days"/);
@@ -108,7 +108,7 @@ test("the ten boxes add up, and nobody is rounded away", () => {
   assert.deepEqual(split([1, 1, 1]).sort(), [3, 3, 4]);
   assert.deepEqual(split([5]), [10]);
   for (let a = 1; a < 40; a++) for (let b = 1; b < 40; b++) { const got = split([a, b, 3]); assert.ok(got.every(n => n >= 1) && got[0] + got[1] + got[2] === 10); }
-  assert.match(say("activity", { days: 3 }).description, /🟨{3}⚪{7}\n\n🟨 Some days: \*\*1\*\*\n⚪ Quiet: \*\*2\*\*\n/u);
+  assert.match(say("activity", { days: 3 }).description, /🟡{3}⭕{7}\n\n🟡 Some days: \*\*1\*\*\n⭕ Quiet: \*\*2\*\*\n/u);
 });
 
 test("days are suggested, and any other whole number still works", () => {

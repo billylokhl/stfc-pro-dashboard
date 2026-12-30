@@ -27,18 +27,20 @@ export function split(sizes) {
   return boxes;
 }
 
+// Marks as on the dashboard: full, and hollow for quiet, so color is never the only sign. Round, because squares on
+// neighboring lines run together on Windows, where a dash is also too dark to see.
 // One player's days, oldest first. Few enough and each has its date and a word; more, and they are rows of a week.
-const BOX = { a: "🟦", s: "🟦", q: "⚪", "-": "➖" }, WORD = { a: "Active", s: "Active, going by stfc.pro's streak", q: "Quiet", "-": "No data" };
+const BOX = { a: "🔵", s: "🔵", q: "⭕", "-": "❔", today: "⏳" }, WORD = { a: "Active", s: "Active, going by stfc.pro's streak", q: "Quiet", "-": "No data", today: "Nothing yet, day not over" };
 // Written out, because the built-in formatter alone can use up the 10 ms the free plan allows.
 const MONTHS = "January February March April May June July August September October November December".split(" "), WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const short = t => { const d = new Date(t); return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`; }, long = t => { const d = new Date(t); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
 export function strip(data, id, n) {
   const all = data.days?.[id]; if (!all) return "";
   // The day in progress never counts against anyone, so it is an extra one unless they have played.
-  const over = all.endsWith("a"), shown = all.slice(-(over ? n : n + 1)), today = +new Date(data.today), list = [...shown].map((s, i) => [today - (shown.length - 1 - i) * DAY, s]);
-  if (list.length <= 8) return list.map(([t, s], i) => `${BOX[s]} ${WEEKDAYS[new Date(t).getUTCDay()]}, ${short(t)}: ${i === list.length - 1 && s !== "a" ? "Nothing yet, day not over" : WORD[s]}`).join("\n");
+  const over = all.endsWith("a"), shown = all.slice(-(over ? n : n + 1)), today = +new Date(data.today), list = [...shown].map((s, i) => [today - (shown.length - 1 - i) * DAY, i === shown.length - 1 && s !== "a" ? "today" : s]);
+  if (list.length <= 8) return list.map(([t, s]) => `${BOX[s]} ${WEEKDAYS[new Date(t).getUTCDay()]}, ${short(t)}: ${WORD[s]}`).join("\n");
   const rows = []; for (let i = list.length; i > 0; i -= 7) rows.unshift(list.slice(Math.max(0, i - 7), i));
-  return `${rows.map(r => `${r.map(([, s]) => BOX[s]).join("")} ${short(r[0][0])}${r.length > 1 ? ` to ${short(r.at(-1)[0])}` : ""}`).join("\n")}\n\n${BOX.a} Active  ${BOX.q} Quiet  ${BOX["-"]} No data${over ? "" : ", or day not over"}`;
+  return `${rows.map(r => `${r.map(([, s]) => BOX[s]).join("")} ${short(r[0][0])}${r.length > 1 ? ` to ${short(r.at(-1)[0])}` : ""}`).join("\n")}\n\n${["a", "q", "-", "today"].filter(k => shown.includes(k) || k === "today" && !over).map(k => `${BOX[k]} ${k === "today" ? "Day not over" : WORD[k]}`).join("  ")}`;
 }
 
 // As many whole lines as fit, and how many didn't.
@@ -183,7 +185,7 @@ function activity(data, { days: asked, player: who }) {
     }[kind]}\n\n${strip(data, id, n)}`.trim() };
   }
   const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0);
-  const rows = [["on", "🟦", n === 1 ? "Active" : "Every day"], ["some", "🟨", "Some days"], ["off", "⚪", "Quiet"], ["none", "➖", "Not sure yet"]].filter(([k]) => groups[k].length);
+  const rows = [["on", "🔵", n === 1 ? "Active" : "Every day"], ["some", "🟡", "Some days"], ["off", "⭕", "Quiet"], ["none", "❔", "Not sure yet"]].filter(([k]) => groups[k].length);
   // Names that share a number share a line. Discord's phone and tablet apps put columns one under the other, with no space between.
   const named = (k, title, amount) => {
     const by = new Map(); for (const [id, f] of groups[k]) by.set(f, [...(by.get(f) || []), label(data.players[id].name)]);
