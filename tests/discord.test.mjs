@@ -7,7 +7,7 @@ const NOW = Date.UTC(2027, 0, 12, 20), at = day => new Date(Date.UTC(2027, 0, da
 const DATA = {
   as_of: at(12), since: at(1), alliance: { name: "Us", tag: "US" },
   players: { 1: { name: "Bılly", level: 60, rank: "Admiral", power: 1.5e9, joined: "2025-03-04" }, 2: { name: "_x_ @everyone", level: 41, rank: "", power: 900, joined: null }, 3: { name: "Billy Two", level: 50, rank: "Agent", power: 2e6, joined: "2026-01-01" } },
-  changes: [[at(11), "level", "1", "🔷 **Bılly** ops 59 → 60"], [at(9), "left", "9", "🔴 **Gone** left (ops 40)"], [at(2), "name", "3", "✏️ Old is now **Billy Two**"]],
+  changes: [[at(11), "level", "1", "🔷 **Bılly** ops 59 → 60", 59], [at(9), "left", "9", "🔴 **Gone** left (ops 40)"], [at(2), "name", "3", "✏️ Old is now **Billy Two**", "Old"], [at(1.5), "name", "3", "✏️ Older is now **Old**", "Older"]],
   activity: { 1: { off: [["2", "11+"], ["3", "4"]], some: [], on: [["1", "11"]], none: [] }, 3: { off: [["2", "11+"], ["3", "4"]], some: [["1", "2"]], on: [], none: [] } },
 };
 const say = (command, options = {}, data = DATA) => answer(data, command, options, NOW), all = embed => JSON.stringify(embed);
@@ -17,9 +17,9 @@ const GAINS = { ...DATA, now: { 1: [1.5e9, 393580, ...Array(12).fill(0)], 2: Arr
 
 test("/progress alone sums up the news and who gained most", () => {
   const week = say("progress", {}, GAINS).description; // since January 5 at 20:00 UTC
-  assert.match(week, /^__Members__\n🔴 \*\*Gone\*\* left/); assert.match(week, /Leveled up\n`B\u0131lly\u00a060`/); assert.doesNotMatch(week, /New name|Tracking began/);
+  assert.match(week, /^__Members__\n🔴 \*\*Gone\*\* left/); assert.match(week, /Leveled up\n`B\u0131lly\u00a059→60`/); assert.doesNotMatch(week, /New name|Tracking began/);
   assert.match(week, /\*\*Power\*\*\n`B\u0131lly` \+250\.00M\n\n\*\*Hostiles destroyed\*\*\n`B\u0131lly` \+12,345\n`Billy\u00a0Two` \+7\n\nRoster/); // a fall isn't a gain, and 99 isn't one of ours
-  assert.match(say("progress", { days: 30 }, GAINS).description, /^Tracking began .*less than 30 days[^]*New name\n`Billy\u00a0Two`[^]*Nothing moved/);
+  assert.match(say("progress", { days: 30 }, GAINS).description, /^Tracking began .*less than 30 days[^]*New name\n`Older` → `Old` → `Billy\u00a0Two`\n[^]*Nothing moved/);
   assert.match(say("progress", { days: 22 }, GAINS).description, /1 day, 7 days, 14 days/);
 });
 
@@ -133,7 +133,7 @@ test("old data says so", () => {
 test("the longest replies fit Discord's limits", () => {
   const name = "_".repeat(40), many = Array.from({ length: 100 }, (_, i) => String(i + 100));
   const full = { ...DATA, players: Object.fromEntries(many.map(i => [i, { name, level: 50, rank: "Agent", power: 1, joined: "2026-01-01" }])),
-    changes: Array.from({ length: 500 }, () => [at(12), "name", "100", "✏️ " + "\\_".repeat(80)]), activity: { 3: { off: many.slice(50).map(i => [i, "4"]), some: many.slice(0, 50).map(i => [i, "1"]), on: [], none: [] } } };
+    changes: Array.from({ length: 500 }, () => [at(12), "name", "100", "✏️ " + "\\_".repeat(80), "_".repeat(40)]), activity: { 3: { off: many.slice(50).map(i => [i, "4"]), some: many.slice(0, 50).map(i => [i, "1"]), on: [], none: [] } } };
   for (const e of [say("progress", {}, full), say("progress", { show: "name" }, full), say("progress", { player: "100" }, full), say("player", { name: "100" }, full), say("activity", {}, full)]) {
     assert.ok((e.description || "").length <= 4096 && e.title.length <= 256);
     assert.ok(e.title.length + (e.description || "").length <= 6000);

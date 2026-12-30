@@ -135,8 +135,10 @@ function progress(data, { days: n = 7, show, player: who }, time) {
       description: note + (all.length ? `${all.slice(0, 10).map(([p, v], i) => `**${i + 1}.** ${label(p.name)} **${amount(v)}**`).join("\n")}\n\n${all.length} of ${total} members gained.${fell ? ` ${fell} went down.` : ""}` : "Nobody gained any.") };
   }
   // Everything at once, briefly. Names are as they are now, and each person is listed once.
-  const some = kind => [...new Set(news.filter(c => c[1] === kind).map(c => c[2]))].map(id => data.players[id]).filter(Boolean), names = (title, list, more = () => "") => list.length ? `${title}\n${fitNames([list.map(p => label(p.name + more(p))).join("  ")], 700)}` : "";
-  const people = [fit(news.filter(c => ["joined", "left", "rank"].includes(c[1])).map(c => c[3]), 900), names("🔷 Leveled up", some("level"), p => ` ${p.level}`), names("✏️ New name", some("name"))].filter(Boolean);
+  const some = kind => [...new Set(news.filter(c => c[1] === kind).map(c => c[2]))].filter(id => data.players[id]).map(id => [data.players[id], news.filter(c => c[1] === kind && c[2] === id).map(c => String(c[4] ?? "?")).reverse()]); // with what it was before, oldest first
+  const levels = some("level"), renamed = some("name");
+  const people = [fit(news.filter(c => ["joined", "left", "rank"].includes(c[1])).map(c => c[3]), 900), levels.length && `🔷 Leveled up\n${fitNames([levels.map(([p, was]) => label(`${p.name} ${was[0]}→${p.level}`)).join("  ")], 700)}`,
+    renamed.length && `✏️ New name\n${fit(renamed.map(([p, was]) => [...was, p.name].map(label).join(" → ")), 900)}`].filter(Boolean);
   const best = ["power", "hostiles_destroyed", "power_destroyed", "helps"].map(k => [k, top(k, 3)]).filter(([, list]) => list.length).map(([k, list]) => `**${GAINED[k]}**\n${list.map(([p, v]) => `${label(p.name)} ${amount(v)}`).join("\n")}`);
   return { title: `What's new in the last ${days(n)}`, url: `${SITE}#changes`,
     description: `${note}__Members__\n${people.join("\n\n") || "No changes."}\n\n__Most gained__\n${best.join("\n\n") || "Nothing moved."}` };

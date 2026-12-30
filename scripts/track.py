@@ -993,7 +993,7 @@ def record_answers():
     save(ANSWERS, {
         "as_of": state["data_as_of"], "since": state["tracking_since"], "alliance": {k: state["alliance"][k] for k in ("name", "tag")},
         "players": {i: {k: m[k] for k in ("name", "level", "rank", "power", "joined")} for i, m in state["members"].items()},
-        "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0]] for e in reversed(events)],
+        "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0], *([e["from"]] if e["type"] in ("name", "level") else [])] for e in reversed(events)],
         "activity": groups, "days": letters,  # one letter a day, the last one being:
         "today": str(parse_time(history["times"][-1]).astimezone(DAY_ZONE).date()) if history["times"] else None,
         "gains": gained, "now": now,
