@@ -17,6 +17,19 @@ const clean = name => name.replace(/[\\*_~`|>[\]()#<:@-]/g, "\\$&"); // names ar
 const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
 const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]).trim();
 
+// One player's days, oldest first. Few enough and each has its date and a word; more, and they are rows of a week.
+const BOX = { a: "🟦", s: "🟦", q: "⚪", "-": "➖" }, WORD = { a: "Active", s: "Active, going by stfc.pro's streak", q: "Quiet", "-": "No data" };
+const dated = (t, how) => new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", ...how });
+export function strip(data, id, n) {
+  const all = data.days?.[id]; if (!all) return "";
+  // The day in progress never counts against anyone, so it is an extra one unless they have played.
+  const over = all.endsWith("a"), shown = all.slice(-(over ? n : n + 1)), today = +new Date(data.today), list = [...shown].map((s, i) => [today - (shown.length - 1 - i) * DAY, s]);
+  if (list.length <= 8) return list.map(([t, s], i) => `${BOX[s]} ${dated(t, { weekday: "short", month: "short", day: "numeric" })}: ${i === list.length - 1 && s !== "a" ? "Nothing yet, day not over" : WORD[s]}`).join("\n");
+  const rows = []; for (let i = list.length; i > 0; i -= 7) rows.unshift(list.slice(Math.max(0, i - 7), i));
+  const day = t => dated(t, { month: "short", day: "numeric" });
+  return `${rows.map(r => `${r.map(([, s]) => BOX[s]).join("")} ${day(r[0][0])}${r.length > 1 ? ` to ${day(r.at(-1)[0])}` : ""}`).join("\n")}\n\n${BOX.a} Active  ${BOX.q} Quiet  ${BOX["-"]} No data${over ? "" : ", or day not over"}`;
+}
+
 // As many whole lines as fit, and how many didn't.
 function fit(lines, room) {
   const shown = []; let used = 0;
@@ -25,7 +38,7 @@ function fit(lines, room) {
 }
 
 // The lengths worth offering, as suggestions while typing and as buttons under a reply. Any other whole number still works.
-const longest = data => Math.max(0, ...Object.keys(data.activity).map(Number)), usual = most => [7, 3].find(d => d <= most) ?? most;
+const longest = data => Math.max(0, ...Object.keys(data.activity).map(Number)), usual = (most, one) => one ? Math.min(7, most) : [7, 3].find(d => d <= most) ?? most; // for one player, as much of the last week as there is
 function lengths(data, command) {
   if (command === "activity") { const most = longest(data), good = [1, 3, 7, 14, 30].filter(d => d <= most); return good.includes(most) || good.length === 5 ? good : [...good, most].filter(Boolean).slice(-5); }
   const tracked = (new Date(data.as_of) - new Date(data.since)) / DAY, all = [1, 7, 14, 30, 90];
@@ -42,7 +55,7 @@ export function suggestDays(data, command, text) {
 export function buttons(data, command, options) {
   const rest = command === "changes" ? options.kind || "" : command === "activity" && options.player !== undefined ? find(data, options.player) : "";
   if (!["changes", "activity"].includes(command) || rest === null) return [];
-  const now = options.days ?? (command === "changes" ? 7 : usual(longest(data))), good = lengths(data, command);
+  const now = options.days ?? (command === "changes" ? 7 : usual(longest(data), options.player !== undefined)), good = lengths(data, command);
   return good.length < 2 ? [] : [{ type: 1, components: good.map(d => ({ type: 2, style: d === now ? 1 : 2, disabled: d === now, label: days(d), custom_id: `${command}:${d}:${rest}` })) }];
 }
 
@@ -87,18 +100,18 @@ function player(data, { name }) {
 function activity(data, { days: asked, player: who }) {
   const url = `${SITE}#activity`, most = longest(data);
   if (!most) return { title: "Activity", url, description: "Tracking has only just begun. Try again after a full day." };
-  const n = asked ?? usual(most), groups = data.activity[n];
+  const n = asked ?? usual(most, who !== undefined), groups = data.activity[n];
   if (!groups) return { title: "Activity", url, description: `We have tracked for ${days(most)} so far, so choose from 1 to ${most}.` };
   const note = "A sign, not proof: it shows whether a number only the player can raise went up.";
   if (who !== undefined) {
     const id = find(data, who); if (!id) return notFound(who);
     const [kind, [, figure]] = Object.entries(groups).flatMap(([k, list]) => list.filter(x => x[0] === id).map(x => [k, x]))[0];
-    return { title: `${clean(data.players[id].name)}: last ${days(n)}`, url, footer: { text: note }, description: `${{
+    return { title: `${clean(data.players[id].name)}: last ${days(n)}`, url, footer: { text: `${note} Days are Pacific time.` }, description: `${{
       off: `Quiet. Last seen active ${figure.endsWith("+") ? `over ${days(parseInt(figure))}` : days(+figure)} ago${figure.endsWith("+") ? ", or not since we began tracking them" : ""}.`,
       some: `Played on ${figure.endsWith("+") ? `at least ${parseInt(figure)}` : figure} of the last ${days(n)}.`,
       on: `${n === 1 ? "Active" : "Played every day"}. Active streak: ${figure} ${figure === "1" ? "day" : "days"}.`,
       none: "Not sure yet. They joined too recently, or stfc.pro's data for them is out of date.",
-    }[kind]}` };
+    }[kind]}\n\n${strip(data, id, n)}`.trim() };
   }
   const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0), names = (k, tail) => fit([...groups[k]].sort((a, b) => k === "off" ? parseInt(b[1]) - parseInt(a[1]) : parseInt(a[1]) - parseInt(b[1])).map(([id, f]) => `${clean(data.players[id].name)}: ${tail(f)}`), 1000);
   const rows = [["on", n === 1 ? "Active" : "Every day"], ["some", "Some days"], ["off", "Quiet"], ["none", "Not sure yet"]].filter(([k]) => groups[k].length);

@@ -212,10 +212,19 @@ def check_activity(browser, zone):
         "Not sure yet": {"Recent": ""}})
     # The Discord commands get theirs from the tracker, which has to agree with the page for every length.
     titles = {"off": "Quiet", "some": "Some days", "on": "Every day", "none": "Not sure yet"}
-    for days, groups in track.activity(STATE, FILES["history"], range(1, 12)).items():
+    groups_, letters = track.activity(STATE, FILES["history"], range(1, 12))
+    for days, groups in groups_.items():
         page.fill("#sdays", str(days))
         want = {("Active" if days == 1 and k == "on" else titles[k]): {n: f"{figure} of {days}" if k == "some" else figure for n, figure in list_} for k, list_ in groups.items() if list_}
         same(f"Activity over {days} days, the page against the Discord commands", page.evaluate(READ_ACTIVITY), want)
+    # One player's last 7 days, as boxes. A day filled in from stfc.pro's streak isn't drawn as active there, only mentioned below.
+    page.fill("#sdays", "7")
+    for name in HISTORY:
+        page.locator("#slists button", has=page.get_by_text(name, exact=True)).click()
+        boxes = page.eval_on_selector_all("#smore .week i", "list => list.map(i => i.className)")
+        ours = letters[name][-7:]
+        same(f"{name}'s last 7 days, the page against the Discord commands", [b if o != "s" else "s" for b, o in zip(boxes, ours)], [{"a": "on", "q": "off", "-": "none", "s": "s"}[o] for o in ours])
+    same("Days filled in from a streak", {n: s[-7:] for n, s in letters.items() if "s" in s}, {"Streaky": "-qssssa"})  # January 8 to 11, before being seen on the 12th
     page.context.close()
 
 

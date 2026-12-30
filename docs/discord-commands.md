@@ -6,7 +6,7 @@ Members can ask the dashboard about our alliance without leaving Discord:
 |---|---|
 | `/changes` | Who joined, left, leveled up, or changed rank or name. Choose how many days and one kind of change |
 | `/player` | One member's ops, rank, power and recent changes, with names suggested as you type |
-| `/activity` | How many members played every day, on some days or not at all, and who has been quiet. Or choose one player |
+| `/activity` | How many members played every day, on some days or not at all, and who has been quiet. Choose one player to see their days one by one |
 
 - **Little typing.** Sending `/activity` or `/changes` alone uses the usual length. Common lengths are suggested, any whole number works, and buttons under the reply switch to another length.
 - **Every reply is private** to the person who asked.

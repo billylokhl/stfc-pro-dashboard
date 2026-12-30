@@ -1,7 +1,7 @@
 // The Discord commands, on made-up data. Run with: node --test tests/discord.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker, { answer, buttons, suggest, suggestDays } from "../discord/worker.js";
+import worker, { answer, buttons, strip, suggest, suggestDays } from "../discord/worker.js";
 
 const NOW = Date.UTC(2027, 0, 12, 20), at = day => new Date(Date.UTC(2027, 0, day, 12)).toISOString();
 const DATA = {
@@ -45,6 +45,19 @@ test("activity can't be asked for further back than we have tracked", () => {
   assert.match(say("activity").title, /last 3 days/); // 7 isn't there yet
   assert.match(say("activity", { days: 20 }).description, /from 1 to 3/);
   assert.match(say("activity", {}, { ...DATA, activity: {} }).description, /only just begun/);
+});
+
+test("one player's days are shown, and match the count", () => {
+  const data = { ...DATA, today: "2027-01-12", days: { 1: "--qqqqqqasqa", 2: "--qqqqqqqqq-" } };
+  assert.equal(strip(data, "1", 3), "🟦 Sun, Jan 10: Active, going by stfc.pro's streak\n⚪ Mon, Jan 11: Quiet\n🟦 Tue, Jan 12: Active");
+  // Not seen today, so the last 3 days are the 9th to the 11th, and today is an extra line.
+  assert.equal(strip(data, "2", 3).split("\n").length, 4); assert.match(strip(data, "2", 3), /Tue, Jan 12: Nothing yet, day not over$/);
+  assert.equal(strip(data, "1", 10).split("\n\n")[0], "🟦🟦⚪ Jan 3 to Jan 5".replace("🟦🟦⚪", "⚪⚪⚪") + "\n⚪⚪⚪🟦🟦⚪🟦 Jan 6 to Jan 12");
+  assert.match(say("activity", { days: 3, player: "1" }, data).description, /2 of the last 3 days\.\n\n🟦 Sun/);
+  const six = { ...data, activity: Object.fromEntries([1, 2, 3, 4, 5, 6].map(d => [d, DATA.activity[3]])) };
+  assert.match(say("activity", { player: "1" }, six).title, /last 6 days$/); assert.match(say("activity", {}, six).title, /last 3 days$/);
+  assert.match(all(buttons(six, "activity", { player: "1" })), /"disabled":true,"label":"6 days"/);
+  assert.equal(strip(DATA, "1", 3), ""); // nothing saved for them
 });
 
 test("days are suggested, and any other whole number still works", () => {

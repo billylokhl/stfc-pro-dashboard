@@ -884,10 +884,12 @@ STREAKS_BEGAN = datetime(2025, 1, 1, tzinfo=timezone.utc)  # stfc.pro has counte
 
 def activity(state, history, spans):
     """{days: {"off" | "some" | "on" | "none": [[player ID, figure]]}}, as in Activity's Simple view: quiet that long,
-    played on some of the days, on every day, or not sure. Only for lengths we have tracked for."""
+    played on some of the days, on every day, or not sure. Only for lengths we have tracked for.
+    Then {player ID: a letter for each day up to the latest}: a for active, s for active by stfc.pro's streak though we
+    saw nothing, q for quiet, and - where we can't say."""
     times = [parse_time(t) for t in history["times"]]
     if not times:
-        return {}
+        return {}, {}
     local = [t.astimezone(DAY_ZONE) for t in times]
     first, today, one, latest = local[0].date(), local[-1].date(), timedelta(days=1), times[-1]
     watched = {t.date() for t in local if first < t.date() < today and t.hour >= 12}
@@ -915,6 +917,15 @@ def activity(state, history, spans):
         before = [ok for n, ok in p["fresh"] or [] if n <= until]
         return not before or before[-1] == 1
 
+    def on(p, day):  # stfc.pro's own streak fills in a day we missed
+        return day in p["played"] or bool(p["played"]) and day < max(p["played"]) and p["streak"] > (today - day).days
+
+    def quiet(p, day):
+        return day in watched and day > p["start"] and fresh(p, day)
+
+    letters = {i: "".join("a" if d in p["played"] else "s" if d >= p["start"] and on(p, d) else "q" if quiet(p, d) else "-"
+                          for d in (first + one * n for n in range(max(0, (today - first).days - max(spans)), (today - first).days + 1)))
+               for i, p in people.items()}
     for span in spans:
         if not 1 <= span <= max(1, (latest - times[0]) // one) or latest - times[0] < one:
             continue
@@ -930,20 +941,17 @@ def activity(state, history, spans):
             if not p["seen"]:
                 out["none"].append([i, ""])
                 continue
-            end, newest = today if today in p["played"] else today - one, max(p["played"])
-
-            def on(day):  # stfc.pro's own streak fills in a day we missed
-                return day in p["played"] or day < newest and p["streak"] > (today - day).days
+            end = today if today in p["played"] else today - one
             days = [end - one * n for n in range(span)]
-            count, unsure, run = sum(map(on, days)), any(not on(d) and not (d in watched and d > p["start"] and fresh(p, d)) for d in days), 0
-            while on(end - one * run):
+            count, unsure, run = sum(on(p, d) for d in days), any(not on(p, d) and not quiet(p, d) for d in days), 0
+            while on(p, end - one * run):
                 run += 1
             streak = max(p["streak"], run)
             if span == 1 or count == span:
                 out["on"].append([i, f"{streak:,}{'+' if streak >= (latest - STREAKS_BEGAN) // one else ''}"])
             else:
                 out["some"].append([i, f"{count}{'+' if unsure else ''}"])
-    return groups
+    return groups, letters
 
 
 def record_answers():
@@ -951,11 +959,13 @@ def record_answers():
     state, history, events = load(STATE, None), load(HISTORY, {"times": [], "members": {}}), load(EVENTS, [])
     if not state:
         raise CheckError("There is no roster yet.")
+    groups, letters = activity(state, history, range(1, ANSWER_DAYS + 1))
     save(ANSWERS, {
         "as_of": state["data_as_of"], "since": state["tracking_since"], "alliance": {k: state["alliance"][k] for k in ("name", "tag")},
         "players": {i: {k: m[k] for k in ("name", "level", "rank", "power", "joined")} for i, m in state["members"].items()},
         "changes": [[e["time"], e["type"], e["id"], discord_messages([e])[0]] for e in reversed(events)],
-        "activity": activity(state, history, range(1, ANSWER_DAYS + 1)),
+        "activity": groups, "days": letters,  # one letter a day, the last one being:
+        "today": str(parse_time(history["times"][-1]).astimezone(DAY_ZONE).date()) if history["times"] else None,
     }, compact=True)
 
 
