@@ -67,6 +67,13 @@ export function buttons(data, command, options) {
   return good.length < 2 ? [] : [{ type: 1, components: good.map(d => ({ type: 2, style: d === now ? 1 : 2, disabled: d === now, label: days(d), custom_id: `${command}:${d}:${rest}` })) }];
 }
 
+// Lines of names, cut between names when there are too many.
+function fitNames(lines, room) {
+  const text = lines.join("\n"); if (text.length <= room) return text;
+  const kept = text.slice(0, text.slice(0, room).lastIndexOf(", ")), count = t => t.split(/, |\n/).length;
+  return `${kept}\nand ${count(text) - count(kept)} more`;
+}
+
 function find(data, text) {
   if (Object.hasOwn(data.players, text)) return text; // picked from the suggestions, which carry the ID
   const q = plain(text), all = Object.entries(data.players), exact = all.filter(([, p]) => plain(p.name) === q), some = exact.length ? exact : q ? all.filter(([, p]) => plain(p.name).includes(q)) : [];
@@ -97,11 +104,8 @@ function player(data, { name }) {
   const theirs = data.changes.filter(c => c[2] === id);
   return {
     title: clean(p.name), url: `${SITE}#roster`,
-    fields: [
-      { name: "Ops", value: String(p.level), inline: true }, { name: "Rank", value: p.rank || "Unknown", inline: true }, { name: "Power", value: big(p.power), inline: true },
-      ...(p.joined ? [{ name: "Joined", value: new Date(p.joined).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" }) }] : []),
-      { name: `Changes since ${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" })}`, value: theirs.length ? fit(theirs.map(([t, , , line]) => `${when(t, "d")} ${line}`), 950) : "None" },
-    ],
+    description: [`Ops: **${p.level}**`, `Rank: **${p.rank || "Unknown"}**`, `Power: **${big(p.power)}**`, ...(p.joined ? [`Joined: **${dated(p.joined, { year: "numeric", month: "long", day: "numeric" })}**`] : [])].join("\n")
+      + `\n\n__Changes since ${new Date(data.since).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" })}__\n${theirs.length ? fit(theirs.map(([t, , , line]) => `${when(t, "d")} ${line}`), 2000) : "None"}`,
   };
 }
 
@@ -121,23 +125,26 @@ function activity(data, { days: asked, player: who }) {
       none: "Not sure yet. They joined too recently, or stfc.pro's data for them is out of date.",
     }[kind]}\n\n${strip(data, id, n)}`.trim() };
   }
-  const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0), names = (k, tail) => fit([...groups[k]].sort((a, b) => k === "off" ? parseInt(b[1]) - parseInt(a[1]) : parseInt(a[1]) - parseInt(b[1])).map(([id, f]) => `${clean(data.players[id].name)}: ${tail(f)}`), 1000);
+  const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0);
   const rows = [["on", "🟦", n === 1 ? "Active" : "Every day"], ["some", "🟨", "Some days"], ["off", "⚪", "Quiet"], ["none", "➖", "Not sure yet"]].filter(([k]) => groups[k].length);
+  // Names that share a number share a line. Discord's phone and tablet apps put columns one under the other, with no space between.
+  const named = (k, title, label) => {
+    const by = new Map(); for (const [id, f] of groups[k]) by.set(f, [...(by.get(f) || []), clean(data.players[id].name)]);
+    const lines = [...by].sort(([a], [b]) => (parseInt(a) - parseInt(b)) * (k === "off" ? -1 : 1)).map(([f, who]) => `**${label(f)}:** ${who.join(", ")}`);
+    return lines.length ? `\n\n${title}\n${fitNames(lines, 1500)}` : "";
+  };
   const boxes = split(rows.map(([k]) => groups[k].length));
   return {
     title: `Activity over the last ${days(n)}`, url,
-    description: `**${groups.on.length + groups.some.length} of ${total} members active**\n\n${rows.map(([, box], i) => box.repeat(boxes[i])).join("")}\n\n${rows.map(([k, box, title]) => `${box} ${title}: **${groups[k].length}**`).join("\n")}`, footer: { text: note },
-    fields: [
-      ...(groups.off.length ? [{ name: "Quiet for, in days", value: names("off", f => f), inline: true }] : []),
-      ...(groups.some.length ? [{ name: `Some days, out of ${n}`, value: names("some", f => f), inline: true }] : []),
-    ],
+    description: `**${groups.on.length + groups.some.length} of ${total} members active**\n\n${rows.map(([, box], i) => box.repeat(boxes[i])).join("")}\n\n${rows.map(([k, box, title]) => `${box} ${title}: **${groups[k].length}**`).join("\n")}${named("off", "__Quiet for__", f => f === "1" ? "1 day" : `${f} days`)}${named("some", `__Days played, out of ${n}__`, f => f)}`, footer: { text: note },
   };
 }
 
 export function answer(data, command, options, now = Date.now()) {
   const made = { changes, player, activity }[command]?.(data, options, now) || { title: "I don't know that command" };
   const late = now - new Date(data.as_of) > DAY ? " This is older than usual, so something may be wrong." : "";
-  return { color: GOLD, ...made, fields: [...(made.fields || []), { name: "\u200b", value: `Roster as of ${when(data.as_of, "f")}.${late}` }] };
+  // Everything is one text with blank lines in it, because Discord's phone and tablet apps drop the space between fields.
+  return { color: GOLD, ...made, description: `${made.description || ""}\n\nRoster as of ${when(data.as_of, "f")}.${late}`.trim() };
 }
 
 // Only Discord can sign with the key that matches ours. Anything else is refused, as Discord requires.

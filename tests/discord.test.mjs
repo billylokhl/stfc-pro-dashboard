@@ -28,14 +28,15 @@ test("a member is found by ID, by whole name, and by lookalike letters", () => {
   for (const odd of ["constructor", "", "__proto__"]) assert.match(say("player", { name: odd }).title, /No single member/);
   assert.deepEqual(suggest(DATA, "two").map(c => c.value), ["3"]);
   assert.deepEqual(suggest(DATA, "").length, 3);
+  assert.match(say("player", { name: "1" }).description, /^Ops: \*\*60\*\*\nRank: \*\*Admiral\*\*\nPower: \*\*1\.50B\*\*\nJoined: \*\*March 4, 2025\*\*\n\n__Changes since January 1, 2027__\n.*ops 59 → 60\n\nRoster/);
+  assert.match(say("player", { name: "2" }).description, /Rank: \*\*Unknown\*\*[^]*__\nNone\n/); assert.doesNotMatch(say("player", { name: "2" }).description, /Joined/);
   assert.equal(say("player", { name: "2" }).title, "\\_x\\_ \\@everyone");
 });
 
 test("activity names the quiet and some-days members, or tells of one", () => {
   const got = say("activity", { days: 3 });
   assert.match(got.description, /1 of 3 members active/);
-  assert.match(got.fields[0].value, /@everyone: 11\+\nBilly Two: 4$/); // longest quiet first
-  assert.equal(got.fields[1].value, "B\u0131lly: 2");
+  assert.match(got.description, /__Quiet for__\n\*\*11\+ days:\*\* .*@everyone\n\*\*4 days:\*\* Billy Two\n\n__Days played, out of 3__\n\*\*2:\*\* B\u0131lly\n\nRoster as of/); // longest quiet first
   assert.match(say("activity", { days: 3, player: "3" }).description, /4 days ago\./);
   assert.match(say("activity", { days: 3, player: "2" }).description, /over 11 days ago/);
   assert.match(say("activity", { days: 3, player: "1" }).description, /Played on 2 of the last 3 days/);
@@ -66,7 +67,7 @@ test("the ten boxes add up, and nobody is rounded away", () => {
   assert.deepEqual(split([1, 1, 1]).sort(), [3, 3, 4]);
   assert.deepEqual(split([5]), [10]);
   for (let a = 1; a < 40; a++) for (let b = 1; b < 40; b++) { const got = split([a, b, 3]); assert.ok(got.every(n => n >= 1) && got[0] + got[1] + got[2] === 10); }
-  assert.match(say("activity", { days: 3 }).description, /🟨{3}⚪{7}\n\n🟨 Some days: \*\*1\*\*\n⚪ Quiet: \*\*2\*\*$/u);
+  assert.match(say("activity", { days: 3 }).description, /🟨{3}⚪{7}\n\n🟨 Some days: \*\*1\*\*\n⚪ Quiet: \*\*2\*\*\n/u);
 });
 
 test("days are suggested, and any other whole number still works", () => {
@@ -96,8 +97,7 @@ test("the longest replies fit Discord's limits", () => {
     changes: Array.from({ length: 500 }, () => [at(12), "name", "100", "✏️ " + "\\_".repeat(80)]), activity: { 3: { off: many.slice(50).map(i => [i, "4"]), some: many.slice(0, 50).map(i => [i, "1"]), on: [], none: [] } } };
   for (const e of [say("changes", {}, full), say("player", { name: "100" }, full), say("activity", {}, full)]) {
     assert.ok((e.description || "").length <= 4096 && e.title.length <= 256);
-    for (const f of e.fields) assert.ok(f.value.length <= 1024, f.name);
-    assert.ok(e.title.length + (e.description || "").length + e.fields.reduce((n, f) => n + f.name.length + f.value.length, 0) <= 6000);
+    assert.ok(e.title.length + (e.description || "").length <= 6000);
   }
   assert.ok(suggest(full, "").length <= 25);
 });
