@@ -4,7 +4,7 @@
 //
 // Settings, none of them secret:
 //   DISCORD_PUBLIC_KEY  from the Discord app's General Information page
-//   SERVER_ID           the one Discord server to answer
+//   SERVER_ID           the Discord servers to answer, separated by commas
 //   ANSWERS_URL         only for trying the bot on another copy of answers.json; leave it out otherwise
 const SITE = "https://billylokhl.github.io/stfc-pro-dashboard/";
 const GOLD = 0xc98500, PRIVATE = 64;
@@ -234,7 +234,7 @@ export default {
     if (!await fromDiscord(request, body, env.DISCORD_PUBLIC_KEY)) return new Response("Not signed by Discord", { status: 401 });
     const asked = JSON.parse(body), typing = asked.type === 4;
     if (asked.type === 1) return Response.json({ type: 1 }); // Discord checking that we are here
-    if (env.SERVER_ID && asked.guild_id !== env.SERVER_ID) return typing ? Response.json({ type: 8, data: { choices: [] } }) : reply({ color: GOLD, title: "I only answer in one server" });
+    if (env.SERVER_ID && !env.SERVER_ID.split(",").some(id => id.trim() === asked.guild_id)) return typing ? Response.json({ type: 8, data: { choices: [] } }) : reply({ color: GOLD, title: "I'm not set up for this server" });
     let given = asked.data?.options || [], command = asked.data?.name;
     const pressed = asked.type === 3;
     if (pressed) {

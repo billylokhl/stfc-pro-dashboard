@@ -161,7 +161,9 @@ test("only messages signed by Discord are answered, privately", async () => {
     assert.equal(got.flags, 64); assert.deepEqual(got.allowed_mentions, { parse: [] }); assert.match(got.embeds[0].description, /1 of 3/);
     assert.deepEqual(got.components.at(-1).components, [{ type: 2, style: 5, label: "Open the dashboard", url: "https://billylokhl.github.io/stfc-pro-dashboard/#activity?view=simple&quiet=3" }]);
     assert.equal((await (await ask({ type: 2, guild_id: "77", data: { name: "player", options: [{ name: "name", value: "nobody" }] } })).json()).data.components.length, 1);
-    assert.match(all(await (await ask({ ...command, guild_id: "78" })).json()), /only answer in one server/);
+    assert.match(all(await (await ask({ ...command, guild_id: "78" })).json()), /not set up for this server/);
+    env.SERVER_ID = "77, 78"; assert.match(all(await (await ask({ ...command, guild_id: "78" })).json()), /1 of 3/); // more than one
+    assert.match(all(await (await ask({ ...command, guild_id: "7" })).json()), /not set up/); assert.match(all(await (await ask({ ...command, guild_id: undefined })).json()), /not set up/);
     const typed = await (await ask({ type: 4, guild_id: "77", data: { name: "player", options: [{ name: "name", value: "tw", focused: true }] } })).json();
     assert.deepEqual(typed, { type: 8, data: { choices: [{ name: "Billy Two ops 50", value: "3" }] } });
     const days = await (await ask({ type: 4, guild_id: "77", data: { name: "activity", options: [{ name: "days", value: "", focused: true }] } })).json();

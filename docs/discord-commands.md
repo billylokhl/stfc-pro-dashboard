@@ -20,25 +20,45 @@ Members can ask the dashboard questions without leaving Discord:
 
 In every channel where a member is allowed to use app commands. To limit that, open **Server Settings > Integrations** in Discord, choose the app, and pick the channels and roles that may use it, for the whole app or for one command.
 
+## Adding it to a Discord server
+
+Someone with the **Manage Server** permission does this once:
+
+1. Open the link, with the app's ID and the server's ID filled in:
+   `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=applications.commands&guild_id=SERVER_ID&disable_guild_select=true`
+2. Check that it names the right server, then choose **Authorize**.
+
+It only adds the commands. No bot joins the member list, and it can't read messages or see who is in the server. To remove it, open **Server Settings > Integrations**.
+
+Whoever owns the app gets two things ready first:
+
+- **Let others add it.** In the Developer Portal, turn on **Bot > Public Bot**, or the link works only for the owner. It can be turned off again afterwards.
+- **Let it answer there.** Add the server's ID to `SERVER_ID` in the Worker's settings, separated from any others by a comma. Anywhere else, the bot says it isn't set up for that server.
+
 ## Setting it up
 
-The bot runs on Cloudflare Workers, which has a free plan, and only while someone is using a command.
+The bot runs on Cloudflare Workers, which has a free plan, and only while someone is using a command. GitHub publishes it whenever `discord/` changes on `main`, once its tests pass.
 
-1. **Create the app.** In the [Discord Developer Portal](https://discord.com/developers/applications), choose **New Application**. On **General Information**, note the **Application ID** and **Public Key**.
-2. **Keep it to yourself.** On **Installation**, set the install link to **None**; then on **Bot**, turn off **Public Bot**.
-3. **Create the program.** In [Cloudflare](https://dash.cloudflare.com), create a Worker, replace its code with `discord/worker.js`, and deploy it.
-4. **Give it its settings.** In the Worker's settings, add these variables and deploy again. None is secret.
+1. **Create the app.** In the [Discord Developer Portal](https://discord.com/developers/applications), choose **New Application**. On **General Information**, note the **Application ID** and **Public Key**. On **Installation**, set the install link to **None**.
+2. **Create the program.** In [Cloudflare](https://dash.cloudflare.com), create a Worker from the "Hello World" starter, named as in `discord/wrangler.toml`. In its settings, add these variables as plain text; none is secret:
 
    | Variable | Value |
    |---|---|
    | `DISCORD_PUBLIC_KEY` | The public key from step 1 |
-   | `SERVER_ID` | Your Discord server's ID. Turn on **User Settings > Advanced > Developer Mode**, then right-click the server to copy it |
+   | `SERVER_ID` | The Discord servers it may answer in. Turn on **User Settings > Advanced > Developer Mode**, then right-click a server to copy its ID |
 
-5. **Connect them.** Back on **General Information**, put the Worker's address in **Interactions Endpoint URL** and save. Discord tests it straight away and refuses to save if something is wrong.
-6. **Add it to your server.** Open `https://discord.com/oauth2/authorize?client_id=APPLICATION_ID&scope=bot+applications.commands`, with your own application ID. It needs no permissions.
-7. **Register the commands.** On **Bot**, choose **Reset Token** and copy it. Run `python discord/register.py` and paste the token when asked. It isn't stored. The bot never needs it again, so you can reset it afterwards.
+3. **Let GitHub publish it.** Put your own application ID in `.github/workflows/discord-publish.yml`, remove `OLD_SERVER_ID` there, and add these repository secrets. A part whose secret is missing is skipped.
 
-Keep the token out of chats, files and the repository: whoever holds it controls the bot.
+   | Secret | Value |
+   |---|---|
+   | `CLOUDFLARE_API_TOKEN` | From **Account settings > Access management > Account API tokens** in Cloudflare, with the "Edit Cloudflare Workers" template |
+   | `CLOUDFLARE_ACCOUNT_ID` | Shown beside your Workers |
+   | `DISCORD_BOT_TOKEN` | From **Bot > Reset Token** in the Developer Portal. Only needed when the commands change; answering doesn't use it |
+
+4. **Connect them.** Once the bot is published, put the Worker's address in **General Information > Interactions Endpoint URL** and save. Discord tests it straight away and refuses to save if something is wrong.
+5. **Add it to a server,** as above.
+
+Keep the tokens out of chats, files and the repository: whoever holds one controls the bot. To register the commands by hand instead, run `python discord/register.py`.
 
 To try the bot on other data, set `ANSWERS_URL` in the Worker to the address of another `answers.json`, and remove it afterwards.
 
