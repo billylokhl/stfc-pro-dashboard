@@ -17,6 +17,14 @@ const clean = name => name.replace(/[\\*_~`|>[\]()#<:@-]/g, "\\$&"); // names ar
 const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
 const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]).trim();
 
+// The alliance as ten boxes. Every group with someone in it gets at least one, and the rest go by size.
+export function split(sizes) {
+  const total = sizes.reduce((a, b) => a + b, 0), exact = sizes.map(n => n / total * 10), boxes = exact.map(x => x && Math.max(1, Math.floor(x)));
+  const off = i => exact[i] - boxes[i], left = () => 10 - boxes.reduce((a, b) => a + b, 0);
+  while (left()) { const step = Math.sign(left()); boxes[boxes.map((_, i) => i).filter(i => step > 0 ? boxes[i] : boxes[i] > 1).sort((a, b) => step * (off(b) - off(a)))[0]] += step; }
+  return boxes;
+}
+
 // One player's days, oldest first. Few enough and each has its date and a word; more, and they are rows of a week.
 const BOX = { a: "🟦", s: "🟦", q: "⚪", "-": "➖" }, WORD = { a: "Active", s: "Active, going by stfc.pro's streak", q: "Quiet", "-": "No data" };
 const dated = (t, how) => new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", ...how });
@@ -114,13 +122,14 @@ function activity(data, { days: asked, player: who }) {
     }[kind]}\n\n${strip(data, id, n)}`.trim() };
   }
   const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0), names = (k, tail) => fit([...groups[k]].sort((a, b) => k === "off" ? parseInt(b[1]) - parseInt(a[1]) : parseInt(a[1]) - parseInt(b[1])).map(([id, f]) => `${clean(data.players[id].name)}: ${tail(f)}`), 1000);
-  const rows = [["on", n === 1 ? "Active" : "Every day"], ["some", "Some days"], ["off", "Quiet"], ["none", "Not sure yet"]].filter(([k]) => groups[k].length);
+  const rows = [["on", "🟦", n === 1 ? "Active" : "Every day"], ["some", "🟨", "Some days"], ["off", "⚪", "Quiet"], ["none", "➖", "Not sure yet"]].filter(([k]) => groups[k].length);
+  const boxes = split(rows.map(([k]) => groups[k].length));
   return {
     title: `Activity over the last ${days(n)}`, url,
-    description: `**${groups.on.length + groups.some.length} of ${total} members active**\n\`\`\`\n${rows.map(([k, title]) => `${title.padEnd(12)} ${String(groups[k].length).padStart(3)} ${"█".repeat(Math.max(1, Math.round(groups[k].length / total * 14)))}`).join("\n")}\n\`\`\``, footer: { text: note },
+    description: `**${groups.on.length + groups.some.length} of ${total} members active**\n\n${rows.map(([, box], i) => box.repeat(boxes[i])).join("")}\n\n${rows.map(([k, box, title]) => `${box} ${title}: **${groups[k].length}**`).join("\n")}`, footer: { text: note },
     fields: [
-      ...(groups.off.length ? [{ name: "Quiet, days since last seen active", value: names("off", f => f) }] : []),
-      ...(groups.some.length ? [{ name: `Some days, out of ${n}`, value: names("some", f => f) }] : []),
+      ...(groups.off.length ? [{ name: "Quiet for, in days", value: names("off", f => f), inline: true }] : []),
+      ...(groups.some.length ? [{ name: `Some days, out of ${n}`, value: names("some", f => f), inline: true }] : []),
     ],
   };
 }

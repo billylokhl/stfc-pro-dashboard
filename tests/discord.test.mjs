@@ -1,7 +1,7 @@
 // The Discord commands, on made-up data. Run with: node --test tests/discord.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker, { answer, buttons, strip, suggest, suggestDays } from "../discord/worker.js";
+import worker, { answer, buttons, split, strip, suggest, suggestDays } from "../discord/worker.js";
 
 const NOW = Date.UTC(2027, 0, 12, 20), at = day => new Date(Date.UTC(2027, 0, day, 12)).toISOString();
 const DATA = {
@@ -58,6 +58,15 @@ test("one player's days are shown, and match the count", () => {
   assert.match(say("activity", { player: "1" }, six).title, /last 6 days$/); assert.match(say("activity", {}, six).title, /last 3 days$/);
   assert.match(all(buttons(six, "activity", { player: "1" })), /"disabled":true,"label":"6 days"/);
   assert.equal(strip(DATA, "1", 3), ""); // nothing saved for them
+});
+
+test("the ten boxes add up, and nobody is rounded away", () => {
+  assert.deepEqual(split([64, 9, 10]), [8, 1, 1]); // 7.7, 1.1 and 1.2
+  assert.deepEqual(split([97, 1, 1, 1]), [7, 1, 1, 1]);
+  assert.deepEqual(split([1, 1, 1]).sort(), [3, 3, 4]);
+  assert.deepEqual(split([5]), [10]);
+  for (let a = 1; a < 40; a++) for (let b = 1; b < 40; b++) { const got = split([a, b, 3]); assert.ok(got.every(n => n >= 1) && got[0] + got[1] + got[2] === 10); }
+  assert.match(say("activity", { days: 3 }).description, /🟨{3}⚪{7}\n\n🟨 Some days: \*\*1\*\*\n⚪ Quiet: \*\*2\*\*$/u);
 });
 
 test("days are suggested, and any other whole number still works", () => {
