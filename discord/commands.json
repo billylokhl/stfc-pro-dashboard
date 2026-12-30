@@ -1,0 +1,157 @@
+[
+  {
+    "name": "progress",
+    "description": "What's new: joins, departures, levels and who gained the most",
+    "options": [
+      {
+        "type": 3,
+        "name": "player",
+        "description": "One member: everything that changed for them",
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "show",
+        "description": "One stat's top 10, or one kind of news",
+        "choices": [
+          {
+            "name": "Power",
+            "value": "power"
+          },
+          {
+            "name": "Hostiles destroyed",
+            "value": "hostiles_destroyed"
+          },
+          {
+            "name": "Hostile damage",
+            "value": "hostile_damage"
+          },
+          {
+            "name": "Helps",
+            "value": "helps"
+          },
+          {
+            "name": "Missions complete",
+            "value": "missions"
+          },
+          {
+            "name": "Resources mined",
+            "value": "mined"
+          },
+          {
+            "name": "Resources raided",
+            "value": "raided"
+          },
+          {
+            "name": "RSS contributed",
+            "value": "rss_contributed"
+          },
+          {
+            "name": "Assessment",
+            "value": "assessment"
+          },
+          {
+            "name": "Arena rating",
+            "value": "arena"
+          },
+          {
+            "name": "Prestige",
+            "value": "prestige"
+          },
+          {
+            "name": "Player ships destroyed",
+            "value": "ships_destroyed"
+          },
+          {
+            "name": "Player damage",
+            "value": "player_damage"
+          },
+          {
+            "name": "Player power destroyed",
+            "value": "power_destroyed"
+          },
+          {
+            "name": "Who joined",
+            "value": "joined"
+          },
+          {
+            "name": "Who left",
+            "value": "left"
+          },
+          {
+            "name": "Ops levels",
+            "value": "level"
+          },
+          {
+            "name": "Rank changes",
+            "value": "rank"
+          },
+          {
+            "name": "Name changes",
+            "value": "name"
+          }
+        ]
+      },
+      {
+        "type": 4,
+        "name": "days",
+        "description": "How far back (7 days if left out)",
+        "choices": [
+          {
+            "name": "Last day",
+            "value": 1
+          },
+          {
+            "name": "Last 7 days",
+            "value": 7
+          },
+          {
+            "name": "Last 14 days",
+            "value": 14
+          },
+          {
+            "name": "Last 30 days",
+            "value": 30
+          },
+          {
+            "name": "Last 90 days",
+            "value": 90
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "player",
+    "description": "Look up a player on our server, or someone who left us",
+    "options": [
+      {
+        "type": 3,
+        "name": "name",
+        "description": "Start typing a name",
+        "required": true,
+        "autocomplete": true
+      }
+    ]
+  },
+  {
+    "name": "activity",
+    "description": "Who has been playing, and who has been quiet",
+    "options": [
+      {
+        "type": 4,
+        "name": "days",
+        "description": "Over how many days (7 if left out, or fewer while tracking is new)",
+        "min_value": 1,
+        "max_value": 30,
+        "autocomplete": true
+      },
+      {
+        "type": 3,
+        "name": "player",
+        "description": "Only one member",
+        "autocomplete": true
+      }
+    ]
+  }
+]
