@@ -13,6 +13,8 @@ const big = n => { for (const [u, v] of UNITS) if (n >= v * .999995) return (n /
 const days = n => `${n} day${n === 1 ? "" : "s"}`, DAY = 864e5;
 const when = (t, style) => `<t:${Math.floor(new Date(t) / 1000)}:${style}>`; // Discord shows it in the reader's own time zone
 const clean = name => name.replace(/[\\*_~`|>[\]()#<:@-]/g, "\\$&"); // names are untrusted, and Discord formats some characters
+// A name as a small gray label, to tell a row of them apart. Nothing inside one is formatted, so only its own mark has to go, and a space must not break it in two.
+const label = name => `\`${name.replaceAll("`", "\u02cb").trim().replace(/\s+/g, "\u00a0") || "?"}\``;
 // As on the page: "billy" finds Bılly.
 const LOOKALIKE = { "ı": "i", "ø": "o", "đ": "d", "ð": "d", "ß": "b", "ł": "l", "æ": "ae", "œ": "oe", "þ": "p", "ħ": "h", "ŧ": "t" };
 const plain = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[ıøđðßłæœþħŧ]/g, c => LOOKALIKE[c]).trim();
@@ -70,7 +72,7 @@ export function buttons(data, command, options) {
 // Lines of names, cut between names when there are too many.
 function fitNames(lines, room) {
   const text = lines.join("\n"); if (text.length <= room) return text;
-  const kept = text.slice(0, text.slice(0, room).lastIndexOf(", ")), count = t => t.split(/, |\n/).length;
+  const kept = text.slice(0, text.slice(0, room).lastIndexOf("`  `") + 1), count = t => t.split("`").length >> 1;
   return `${kept}\nand ${count(text) - count(kept)} more`;
 }
 
@@ -128,10 +130,10 @@ function activity(data, { days: asked, player: who }) {
   const total = Object.values(groups).reduce((sum, list) => sum + list.length, 0);
   const rows = [["on", "🟦", n === 1 ? "Active" : "Every day"], ["some", "🟨", "Some days"], ["off", "⚪", "Quiet"], ["none", "➖", "Not sure yet"]].filter(([k]) => groups[k].length);
   // Names that share a number share a line. Discord's phone and tablet apps put columns one under the other, with no space between.
-  const named = (k, title, label) => {
-    const by = new Map(); for (const [id, f] of groups[k]) by.set(f, [...(by.get(f) || []), clean(data.players[id].name)]);
-    const lines = [...by].sort(([a], [b]) => (parseInt(a) - parseInt(b)) * (k === "off" ? -1 : 1)).map(([f, who]) => `**${label(f)}:** ${who.join(", ")}`);
-    return lines.length ? `\n\n${title}\n${fitNames(lines, 1500)}` : "";
+  const named = (k, title, amount) => {
+    const by = new Map(); for (const [id, f] of groups[k]) by.set(f, [...(by.get(f) || []), label(data.players[id].name)]);
+    const lines = [...by].sort(([a], [b]) => (parseInt(a) - parseInt(b)) * (k === "off" ? -1 : 1)).map(([f, who]) => `**${amount(f)}**  ${who.join("  ")}`);
+    return lines.length ? `\n\n${title}\n${fitNames(lines, 1600)}` : "";
   };
   const boxes = split(rows.map(([k]) => groups[k].length));
   return {

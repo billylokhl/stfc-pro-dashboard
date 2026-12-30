@@ -36,7 +36,9 @@ test("a member is found by ID, by whole name, and by lookalike letters", () => {
 test("activity names the quiet and some-days members, or tells of one", () => {
   const got = say("activity", { days: 3 });
   assert.match(got.description, /1 of 3 members active/);
-  assert.match(got.description, /__Quiet for__\n\*\*11\+ days:\*\* .*@everyone\n\*\*4 days:\*\* Billy Two\n\n__Days played, out of 3__\n\*\*2:\*\* B\u0131lly\n\nRoster as of/); // longest quiet first
+  assert.ok(got.description.includes("__Quiet for__\n**11+ days**  `_x_\u00a0@everyone`\n**4 days**  `Billy\u00a0Two`\n\n__Days played, out of 3__\n**2**  `B\u0131lly`\n\nRoster as of")); // longest quiet first
+  const odd = { ...DATA, players: { ...DATA.players, 3: { ...DATA.players[3], name: "a`b" } } };
+  assert.ok(say("activity", { days: 3 }, odd).description.includes("`a\u02cbb`")); // can't end its own label
   assert.match(say("activity", { days: 3, player: "3" }).description, /4 days ago\./);
   assert.match(say("activity", { days: 3, player: "2" }).description, /over 11 days ago/);
   assert.match(say("activity", { days: 3, player: "1" }).description, /Played on 2 of the last 3 days/);
@@ -99,6 +101,9 @@ test("the longest replies fit Discord's limits", () => {
     assert.ok((e.description || "").length <= 4096 && e.title.length <= 256);
     assert.ok(e.title.length + (e.description || "").length <= 6000);
   }
+  const long = say("activity", {}, full).description, shown = long.split("__Days played")[0].split("Quiet for__")[1];
+  assert.equal(shown.split("`").length % 2, 1); // no label is cut in half
+  assert.equal((shown.split("`").length >> 1) + +shown.match(/and (\d+) more/)[1], 50);
   assert.ok(suggest(full, "").length <= 25);
 });
 
