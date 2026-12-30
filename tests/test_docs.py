@@ -12,7 +12,7 @@ TRACKER = (ROOT / "scripts" / "track.py").read_text()  # read, never imported: t
 
 GUIDES = [ROOT / "README.md", ROOT / "AGENTS.md", *sorted((ROOT / "docs").glob("*.md"))]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
-CODE = "".join(p.read_text() for p in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "site").glob("*.html"), *(ROOT / "docs").glob("*.py"), *(ROOT / "discord").glob("*.*"), *WORKFLOWS])
+CODE = "".join(p.read_text() for p in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "site").glob("*.html"), *(ROOT / "docs").glob("*.py"), *WORKFLOWS])
 FOLDERS = [ROOT / f for f in (".", "data", "docs", "site", "scripts", "tests", ".github", ".github/workflows")]
 
 
