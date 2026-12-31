@@ -28,10 +28,10 @@ In `history.json`, each stat is a list of `[index into times, value]`, written o
 | `moves.json` | Who moved between alliances |
 | `joined.json` | How many of today's members joined on each date, from stfc.pro |
 | `ops.json` | How many players in an alliance are at each ops level, one row a day |
-| `ops_base.json` | The levels that `ops.json` compares with |
+| `ops_base.json` | Everyone's level, alliance and name, which `ops.json` compares with |
 
 - **`smaller.json`** lists people as `[name, level, power, max power]`. `gone` holds who has dropped off a list in the last three days. Smaller alliances have a folder in `alliances/` too, with at most one point a day.
-- **`ops.json`** also has who joined, left or levelled up since the day before: `moved` is `"50>51": 1`. Levels are stored, not grades; `GRADES` in `site/index.html` says where each grade begins.
+- **`ops.json`** also has who joined, left or levelled up since the day before: `moved` is `"50>51": 1`. `who` names them as `[player, name, level before, level now, alliance]`, with nothing before for someone who joined and nothing now for someone who left; names are kept for 90 days, counts for good. Levels are stored, not grades; `GRADES` in `site/index.html` says where each grade begins.
 - **`moves.json`** has `places`, each player's last known alliance, and `moves`, which lists `from` and `to`:
 
 | Value | Meaning |

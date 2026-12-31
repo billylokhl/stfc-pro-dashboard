@@ -71,7 +71,7 @@ HISTORY = {
 STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "https://stfc.pro/alliances/1"}, "data_as_of": at(12), "tracking_since": at(1),
          "members": {n: {"name": n, "level": 65 if n == "Dipped" else 50, "rank": "Agent", "power": 5, "joined": "2027-01-11" if n == "Recent" else "2025-01-01", "stale": False, "title": "", "stats": {"streak": 5 if n == "Streaky" else 0}} for n in HISTORY}}
 # 20 of the 60 players on the server are in an alliance. Yesterday one of the G5 players was still at ops 50.
-OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
+OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {"70": 1}, "who": [["21", "Climber", 50, 55, 2], ["19", "Goner", 70, None, 7], ["23", "Inside", 51, 52, 2]]}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
 SERVER_HISTORY = [{"date": d, "servers": {"63": [n, 28.0, 1000, 1, 1]}} for d, n in (("2026-12-20", 40), ("2027-01-05", 55), ("2027-01-11", 60), ("2027-01-12", 60))]
 CHANGES = [[at(4), "level", "9", "Old", 41, 40, None, 1], [at(11), "level", "8", "Up", 51, 50, None, 2], [at(12), "name", "7", "New", 50, "Before", None, 1]]
@@ -135,10 +135,13 @@ def check_grades(browser):
     page.wait_for_selector("#glist .gain")
     rows = page.evaluate("""() => [...document.querySelectorAll("#glist > .gain")].map(r => [r.querySelector(".who b").textContent, r.querySelector(".num b").textContent, r.querySelector(".num .small").textContent, r.querySelector(".why")?.textContent || "", r.querySelector(".gradebar").style.width])""")
     same("Each grade", rows, [  # shares are of all 60; bars are against the longest, 40
-        ["G7", "0", "0%", "", "0%"], ["G6", "4", "7%", "", "10%"],
+        ["G7", "0", "0%", "", "0%"], ["G6", "4", "7%", "1 left", "10%"],
         ["G5", "8", "13%, +1", "1 moved up from G4", "20%"], ["G4", "8", "13%, −1", "1 moved up to G5", "20%"],
         ["G3", "0", "0%", "", "0%"], ["G2", "0", "0%", "", "0%"], ["G1", "0", "0%", "", "0%"],
         ["Not known", "40", "67%", "", "100%"]])  # 60 less 20
+    for grade, want in ((6, [["Goner [TINY]", "Left at ops 70"]]), (5, [["Climber [BIG]", "Ops 50→55"]]), (4, [["Climber [BIG]", "Ops 50→55"]])):
+        page.evaluate("g => { gradeOpen = g; drawPopulation(); }", str(grade))  # a rise within a grade isn't listed
+        same(f"Who changed grade {grade}", page.evaluate("[...document.querySelectorAll('#gwho li .brief > div')].map(d => [...d.children].map(n => n.textContent.trim()))"), want)
     # 60 x 28 = 1,680 levels in all. The 20 we see have 280 + 400 + 440 = 1,120. That leaves 560 for 40 people: 14 each.
     same("Level of those not known", "about ops 14," in page.locator("#gwhy").text_content(), True)
     page.context.close()
