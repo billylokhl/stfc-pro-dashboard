@@ -765,7 +765,7 @@ function drawLog() {
   const inPeriod = events.filter(e => new Date(e.time) >= since);
   $("types").replaceChildren(...Object.keys(KIND).map(k => {
     const n = k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length;
-    const b = el("button", "", `${KIND[k]} ${n}`); b.type = "button"; b.setAttribute("aria-pressed", k === kind);
+    const b = el("button", "", `${KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${n})`)); b.setAttribute("aria-pressed", k === kind);
     b.onclick = () => { kind = k; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
     return b;
   }));
