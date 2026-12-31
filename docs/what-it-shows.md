@@ -112,6 +112,7 @@ Players without an alliance aren't covered. Small alliances are read about once 
 
 "Who moved where" shows who went where, each alliance's gains and losses, and every move.
 
+- **Select a band** to light it up and see who moved, with their ops, power and date. "Every move" further down then lists only those players, until you select the band again or close the box.
 - **Every move** has a timeline for each player: which alliances they were in, when they had none, and what isn't known.
 - **"Elsewhere"** means we hadn't seen them in an alliance on this server.
 - Someone who leaves is looked up on their own page for up to three days. If they still have no alliance, or can't be found, that is what is recorded.

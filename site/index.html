@@ -270,6 +270,9 @@ section h2:focus { outline: none; }
 .link svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .band { fill: var(--mark); opacity: .38; } .band.homemark { fill: var(--home); opacity: .5; } .on .band { opacity: .85; }
 .hits path { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.flowbox { position: relative; } .mover { margin-bottom: .35rem; overflow-wrap: anywhere; } .mover:last-child { margin: 0; } .mover .small { display: block; margin: 0; color: inherit; opacity: .8; }
+#mband { position: absolute; z-index: 2; width: max-content; max-width: min(16rem, 100%); background: var(--ink); color: var(--bg); padding: .5rem 2.4rem .6rem .75rem; border-radius: 4px; font-size: .9rem; box-shadow: 0 2px 10px #0006; }
+#mband button { border: 0; padding: .2rem 0; background: none; color: inherit; cursor: pointer; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; } #mband .shutter { position: absolute; top: 0; right: 0; width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.3rem; line-height: 1; text-decoration: none; }
 .hits path, .band { cursor: pointer; } .picked .band { opacity: .9; } .somepicked .col:not(.picked):not(.on) .band { opacity: .14; }
 .chosen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; font-weight: 600; }
 .node { fill: var(--muted); } .node.homemark { fill: var(--home); }
@@ -532,7 +535,8 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="controls range" id="mdates" hidden>
           <label for="mfrom">From</label><input id="mfrom" type="date"><label for="mto">to</label><input id="mto" type="date"><span class="hint" id="mhint" role="status"></span>
         </div>
-        <div class="chart" id="mflow"></div>
+        <div class="flowbox"><div class="chart" id="mflow"></div><div id="mband" role="status" hidden></div></div>
+        <p class="count" id="mpick">Select a band to see who moved.</p>
         <p class="key" id="mkey"><span><i></i>Between other alliances</span><span><i class="h"></i><span id="mours"></span></span></p>
         <p class="count" id="melse" hidden>Elsewhere means we hadn't seen them in an alliance on this server. They may have had none, come from another server, or be new to the game. Until late December 2026 it could also mean a small alliance, because we didn't read those yet.</p>
         <div class="part" id="net-gains">
@@ -716,9 +720,9 @@ function mount(box, s, marks, { byX = true, start = 0, onShape = false } = {}) {
   let at = Math.max(0, start);
   s.classList.add("marks");
   const show = m => {
-    hideTip(); m.g.classList.add("on");
+    hideTip(); if (m.quiet) return; m.g.classList.add("on");
     const tip = $("tip"), r = m.g.getBoundingClientRect();
-    tip.replaceChildren(el("b", "", m.title), m.text); tip.hidden = false;
+    tip.replaceChildren(...(m.body ? m.body() : [el("b", "", m.title), m.text])); tip.hidden = false;
     tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
     tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
   };
@@ -2526,9 +2530,16 @@ async function drawMoves() {
   drawArrivals(); drawServerLog();
 }
 // Bands from the alliances people left, on the left, to those they joined, on the right.
+let bandAt = null, hushed = ""; // where the chosen band was pressed, and one just put back, which stays plain until the mouse leaves it
+function movers(list, links) { // who a band stands for, with what the chart can't say
+  const rows = list.slice(0, 6).map(m => {
+    const row = el("div", "mover"); row.append(links ? playerLink(m.player, m.name) : el("b", "", m.name || "Unknown"), el("span", "small", [m.level && `Ops ${m.level}`, m.power && `${big(m.power)} power`, monthDay(+new Date(m.time))].filter(Boolean).join(", "))); return row;
+  });
+  if (list.length > 6) rows.push(el("div", "mover", `and ${list.length - 6} more`)); return rows;
+}
 function drawFlow(moved) {
   const box = $("mflow"), W = box.clientWidth; if (!W) return;
-  if (!moved.length) { box.replaceChildren(); return; }
+  if (!moved.length) { box.replaceChildren(); $("mband").hidden = $("mpick").hidden = true; return; }
   const size = m => moveBy === "power" ? m.power || 0 : 1, fmt = v => moveBy === "power" ? big(v) : whole(v), links = {}, sides = { from: {}, to: {} };
   for (const m of moved) {
     const a = moveEnd(m, "from"), b = moveEnd(m, "to"), l = links[a.key + ">" + b.key] ??= { a, b, v: 0, list: [] };
@@ -2553,7 +2564,7 @@ function drawFlow(moved) {
     if (key(l) === moveRoute) g.classList.add("picked");
     g.append(svg("path", { class: "band" + (isOurs(l.a) || isOurs(l.b) ? " homemark" : ""), d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}V${y2 + h}C${mid} ${y2 + h} ${mid} ${y1 + h} ${x1} ${y1 + h}Z` }));
     const names = l.list.map(m => m.name), full = p => p.name ? `${p.text} ${p.name}` : p.text;
-    marks.push({ x: mid, y: (y1 + y2 + h) / 2, g, hit, key: key(l), title: `${full(l.a)} to ${full(l.b)}, ${moveBy === "power" ? fmt(l.v) + " power, " : ""}${plural(l.list.length, "player", "players")}`, text: names.slice(0, 8).join(", ") + (names.length > 8 ? ` and ${names.length - 8} more. Select to see everyone.` : "") });
+    marks.push({ x: mid, y: (y1 + y2 + h) / 2, g, hit, key: key(l), list: l.list, get quiet() { return this.key === moveRoute || this.key === hushed; }, body: () => movers(l.list), title: `${full(l.a)} to ${full(l.b)}, ${moveBy === "power" ? fmt(l.v) + " power, " : ""}${plural(l.list.length, "player", "players")}`, text: names.slice(0, 8).join(", ") + (names.length > 8 ? ` and ${names.length - 8} more. Select to see everyone.` : "") });
     s.append(g);
   }
   for (const [list, x, anchor, tx] of [[L, pad, "end", pad - 8], [R, W - pad - bar, "start", W - pad + 8]]) for (const n of list) {
@@ -2562,13 +2573,23 @@ function drawFlow(moved) {
   }
   if (moveRoute) s.classList.add("somepicked");
   mount(box, s, marks, { onShape: true, start: Math.max(0, marks.findIndex(m => m.key === moveRoute)) });
+  // The band chosen keeps its players beside it, in a box that stays with the chart. Where they went from and to is on the chart already.
+  const picked = marks.find(m => m.key === moveRoute), pin = $("mband"); $("mpick").hidden = false; pin.hidden = !picked; if (!picked) pin.replaceChildren();
+  if (picked) {
+    const shut = el("button", "shutter", "\u00d7"), more = el("button", "", "See their moves"), spot = bandAt?.W === W ? bandAt : { x: picked.x, y: picked.y };
+    shut.type = more.type = "button"; shut.setAttribute("aria-label", "Close");
+    shut.onclick = () => { moveRoute = ""; drawMoves(); $("mflow").querySelector("[tabindex='0']")?.focus({ preventScroll: true }); };
+    more.onclick = () => $("move-list").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+    pin.replaceChildren(...movers(picked.list, true), more, shut);
+    pin.style.left = Math.max(0, Math.min(spot.x - pin.offsetWidth / 2, W - pin.offsetWidth)) + "px"; pin.style.top = spot.y + 18 + "px";
+  }
   for (const m of marks) {
     m.g.setAttribute("role", "button"); m.g.setAttribute("aria-pressed", m.key === moveRoute);
-    const choose = () => {
-      moveRoute = m.key === moveRoute ? "" : m.key; $("msearch").value = $("mwho").value = ""; hideTip(); drawMoves();
-      if (moveRoute) requestAnimationFrame(() => $("move-list").scrollIntoView({ block: "nearest" }));
+    const choose = e => {
+      const at = box.getBoundingClientRect(); bandAt = e?.clientX ? { x: e.clientX - at.left, y: e.clientY - at.top, W } : null;
+      hushed = m.key === moveRoute ? m.key : ""; moveRoute = hushed ? "" : m.key; $("msearch").value = $("mwho").value = ""; hideTip(); drawMoves();
     };
-    m.g.onclick = m.hit.onclick = choose;
+    m.g.onclick = m.hit.onclick = choose; m.g.onpointerleave = m.hit.onpointerleave = () => { hushed = ""; };
     m.g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } };
   }
 }
