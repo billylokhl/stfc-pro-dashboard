@@ -289,9 +289,8 @@ def check_log_words(browser):
       const log = document.querySelector("#log ul").appendChild(Object.assign(document.createElement("li"), { className: "moved" })); log.append(changeIcon({ type: "moved" }));
       return [[".level", ".rank:not(.down)", ".joined", ".moved", ".name", ".left", ".rank.down"].map(c), getComputedStyle(i).color]; }""")
     gold, promoted, green, blue, gray, red, demoted = icons[0]
-    same("A rise in ops and a promotion share a color", gold, promoted)
     same("Leaving and a demotion share a color", red, demoted)
-    same("Gold, green, blue, gray and red differ, and none is the highlight's orange", len({gold, green, blue, gray, red, icons[1]}), 6)
+    same("Gold, purple, green, blue, gray and red differ, and none is the highlight's orange", len({gold, promoted, green, blue, gray, red, icons[1]}), 7)
     page.evaluate("drawLog()")
     ranks = page.evaluate("RANKS")
     same("Words in an alliance's changes", page.eval_on_selector_all("#log .what", "l => l.map(x => x.textContent)"),

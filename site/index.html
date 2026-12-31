@@ -159,7 +159,7 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 .log b, td.name { overflow-wrap: anywhere; font-weight: 600; }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .log :is(.level, .rank):not(.down) > svg { stroke: light-dark(#4a3600, #f7d74e); overflow: visible; } .log .halo { stroke: none; } .log :is(.level, .rank):not(.down) .halo { stroke: light-dark(#ffcf33, transparent); stroke-width: 8.5; } .moved svg { stroke: var(--mark); } .rank.down svg { stroke: var(--bad); } .name svg, .level.down svg { stroke: var(--muted); }
+.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .log .level:not(.down) > svg { stroke: light-dark(#ffc61a, #f7d74e); overflow: visible; } :root[data-theme=light] .log .level:not(.down) > svg { stroke-width: 3.4; } .log .edge { stroke: none; } .log .level:not(.down) .edge { stroke: light-dark(#4a3600, transparent); stroke-width: 6; } .moved svg { stroke: var(--mark); } .rank svg { stroke: light-dark(#8b35c9, #c792f7); } .rank.down svg { stroke: var(--bad); } .name svg, .level.down svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { margin-top: 1rem; } .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps > * { margin: 0; }
 #formertable th { color: var(--muted); }
@@ -807,7 +807,7 @@ const changeTime = (t, exact) => { const n = el("time", "", t.toLocaleTimeString
 function changeIcon(e) {
   const i = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" });
   const d = e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : wasDemoted(e) ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type];
-  i.append(svg("path", { class: "halo", d }), svg("path", { d })); return i;
+  i.append(svg("path", { class: "edge", d }), svg("path", { d })); return i;
 }
 // Changes are newest first, so there is no period to choose: a button adds older ones, about a day's worth for the whole server.
 // A planet always opens the player's page on stfc.pro, and so does a name that opens nothing here. Accounts we know are gone have no page.
