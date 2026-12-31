@@ -192,6 +192,18 @@ def check_moves(browser):
     page.context.close()
 
 
+def check_server_time(browser):
+    """A period longer than our record says so, because its columns are the same as All time's."""
+    page = visit(browser, "servers")
+    page.wait_for_selector("#ucolumns .col")
+    said = []
+    for text in ("30 days", "All time"):
+        page.click(f'#uspan button:text-is("{text}")')
+        said.append("isn't a full 30 days yet" in page.text_content("#ucount"))
+    same("Every server says when a period isn't full", said, [True, False])
+    page.context.close()
+
+
 def check_highlight(browser):
     """One alliance is orange on our server's tab: the one last chosen, or ours."""
     marked = """() => { const names = q => [...new Set([...document.querySelectorAll(q)].map(n => (n.closest(".gain, tr, .lines") || n).textContent.match(/BIG|US|TWO/)?.[0]))];
@@ -269,7 +281,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_server_time,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
