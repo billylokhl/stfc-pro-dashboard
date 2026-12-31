@@ -662,31 +662,28 @@ class Tracker(unittest.TestCase):
 
     def test_visit_details(self):
         day = lambda d, **hours: {"day": d, "hourly": [hours.get(f"h{h}", 0) for h in range(24)]}
-        tabs = [{"path": "/alliance", "event": False, "count": 7, "stats": [day("2026-12-30", h23=3), day("2026-12-31", h15=4)]}, {"path": "/servers", "event": False, "count": 2, "stats": [day("2026-12-31", h15=2)]}]
-        answers = {"me": {"user": {"settings": {"timezone": "US.America/New_York"}}}, "stats/sizes": {"stats": [{"id": k, "count": n} for k, n in (("phone", 5), ("tablet", 1), ("desktop", 2), ("desktophd", 1), ("unknown", 0))]}}
+        # The account is in New York, five hours behind UTC, which only the finished days give away.
+        tabs = [{"path": "/alliance", "event": False, "count": 13, "stats": [day("2026-12-29", h18=6, h19=1), day("2026-12-30", h23=3), day("2026-12-31", h15=4)]},
+                {"path": "/servers", "event": False, "count": 2, "stats": [day("2026-12-31", h15=2)]}, {"path": "/made-up", "event": False, "count": 50, "stats": [day("2026-12-31", h9=50)]},
+                {"path": "error: x (line 3)", "event": True, "count": 2, "stats": [{**day("2026-12-30"), "daily": 2}]}, {"path": "other", "event": True, "count": 9, "stats": []}]
+        sizes = {"stats": [{"id": k, "count": n} for k, n in (("phone", 5), ("tablet", 1), ("desktop", 2), ("desktophd", 1), ("unknown", 0))]}
+        track.save(track.VISITS, {"read_at": "2026-12-31T21:00:00Z", "settled": "2026-12-30", "days": {d: {"Alliances": n, "Server 63": 0, "Servers": 0} for d, n in (("2026-12-29", 6), ("2026-12-30", 1))}})
         asked, real = [], track.ask_goatcounter
-        def answer(what, key):
-            asked.append(what)
-            if what.startswith("stats/hits"):
-                return {"hits": tabs if "include_paths" in what else [*tabs, {"path": "error: x (line 3)", "event": True, "count": 2, "stats": []}, {"path": "other", "event": True, "count": 9, "stats": []}]}
-            return answers[what.split("?")[0]]
-        track.ask_goatcounter = answer
+        track.ask_goatcounter = lambda what, key: asked.append(what) or (sizes if what.startswith("stats/sizes") else {"hits": tabs})
         try:
             detail = track.record_visit_details("2026-12-31T21:00:00Z", "k")
-            self.assertEqual(detail["hours"], {"2026-12-31T04": [3, 0, 0], "2026-12-31T20": [4, 0, 2]})  # New York is five hours behind UTC
+            hours = {"2026-12-29T23": [6, 0, 0], "2026-12-30T00": [1, 0, 0], "2026-12-31T04": [3, 0, 0], "2026-12-31T20": [4, 0, 2]}
+            self.assertEqual(detail["hours"], hours)
             self.assertEqual((detail["sizes"], detail["errors"]), ({"phone": 5, "tablet": 1, "computer": 3, "unknown": 0}, 2))
             self.assertNotIn("x (line", track.VISITS.read_text())  # what an error said stays private
             asked.clear()
             track.record_visit_details("2026-12-31T22:00:00Z", "k")
             self.assertEqual(asked, [])  # not again so soon
-            track.record_visit_details("2027-01-02T01:00:00Z", "k")
-            tabs[:] = [{"path": "/our-server", "event": False, "count": 1, "stats": [day("2027-02-01", h10=1)]}]
-            again = track.record_visit_details("2027-02-01T22:00:00Z", "k")
-            self.assertEqual((again["since"], again["hours"]), ("2027-01-05", {"2026-12-31T04": [3, 0, 0], "2026-12-31T20": [4, 0, 2], "2027-02-01T15": [0, 1, 0]}))  # settled hours stay, and nothing is added twice
-            answers["me"] = {}
+            self.assertEqual(track.record_visit_details("2027-01-02T01:00:00Z", "k")["hours"], hours)  # nothing is added twice
+            tabs[0]["stats"] = [day("2026-12-29", h12=7)]  # hours that no time zone makes fit
             with self.assertRaises(track.CheckError):
-                track.record_visit_details("2027-02-02T22:00:00Z", "k")
-            self.assertEqual(track.load(track.VISITS, {})["detail"]["since"], "2027-01-05")  # the last good one stays
+                track.record_visit_details("2027-01-03T22:00:00Z", "k")
+            self.assertEqual(track.load(track.VISITS, {})["detail"]["hours"], hours)  # the last good ones stay
         finally:
             track.ask_goatcounter = real
 
