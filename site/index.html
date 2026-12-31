@@ -51,6 +51,7 @@ h1, h2 { font-stretch: 80%; font-weight: 600; line-height: 1.1; margin: 0; text-
 h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); }
 h2 { font-size: 1.5rem; }
 /* Every alliance, one tap away. */
+@media (max-width: 34rem) { #teams { display: none; } }
 .teams { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.5rem 0 1.5rem; }
 .teams a { display: grid; place-items: center; min-width: 3rem; min-height: 2.25rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 4px; text-decoration: none; font-weight: 600; font-size: .95rem; }
 .teams a:hover { border-color: var(--muted); } .teams a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
@@ -325,7 +326,7 @@ th:last-child, td:last-child { padding-right: 0; }
 td.date { white-space: nowrap; }
 .planet { flex: none; vertical-align: middle; }
 .log .planet { margin-right: .5rem; } .brief { display: flex; align-items: center; } .brief > div { display: flex; flex-wrap: wrap; gap: 0 .9rem; min-width: 0; } .brief .what { color: var(--muted); } .brief .to { margin: 0 .35rem; } .brief .tag { color: var(--muted); white-space: nowrap; } .brief .tag.ours { color: var(--home); font-weight: 600; }
-@media (max-width: 34rem) { .brief > div { display: block; } .brief .what { font-size: .9rem; } #slog .day { margin-top: 1rem; } }
+@media (max-width: 34rem) { .brief > div { display: block; } .brief .what { font-size: .9rem; } :is(#log, #slog) .day { margin-top: 1rem; } }
 .who { display: flex; align-items: center; gap: .65rem; }
 .about .planet { margin-right: 1rem; }
 .name button, .gain button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
@@ -793,6 +794,11 @@ function changeIcon(e) {
   i.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : wasDemoted(e) ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] })); return i;
 }
 // Changes are newest first, so there is no period to choose: a button adds older ones, about a day's worth for the whole server.
+const arrowTo = () => { const n = el("span", "to", "\u2192"); n.setAttribute("role", "img"); n.setAttribute("aria-label", "to"); return n; };
+function changeRow(e, t, who, what) { // the player, then what changed: one line, or two on phones
+  const li = el("li", e.type), text = el("div", "brief"), words = el("div"), a = el("div"), b = el("div", "what"); a.append(...who); b.append(...what);
+  words.append(a, b); text.append(planetImg(e.id, 24), words); li.append(changeIcon(e), text, changeTime(t, e.time)); return li;
+}
 const FIRST = 10, STEP = 20;
 let logSize = FIRST, logOf;
 function moreChanges(size, total, draw) {
@@ -821,12 +827,10 @@ function drawLog() {
   for (const e of shown.slice(0, logSize)) {
     const t = new Date(e.time), label = dayLabel(t);
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
-    const li = el("li", e.type), text = el("span"), demoted = wasDemoted(e);
-    const known = RANKS.includes(e.from) && RANKS.includes(e.to);
-    if (e.type === "name") text.append(planetImg(e.id, 24), `${e.from} is now `, el("b", "", e.name));
-    else if (e.type === "rank") text.append(planetImg(e.id, 24), el("b", "", e.name), ` ${known ? demoted ? "demoted" : "promoted" : "moved"} from ${e.from} to ${e.to}`);
-    else text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
-    li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
+    const known = RANKS.includes(e.from) && RANKS.includes(e.to), first = { joined: e.returning ? "Rejoined" : "Joined", left: "Left" }[e.type];
+    const what = e.type === "name" ? [`was ${e.from}`] : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)]
+      : e.type === "rank" ? [`${known ? wasDemoted(e) ? "Demoted" : "Promoted" : "Moved"}: ${e.from}`, arrowTo(), e.to] : [`${first} at ops ${e.level}`];
+    list.append(changeRow(e, t, [el("b", "", e.name)], what));
   }
   $("log").replaceChildren(...out, ...moreChanges(logSize, shown.length, n => { logSize = n; drawLog(); }));
 }
@@ -847,15 +851,14 @@ function drawServerLog() {
     const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
     const a = el(known ? "a" : "span", "tag" + (String(id) === lit() ? " ours" : ""), `[${tag.tag}]`); if (known) { a.href = hashFor("alliance", id); a.title = tag.name || ""; } return a;
   };
-  const end = p => p.id && p.key !== "server" ? place(p.id) : p.text, arrow = () => { const n = el("span", "to", "\u2192"); n.setAttribute("role", "img"); n.setAttribute("aria-label", "to"); return n; };
+  const end = p => p.id && p.key !== "server" ? place(p.id) : p.text;
   let day, list;
   for (const e of shown.slice(0, serverLogSize)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
-    const li = el("li", e.type), text = el("div", "brief"), words = el("div"), who = el("div"), what = el("div", "what"); who.append(el("b", "", e.name));
-    if (e.type === "moved") what.append(end(moveEnd(e.move, "from")), arrow(), end(moveEnd(e.move, "to")));
-    else { who.append(" ", place(e.a)); what.append(...(e.type === "name" ? [`was ${e.from}`] : [e.type === "level" ? `Ops ${e.from}` : e.from, arrow(), String(e.type === "level" ? e.level : e.to)])); }
-    words.append(who, what); text.append(planetImg(e.id, 24), words);
-    li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
+    const who = [el("b", "", e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
+      : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [e.from, arrowTo(), String(e.to)];
+    if (e.type !== "moved") who.push(" ", place(e.a));
+    list.append(changeRow(e, t, who, what));
   }
   if (!shown.length) out.push(el("p", "empty", "No changes of this type yet."));
   $("slog").replaceChildren(...out, ...moreChanges(serverLogSize, shown.length, n => { serverLogSize = n; drawServerLog(); }));
@@ -1091,6 +1094,8 @@ function drawSmalls() {
   const list = Object.keys(smaller).filter(isSmall).map(id => ({ ...smaller[id], id, n: Object.keys(smaller[id].members).length, power: Object.values(smaller[id].members).reduce((n, m) => n + m[2], 0) })).sort((a, b) => b.power - a.power);
   const has = page === "alliance" && list.length > 0, few = list.filter(a => a.n > 1), ones = list.filter(a => a.n < 2), missing = smallListed - list.length;
   const b = $("smallbtn"); if (b) { b.hidden = !has; b.setAttribute("aria-expanded", smallOpen); }
+  const menu = $("pickalliance"); menu.querySelector("[value=small]")?.remove(); // on phones, which don't show the buttons, the menu opens them
+  if (has && phone.matches) menu.append(new Option(smallOpen ? "Hide small alliances" : "Small alliances\u2026", "small"));
   $("smalls").hidden = !has || !smallOpen; if ($("smalls").hidden) return;
   const focused = document.activeElement?.closest("#smalls") && (document.activeElement.dataset.id || "ones");
   const link = a => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", a.id); n.dataset.id = a.id; n.title = `${a.name}, ${plural(a.n, "member", "members")}, ${big(a.power)} power`; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}, ${plural(a.n, "member", "members")}`); if (a.id === chosen) n.setAttribute("aria-current", "page"); return n; };
@@ -1117,6 +1122,7 @@ function drawPicker() {
   const now = lit(), key = list.map(([id, a]) => id + a.tag).join(); // kept in place when nothing changed, so the keyboard doesn't lose its spot
   if ($("teams").dataset.key !== key) { $("teams").dataset.key = key; $("teams").replaceChildren(...list.map(([id, a]) => { const n = el("a", "", a.tag || a.name); n.href = hashFor("alliance", id); n.dataset.id = id; n.title = a.name; n.setAttribute("aria-label", `${a.tag ? `[${a.tag}] ` : ""}${a.name}`); return n; })); const b = el("button", "plain", "Small alliances"); b.id = "smallbtn"; b.type = "button"; b.append(drawn("M6 15l6-6 6 6")); b.setAttribute("aria-controls", "smalls"); b.onclick = () => { smallOpen = !smallOpen; drawSmalls(); }; $("teams").append(b); }
   for (const n of $("teams").querySelectorAll("a")) if (n.dataset.id === now) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
+  drawSmalls();
 }
 function drawPage() {
   const target = document.getElementById(linked().id);
@@ -2659,7 +2665,7 @@ async function load(everything = onRoster()) {
   const all = await Promise.all([tiny ? get(at + "state").catch(() => null) : get(at + "state"), ...[everything && at + "events", "servers", "server_history", everything && !showing && "former", everything && at + "history", everything && !showing && "past_power"].map(may)]);
   if (turn !== loading) return;
   const focused = document.activeElement?.dataset?.id; let past;
-  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny; if (tiny) { allSmall = false; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
+  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny && !phone.matches; if (tiny) { allSmall = false; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
   bare = tiny && !all[0]; if (bare) all[0] = smallState(showing); // not read since we began keeping full rosters
   chosen = showing; ownCheck = check; lastCheck = check?.checked_at; partial = !everything;
   [state, events, serverData, serverHistory, former, history, past] = all;
@@ -2753,8 +2759,11 @@ async function tick() {
   for (const e of ["pointerdown", "focus"]) $("quickpick").addEventListener(e, noteSpot);
   $("quickpick").onchange = e => { if (!noted) noteSpot(); spot = noted; noted = null; if (spot?.id === "small-roster") spot.id = "roster"; location.hash = hashFor(spot?.id || "alliance", e.target.value); };
   $("litpick").onchange = e => { location.hash = hashFor("moves", e.target.value === ours ? null : e.target.value); };
-  $("pickalliance").onchange = e => { location.hash = hashFor("alliance", e.target.value); };
-  phone.addEventListener("change", () => { drawLog(); drawProgress(); drawActivity(); drawRoster(); });
+  $("pickalliance").onchange = e => {
+    if (e.target.value !== "small") { location.hash = hashFor("alliance", e.target.value); return; }
+    e.target.value = chosen || ours; smallOpen = !smallOpen; drawSmalls(); $("smalls").querySelector("a")?.focus();
+  };
+  phone.addEventListener("change", () => { drawSmalls(); drawLog(); drawProgress(); drawActivity(); drawRoster(); });
   addEventListener("scroll", () => { spying ||= requestAnimationFrame(spy); }, { passive: true });
   $("jumps").addEventListener("scroll", fadeJumps, { passive: true });
   new ResizeObserver(() => drawJump()).observe($("main"));
