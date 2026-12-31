@@ -110,12 +110,15 @@ def check(browser, base, view, width, height):
             if page.locator("#srows .picked").count() != 1 or page.locator("#srows .picked .pickrow").get_attribute("data-id") != str(page.evaluate("ranked(rankBy).at(-1).id")):
                 problems.append("picking a bar didn't highlight its row")
         if view == "alliance":  # open one of everything
-            page.click("#pspan button:last-child")
+            if page.locator("#ptime").is_visible():  # phones have menus here
+                page.select_option("#ptime", "custom")
+            else:
+                page.click("#pspan button:last-child")
             page.click("#add")
             for part in ("#slists button", "#aview button:last-child"):  # both views of Activity
                 page.locator(part).first.click()
                 problems += page.evaluate(PROBLEMS)
-            for part in ("#gains", "#rows", "#frows"):
+            for part in ("#gains .gain", "#rows", "#frows"):
                 if page.locator(f"{part} button").count():
                     page.locator(f"{part} button").first.click()
         problems += page.evaluate(PROBLEMS)
