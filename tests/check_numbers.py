@@ -236,7 +236,7 @@ def check_server_changes(browser):
     same("New names", rows(), ["New [US]; was Before"])
     same("Only the highlighted alliance is orange", page.eval_on_selector_all("#slog .tag.ours", "l => l.map(x => x.textContent)"), ["[US]"])
     page.click('#stypes button:has-text("Moves")')
-    page.evaluate("serverLogSize = 100; drawServerLog()")
+    page.evaluate("sizes.slogmore = Infinity; drawServerLog()")
     # Straight changed alliance between two checks, so it has one row. Gap was seen without an alliance
     # in between, from the 7th to the 9th, so it has a row for each half. Boomerang came back, which isn't a move.
     got = page.evaluate("""() => [...document.querySelectorAll("#slog li")].map(l => `${l.className} ${l.querySelector(".brief .out, .brief b").textContent} ${l.querySelector(".tag").textContent} ${l.querySelector("time").dateTime.slice(8, 10)}`)""")
@@ -257,7 +257,7 @@ def check_more_changes(browser):
           serverEvents = events.map(e => [e.time, e.type, e.id, e.name, e.level, e.from, null, ours]); moveLog = null; drawLog(); drawServerLog(); }""")
         seen = lambda: [page.locator(f"{log} li").count(), page.eval_on_selector_all(f"{log} .steps > *", "l => l.map(x => x.textContent)")]
         same(f"Newest first, {name}", page.locator(f"{log} li .out").first.text_content(), "P36")
-        same(f"Changes to begin with, {name}", seen(), [10, ["Show 20 more", "10 of 37"]])
+        same(f"Changes to begin with, {name}", seen(), [10, ["Show 20 more", "Show all 37", "10 of 37"]])
         page.click(f"{log} .more")
         same(f"Changes after one press, {name}", seen(), [30, ["Show 7 more", "Show fewer", "30 of 37"]])
         page.click(f"{log} .more")
@@ -266,6 +266,31 @@ def check_more_changes(browser):
         page.click(f'{types} button:has-text("Ops")')
         same(f"Another type starts again, {name}", seen(), [10, ["Show 14 more", "10 of 24"]])
         page.context.close()
+
+
+def check_long_lists(browser):
+    """Every long list has the same buttons: 20 more, all of them, and back to the start."""
+    page = visit(browser, "alliance")
+    page.wait_for_selector("#gains .gain")
+    page.evaluate("""() => { window.rows = 0; window.host = document.createElement("div"); document.querySelector("main").append(host);
+      window.again = total => { const n = Math.min(sizeOf("trial", total), total); rows = n; host.replaceChildren(moreRows("trial", total, n, () => again(total), 10, document.createElement("div"))); }; }""")
+    seen = lambda: page.evaluate("[rows, ...[...host.querySelectorAll('button')].map(b => b.textContent)]")
+    press = lambda text: page.evaluate("t => [...host.querySelectorAll('button')].find(b => b.textContent === t).click()", text)
+    page.evaluate("again(83)")
+    same("A long list to begin with", seen(), [10, "Show 20 more", "Show all 83"])
+    press("Show 20 more")
+    same("After 20 more", seen(), [30, "Show 20 more", "Show all 83", "Show fewer"])
+    press("Show all 83")
+    same("After all of them", seen(), [83, "Show fewer"])
+    press("Show fewer")
+    same("Back to the start", seen(), [10, "Show 20 more", "Show all 83"])
+    page.evaluate("again(25)")
+    same("With 15 left, one button is enough", seen(), [10, "Show 15 more"])
+    page.evaluate("again(11)")
+    same("No button for a single row", seen(), [11])
+    loose = page.evaluate("[...document.querySelectorAll('button')].filter(b => /^Show (all|first|top|newest|\\d+ more)/.test(b.textContent) && !b.closest('.steps')).map(b => b.textContent)")
+    same("No list with buttons of its own", loose, [])
+    page.context.close()
 
 
 def check_alliance_menu(browser):
@@ -433,7 +458,7 @@ def check_long_moves(browser):
     seen = lambda: page.evaluate("""() => { const t = [...document.querySelectorAll("#mlist li:not(.axis)")].find(l => l.textContent.includes("Gap")).querySelector(".path"); return [t.textContent.replace(/\\s+/g, " "), document.querySelectorAll("#mlist :is(.trip, .axis)").length]; }""")
     for day, year in (("2027-07-31T12:00:00Z", ""), ("2028-02-01T12:00:00Z", ", 2027")):
         page.clock.set_fixed_time(day)
-        page.evaluate("moveSpan = '0'; allMoves = true; drawMoves()")
+        page.evaluate("moveSpan = '0'; sizes.mmore = Infinity; drawMoves()")
         page.wait_for_timeout(100)
         same(f"Dates in place of bars on {day[:10]}", seen(), [f"[BIG] Big until Jan 7{year} \u2192 No alliance Jan 7 \u2013 9{year} \u2192 [TWO] Two since Jan 9{year}", 0])
     page.context.close()
@@ -622,7 +647,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_underlines,), (check_bands,), (check_clear_of_finger,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_long_lists,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_underlines,), (check_bands,), (check_clear_of_finger,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

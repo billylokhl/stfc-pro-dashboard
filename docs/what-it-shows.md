@@ -133,6 +133,6 @@ The Servers tab compares every US server on [stfc.pro/servers](https://stfc.pro/
 - After a link takes you to another alliance or section, a "Back to …" button at the bottom returns you to the spot you left. Your browser's Back does the same. Choosing a tab or an alliance yourself hides the button.
 - A player's planet opens their page on stfc.pro. Their name does too, unless it opens their details here, which have a link to stfc.pro inside. Accounts that no longer exist have no link.
 - Point at a chart to see its numbers. On a touch screen, tap it, and tap the same place again to close the box.
-- Long lists open with their first rows and a "Show all" button. Our own alliance or server is always included where the list is of alliances or servers.
+- Long lists open with their first rows. Each press of "Show 20 more" adds to them, and "Show all" opens the whole list at once. Our own alliance or server is always included where the list is of alliances or servers.
 - Each section has an arrow that hides it. The choice is kept in that browser only, and a link or a tap on the bar opens the section anyway.
 - Every section has a Share button that copies a link with the settings chosen there, such as `#activity?quiet=7&days=14`. Links carry settings, not data: "last 7 days" always means the latest 7 days, so use Pick dates to share a fixed period.
