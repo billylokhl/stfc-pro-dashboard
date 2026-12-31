@@ -615,8 +615,14 @@ class Tracker(unittest.TestCase):
         log = job(0, alliances=15, players=2)
         self.assertEqual((log["runs"][0]["pages"], log["runs"][0]["seconds"], log["problems"]), ({"alliances": 15, "players": 2}, 60, []))
         self.assertFalse(track.THIS_JOB.exists())  # the next job starts from nothing
+        self.assertEqual(log["runs"][0]["found"], 0)  # it read our server and nothing had changed
         self.assertEqual(len(job(1, "others")["runs"]), 1)  # nothing to do, nothing to say
-        self.assertEqual(len(job(2)["runs"]), 2)  # but the main job always shows that it ran
+        track.save(track.CHANGES, [[at(0), "level", "1", "A", 41, 40, None, 1], [at(2), "level", "1", "A", 42, 41, None, 1]])
+        track.save(track.MOVES, {"moves": [{"time": at(2)}, {"time": at(-9)}], "places": {}})
+        log = job(2)
+        self.assertEqual((len(log["runs"]), log["runs"][1]["found"]), (2, None))  # the main job always shows that it ran, though it only published
+        self.assertEqual(job(2, alliances=1)["runs"].pop()["found"], 2)  # one change and one move since it began
+        track.save(track.RUNS, log)
         self.assertIn("refused 1 time", job(3, "others", refused=1)["problems"][0])
         self.assertIn("refused", job(4)["problems"][0])  # the main job's health check sees the others job a run later
         self.assertEqual(job(5)["problems"], [])
@@ -631,7 +637,7 @@ class Tracker(unittest.TestCase):
         self.assertEqual(sum(d["runs"] for d in log["days"].values()), 10)
         track.save(track.HISTORY, {"x": "y" * 21_000_000}, compact=True)
         self.assertIn("grew by 21 MB", job(60)["problems"][0])
-        self.assertEqual(len(job(24 * 40)["runs"]), 1)  # single runs go after two weeks
+        self.assertEqual(len(job(24 * 400)["runs"]), 1)  # single runs go after a year
         self.assertIn("2026-01-10", track.load(track.RUNS, {})["days"])  # days stay
 
     def test_every_request_is_counted(self):

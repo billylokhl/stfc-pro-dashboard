@@ -138,7 +138,7 @@ def check_operations(browser, base, view, width, height):
         page.wait_for_selector("#main:not([hidden])", timeout=15000)
         if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
             problems.append("the page scrolls sideways")
-        if not page.locator("#pages svg").count() or not page.locator("#size svg rect").count() or not page.locator("#runs tr").count():
+        if not page.locator("#pages svg").count() or not page.locator("#size svg rect").count() or not page.locator("#runs .run").count() or not page.locator("#clock circle").count() or page.locator(".meter").count() < 8:
             problems.append("something wasn't drawn")
     except Error as e:
         problems.append("couldn't finish: " + str(e).splitlines()[0])
