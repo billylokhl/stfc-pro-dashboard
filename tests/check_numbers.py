@@ -361,6 +361,27 @@ def check_balance_label(browser):
     page.context.close()
 
 
+def check_taps(browser):
+    """A finger opens a chart's box and a second tap on the same place closes it. In Balance of power anywhere along a line will do, and its name."""
+    tap = """([q, dx, dy]) => { const s = document.querySelector(q), r = s.getBoundingClientRect(), at = { bubbles: true, pointerType: "touch", clientX: r.x + dx, clientY: r.y + dy };
+      const on = s.matches(".marks") ? s : s.closest(".marks") || s; on.dispatchEvent(new PointerEvent("pointerdown", at)); on.dispatchEvent(new PointerEvent("pointerup", at)); on.dispatchEvent(new MouseEvent("click", at)); return $("tip").hidden ? "" : $("tip").firstChild.textContent; }"""
+    page = visit(browser, "moves")
+    page.wait_for_selector("#bchart .own .dot")
+    spots = page.evaluate("""() => { const s = document.querySelector("#bchart svg").getBoundingClientRect(), g = document.querySelector("#bchart .own"), [a, b] = [...g.querySelectorAll(".dot")].map(x => x.getBoundingClientRect()).slice(-2), t = g.querySelector("text").getBoundingClientRect();
+      return [[(a.x + b.x) / 2 + a.width / 2 - s.x, (a.y + b.y) / 2 + a.height / 2 - s.y], [t.x + 12 - s.x, t.y + t.height / 2 - s.y]]; }""")
+    for name, (x, y) in zip(("between two dots", "on its name"), spots):
+        first, second = (page.evaluate(tap, ["#bchart svg", x, y]) for _ in range(2))
+        same(f"Tap on a line {name}, then again", [first.split(",")[0], second], ["[US] Us", ""])
+    page.context.close()
+    for view, chart in (("alliance", "#ladder svg"), ("servers", "#opened svg")):
+        page = visit(browser, view)
+        page.wait_for_selector(chart + ".marks")
+        x, y = page.evaluate("""q => { const s = document.querySelector(q).getBoundingClientRect(), c = document.querySelector(q + " .col .hit").getBoundingClientRect(); return [c.x + c.width / 2 - s.x, c.y + c.height / 2 - s.y]; }""", chart)
+        first, second = (page.evaluate(tap, [chart, x, y]) for _ in range(2))
+        same(f"Tap {chart}, then again", [first != "", second], [True, ""])
+        page.context.close()
+
+
 def check_player_links(browser):
     """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
     page = visit(browser, "moves")
@@ -496,7 +517,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_taps,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
