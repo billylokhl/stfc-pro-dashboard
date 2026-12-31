@@ -291,6 +291,21 @@ def check_log_words(browser):
     page.context.close()
 
 
+def check_jumps(browser):
+    """The bar reaches a section even where the browser drops the smooth scroll, or changing the address moves the page. Chrome on iPhones didn't get there."""
+    drops = "const real = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { if (o?.behavior !== 'smooth') real.call(this, o); };"
+    moves = "const put = window.history.replaceState.bind(window.history); window.history.replaceState = (...a) => { const y = scrollY; put(...a); if (window.ready) setTimeout(() => scrollTo({ top: 0, behavior: 'instant' }), 50); };"
+    for name, broken in (("as usual", ""), ("smooth scroll dropped", drops), ("moved by the new address", moves), ("both", drops + moves)):
+        page = visit(browser, "alliance")
+        page.set_viewport_size({"width": 390, "height": 600})
+        page.wait_for_selector("#gains .gain")
+        page.evaluate(broken + "window.ready = true; 0")
+        page.click('#jumps a[data-to="progress"]')
+        page.wait_for_timeout(2000)
+        same(f"Jump, {name}", page.evaluate("[Math.abs($('progress').getBoundingClientRect().top - $('jump').offsetHeight) < 20, location.hash.split('?')[0]]"), [True, "#progress"])
+        page.context.close()
+
+
 def check_server_period(browser):
     """Summary and Population share one period, whichever of them it is changed in."""
     page = visit(browser, "moves")
@@ -411,7 +426,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

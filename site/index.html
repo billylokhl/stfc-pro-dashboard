@@ -936,9 +936,8 @@ function drawJump() {
       const a = el("a"); a.append(drawn(JUMPS[s.id][1]), JUMPS[s.id][0]); a.dataset.to = s.id;
       a.onclick = e => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-        e.preventDefault(); window.history.replaceState(null, "", a.href);
-        unfold(s); aimed = s.id; const h = s.querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
-        s.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); spy();
+        e.preventDefault(); unfold(s); aimed = s.id; const h = s.querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
+        goTo(s, a.href);
       };
       return a;
     }));
@@ -946,6 +945,23 @@ function drawJump() {
   for (const a of $("jumps").children) a.href = hashFor(a.dataset.to); // keeps the alliance, on every tab
   document.documentElement.style.setProperty("--jump", $("jump").offsetHeight + "px"); spy();
 }
+// Chrome on iPhones can drop a smooth scroll partway, most likely because the address changes at the same time. So the address
+// changes once the page has stopped, and a page that stopped short is put in place at once. Touching it calls all of that off.
+let going = 0;
+function goTo(s, link) {
+  const mine = ++going, there = () => Math.abs(s.getBoundingClientRect().top - parseFloat(getComputedStyle(s).scrollMarginTop)) < 5 || innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  const land = () => { if (!there()) s.scrollIntoView({ behavior: "instant" }); };
+  s.scrollIntoView({ behavior: calm.matches ? "instant" : "smooth" }); spy();
+  let last = scrollY, still = 0;
+  const check = setInterval(() => {
+    if (mine !== going) return clearInterval(check);
+    if (Math.abs(scrollY - last) > 1) { last = scrollY; still = 0; return; }
+    if (++still < 2 && !there()) return;
+    clearInterval(check); land(); window.history.replaceState(null, "", link);
+    setTimeout(() => { if (mine === going) land(); }, 250); // in case the new address moved it
+  }, 100);
+}
+for (const e of ["touchstart", "wheel", "keydown", "pointerdown"]) addEventListener(e, () => { going++; }, { passive: true, capture: true });
 function fadeJumps() { const b = $("jumps"); b.classList.toggle("cutl", b.scrollLeft > 4); b.classList.toggle("cutr", b.scrollLeft < b.scrollWidth - b.clientWidth - 4); }
 // Marks the section being read: the last one whose top has reached the bar.
 // The section being read: the one just jumped to, while it still sits where the jump put it, or else the one filling most of the screen.
