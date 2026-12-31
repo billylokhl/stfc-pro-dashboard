@@ -204,6 +204,21 @@ def check_server_time(browser):
     page.context.close()
 
 
+def check_redraws(browser):
+    """The Servers charts are drawn again for a new width, but not a new height, which could swallow a click that was under way."""
+    page = visit(browser, "servers")
+    page.wait_for_selector("#ranking .col")
+    page.wait_for_timeout(200)
+    page.evaluate("window.drawn = $('ranking').querySelector('svg')")
+    page.evaluate("$('servers').append(Object.assign(document.createElement('div'), { style: 'height: 300px' }))")
+    page.wait_for_timeout(200)
+    same("Chart kept when the page grows", page.evaluate("window.drawn === $('ranking').querySelector('svg')"), True)
+    page.set_viewport_size({"width": 700, "height": 900})
+    page.wait_for_timeout(200)
+    same("Chart redrawn when the page narrows", page.evaluate("window.drawn === $('ranking').querySelector('svg')"), False)
+    page.context.close()
+
+
 def check_server_period(browser):
     """Summary and Population share one period, whichever of them it is changed in."""
     page = visit(browser, "moves")
@@ -324,7 +339,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

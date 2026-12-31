@@ -2741,7 +2741,8 @@ async function tick() {
     td.tabIndex = -1; to.tabIndex = 0; to.focus();
   });
   new ResizeObserver(drawLadder).observe($("ladder"));
-  new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawPopulations(); drawScatter(); drawOpened(); } }).observe($("servers"));
+  // Only a new width needs new charts. Redrawing for a new height, as when a panel opens, could swallow a click that was under way.
+  let serversWide = 0; new ResizeObserver(([e]) => { if (page === "servers" && e.contentRect.width !== serversWide) { serversWide = e.contentRect.width; drawRanking(); drawPopulations(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);
 })();
 </script>
