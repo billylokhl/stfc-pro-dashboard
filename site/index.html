@@ -159,7 +159,7 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 .log b, td.name { overflow-wrap: anywhere; font-weight: 600; }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: var(--home); } .name svg, .moved svg, #slog .rank svg { stroke: var(--muted); }
+.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: light-dark(#8b35c9, #c792f7); } .moved svg { stroke: light-dark(#0b8579, #2fc4b2); } .name svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { margin-top: 1rem; } .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps > * { margin: 0; }
 #formertable th { color: var(--muted); }
@@ -331,7 +331,7 @@ th:last-child, td:last-child { padding-right: 0; }
 td.date { white-space: nowrap; }
 .planet { flex: none; vertical-align: middle; }
 .log .planet { margin-right: .5rem; } .brief { display: flex; align-items: center; } .brief > div { display: flex; flex-wrap: wrap; gap: 0 .9rem; min-width: 0; } .brief .what { color: var(--muted); } .brief .to { margin: 0 .35rem; } .brief .tag { color: var(--muted); white-space: nowrap; } .brief .tag.ours { color: var(--home); font-weight: 600; }
-@media (max-width: 34rem) { .brief > div { display: block; } .brief .what { font-size: .9rem; } :is(#log, #slog) .day { margin-top: 1rem; } }
+@media (max-width: 34rem) { .brief > div { display: block; flex: 1; } .log li > .brief { grid-area: 1 / 2 / 2 / -1; } .log li > time { grid-area: 1 / 3; } .brief > div > :first-child { padding-right: 5rem; } .brief .what { font-size: .9rem; } :is(#log, #slog) .day { margin-top: 1rem; } }
 .who { display: flex; align-items: center; gap: .65rem; }
 .about .planet { margin-right: 1rem; }
 .name button, .gain button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
