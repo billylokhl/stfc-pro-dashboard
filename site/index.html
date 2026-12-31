@@ -290,7 +290,7 @@ section h2:focus { outline: none; }
 i.in { background: light-dark(#c3d9ea, #33566f); } i.ours { background: light-dark(#f0c36d, #8f5f06); } i.none { background: none; border: 1.5px dashed var(--muted); } i.unsure { background: repeating-linear-gradient(45deg, light-dark(#e6edf1, #1d303e) 0 4px, light-dark(#c3d0d9, #34495a) 4px 6px); }
 #tkey i { width: 1.4rem; height: .8rem; border-radius: 3px; box-sizing: border-box; } #tkey i.none { background: none; }
 @media (max-width: 48rem) { .movelist li { grid-template-columns: minmax(0, 1fr) 6.5rem; } .movelist .path { grid-column: 1 / -1; grid-row: 2; } .movelist .axis { grid-template-columns: minmax(0, 1fr); } .axis > .wide { display: none; } .movelist .axis .path { grid-row: 1; } }
-.movelist .axis { border: 0; padding-bottom: 0; } .axis .path { display: flex; justify-content: space-between; }
+.movelist .when { color: var(--muted); white-space: nowrap; } .movelist .axis { border: 0; padding-bottom: 0; } .axis .path { display: flex; justify-content: space-between; }
 .controls select { max-width: 100%; }
 #gains :is(.gain, .gainhead) { grid-template-columns: minmax(0, 13rem) repeat(6, minmax(0, 1fr)); } #gains .gain { padding: .4rem 0; } #gains .gainhead button { white-space: nowrap; } #gains .way { font-style: normal; }
 #gains .got { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #gains .got.nil { color: var(--muted); } #gains .lab { display: none; }
@@ -1806,6 +1806,8 @@ function series(id, key, { from, to }) {
   points.push([to, end]);
   return { points, start: start[1], end, gain: end - start[1], late: !before && start[0] > Math.max(from, firstKnown(key)) + (past.length ? 864e5 : 36e5) };
 }
+// Days with their year only where it isn't this year's, and a stretch of them as "Dec 24 – 25".
+const spanOf = (...ts) => { const f = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", ...(ts.some(t => new Date(t).getFullYear() !== new Date(Date.now()).getFullYear()) && { year: "numeric" }) }); return ts.length > 1 ? f.formatRange(...ts) : f.format(ts[0]); };
 const monthDay = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function spark(points, { from, to }, lo, hi, height, text, about) {
   const wide = to - from || 1, tall = hi - lo || 1, X = t => (t - from) / wide * 100, Y = v => height - 2 - (v - lo) / tall * (height - 4);
@@ -2522,7 +2524,9 @@ async function drawMoves() {
   $("mcount").textContent = !inTime.length ? "No moves in this period yet." : list.length ? `${plural(list.length, "player", "players")}, newest move first.` : "No moves match.";
   const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : p.text); if (!p.a) { a.append(el("span", "wide", ` ${p.name}`)); a.setAttribute("aria-label", `${p.text} ${p.name}`); } a.href = p.tracked || isSmall(p.id) ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
   const open = Math.max(from, Math.min(startOf(ours), first)), shut = Math.min(to, now), wide = shut - open || 1, kinds = new Set();
-  const axis = el("li", "axis"), dates = el("div", "path small"); dates.append(el("span", "", monthDay(open)), el("span", "", monthDay(shut))); axis.append(el("div", "wide"), dates); axis.setAttribute("aria-hidden", "true");
+  const axis = el("li", "axis"), dates = el("div", "path small"); dates.append(el("span", "", spanOf(open)), el("span", "", spanOf(shut))); axis.append(el("div", "wide"), dates); axis.setAttribute("aria-hidden", "true");
+  // Bars are to scale, so over a long period a short stay is too thin to read. Then the steps get their dates instead.
+  $("mlist").append(axis); const room = dates.clientWidth, dated = room > 0 && room / (wide / 864e5) < 6; axis.remove();
   const rows = shown.map(id => {
     const mine = all.filter(m => m.player === id).reverse(), here = mine.filter(m => m.at >= from && m.at <= to), m = here.at(-1), trip = stretches(mine, now);
     const li = el("li"), who = el("div", "who"), words = el("div"), path = el("div", "path"), chain = el("div"), bar = el("div", "trip"), t = el("time", "", shortDate(m.arrived && +new Date(m.arrived) <= to ? m.arrived : m.time));
@@ -2530,8 +2534,10 @@ async function drawMoves() {
     // The same story in words, with links, for narrow blocks and for people who can't see the bar.
     const steps = [moveEnd(here[0], "from")]; for (const x of here) { if (x.none_at && x.arrived) steps.push({ key: "none", text: "No alliance" }); steps.push(moveEnd(x, "to")); }
     if (here.length === 1 && m.from === m.to && steps.length === 2) chain.append("Left ", end(steps[0]), " and came back");
+    else if (dated) trip.filter(x => x.end.key !== "early").map((x, i, l) => ({ ...x, when: i === l.length - 1 ? `since ${spanOf(x.from)}` : i ? spanOf(x.from, x.to) : `until ${spanOf(x.to)}` })).filter(x => x.to > open && x.from < shut)
+      .forEach((x, i) => { if (i) chain.append(" \u2192 "); chain.append(end(x.end), " ", el("span", "when", x.when)); });
     else steps.forEach((p, i) => { if (i && p.key === "none" && steps[i - 1].key === "none") return; if (i) chain.append(" \u2192 "); chain.append(end(p)); });
-    for (const x of trip) {
+    if (!dated) for (const x of trip) {
       const a = Math.max(x.from, open), b = Math.min(x.to, shut); if (b <= a) continue;
       const p = x.end, kind = String(p.id) === lit() ? "ours" : p.id ? "in" : p.key === "none" ? "none" : "unsure", tag = p.tracked ? p.text : p.a?.tag ? `[${p.a.tag}]` : "", i = el("i", kind); if (tag) i.append(el("span", "", tag));
       kinds.add(kind); i.style.left = `min(${(a - open) / wide * 100}%, 100% - 5px)`; i.style.width = `calc(${(b - a) / wide * 100}% - 2px)`; i.title = `${p.name ? `${p.text} ${p.name}` : p.a?.name ? `${tag} ${p.a.name}` : p.text}, ${x.from > open ? "from " + monthDay(x.from) : "until " + monthDay(x.to)}`; bar.append(i);
@@ -2539,14 +2545,14 @@ async function drawMoves() {
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", [...bar.children].map(i => i.title).join("; "));
     const notes = [], before = mine[mine.indexOf(here[0]) - 1];
     if (here[0].from === 0 && before?.from) { const p = moveEnd(before, "from"); notes.push(`Left ${p.tracked ? p.text : p.a?.tag ? `[${p.a.tag}]` : p.text} on ${monthDay(before.at)}`); }
-    trip.forEach((x, i) => { if (x.end.key === "none" && x.to > open && x.from < shut && x.from > -Infinity) notes.push(i === trip.length - 1 ? `No alliance for ${lasted(now - x.from)} so far` : `${lasted(x.to - x.from)} without an alliance`); });
+    if (!dated) trip.forEach((x, i) => { if (x.end.key === "none" && x.to > open && x.from < shut && x.from > -Infinity) notes.push(i === trip.length - 1 ? `No alliance for ${lasted(now - x.from)} so far` : `${lasted(x.to - x.from)} without an alliance`); });
     if (moveEnd(mine.at(-1), "to").key === "unlisted") notes.push("Account may be deleted");
-    path.append(chain, bar); if (notes.length) path.append(el("div", "small", notes.join(". ")));
+    path.append(chain); if (!dated) path.append(bar); if (notes.length) path.append(el("div", "small", notes.join(". ")));
     t.dateTime = m.time; li.append(who, path, t); return li;
   });
-  $("mlist").replaceChildren(...(rows.length ? [axis, ...rows] : []));
+  $("mlist").replaceChildren(...(rows.length && !dated ? [axis, ...rows] : rows));
   for (const i of $("mlist").querySelectorAll(".trip i")) if (i.firstChild?.offsetWidth > i.clientWidth - 8) i.textContent = "";
-  $("tkey").hidden = !rows.length; $("tkey").replaceChildren(...[["in", "In an alliance"], ["ours", litName()], ["none", "No alliance"], ["unsure", "Not known"]].filter(([k]) => kinds.has(k)).map(([k, text]) => { const x = el("span"); x.append(el("i", k), text); return x; }));
+  $("tkey").hidden = !rows.length || dated; $("tkey").replaceChildren(...[["in", "In an alliance"], ["ours", litName()], ["none", "No alliance"], ["unsure", "Not known"]].filter(([k]) => kinds.has(k)).map(([k, text]) => { const x = el("span"); x.append(el("i", k), text); return x; }));
   $("mmore").hidden = list.length <= 10; $("mmore").textContent = allMoves ? "Show newest 10" : `Show all ${list.length}`;
   drawFlow(moved); $("mkey").hidden = !moved.length; $("melse").hidden = !moved.some(m => moveEnd(m, "from").key === "elsewhere");
   drawArrivals(); drawServerLog();
