@@ -868,11 +868,17 @@ const SERVER_KIND = { all: "All", moved: "Moves", rank: "Ranks", level: "Ops", n
 let serverEvents, serverKind = "all", serverLogSize = FIRST;
 function drawServerLog() {
   $("server-changes").hidden = !serverEvents && !moveLog; if ($("server-changes").hidden) return;
-  const moves = (moveLog?.moves || []).filter(m => m.from !== m.to).map(m => ({ time: m.time, type: "moved", id: m.player, name: m.name || "Unknown", level: m.level, move: m }));
+  // Nobody can go straight from one alliance to another in the game, so a move is a departure and an arrival. They are one row,
+  // a switch, only when both happened between two checks and we never saw the time without an alliance.
+  const moves = (moveLog?.moves || []).filter(m => m.from !== m.to).flatMap(m => {
+    const row = (type, time, a) => ({ time, type, id: m.player, name: m.name || "Unknown", level: m.level, move: m, a }), left = () => row("left", m.time, m.from);
+    if (m.from && m.to) return m.none_at && m.arrived ? [left(), row("joined", m.arrived, m.to)] : [row("moved", m.time)];
+    return [m.to ? row("joined", m.arrived || m.time, m.to) : left()];
+  }), group = e => ["joined", "left"].includes(e.type) ? "moved" : e.type;
   const found = [...(serverEvents || []).map(([time, type, id, name, level, from, to, a]) => ({ time, type, id, name, level, from, to, a })), ...moves].sort((x, y) => x.time < y.time ? 1 : x.time > y.time ? -1 : 0);
-  const since = Date.now() - 90 * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || e.type === serverKind), out = [];
+  const since = Date.now() - 90 * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || group(e) === serverKind), out = [];
   $("stypes").replaceChildren(...Object.keys(SERVER_KIND).map((k, i) => {
-    const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
+    const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => group(e) === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
     b.onclick = () => { serverKind = k; serverLogSize = FIRST; drawServerLog(); $("stypes").children[i].focus(); }; return b;
   }));
   const place = id => { // an alliance by its tag, linked to its own page
@@ -884,7 +890,8 @@ function drawServerLog() {
   for (const e of shown.slice(0, serverLogSize)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const who = [playerLink(e.id, e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
-      : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [e.from, arrowTo(), String(e.to)];
+      : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : e.type === "rank" ? [e.from, arrowTo(), String(e.to)]
+      : [`${e.type === "left" ? "Left" : "Joined"}${e.level ? ` at ops ${e.level}` : ""}${e.type === "left" && !e.move.to && e.move.end === "unlisted" ? ", not on stfc.pro" : ""}`];
     if (e.type !== "moved") who.push(" ", place(e.a));
     list.append(changeRow(e, t, who, what));
   }
