@@ -306,6 +306,44 @@ def check_jumps(browser):
         page.context.close()
 
 
+def check_bands(browser):
+    """Choosing a band lights it up and names the players under the chart, without moving the page. A second press puts it back."""
+    page = visit(browser, "flow")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_selector("#mflow .band")
+    page.wait_for_timeout(300)
+    state = lambda: page.evaluate("""() => [document.querySelectorAll("#mflow .picked").length, [...document.querySelectorAll("#mband .out")].map(x => x.textContent), $("mlist").querySelectorAll("li:not(.axis)").length]""")
+    page.evaluate("$('mflow').scrollIntoView({ block: 'center' })")
+    before, every = page.evaluate("scrollY"), state()[2]
+    press = lambda: page.evaluate("""() => { const g = [...document.querySelectorAll("#mflow .col")].find(g => g.getAttribute("aria-label").includes("Straight")); g.dispatchEvent(new MouseEvent("click", { bubbles: true })); }""")
+    press()
+    page.wait_for_timeout(700)
+    same("The box leaves out where they went", [t in page.locator("#mband").text_content() for t in ("Ops", "[US]", "[BIG]")], [True, False, False])
+    same("A band chosen", state(), [1, ["Straight"], 1])
+    same("The page stays where it was", page.evaluate("scrollY"), before)
+    press()
+    page.wait_for_timeout(300)
+    same("The band put back", [state(), page.locator("#mband").is_visible()], [[0, [], every], False])
+    # With a mouse still on the band, the second click clears the highlight and the hover box as well.
+    page.set_viewport_size({"width": 1240, "height": 900})
+    page.wait_for_timeout(500)
+    page.evaluate("$('mflow').scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    x, y = page.evaluate("""() => { const b = document.querySelector("#mflow .band").getBoundingClientRect(); return [b.x + 4, b.y + 6]; }""")
+    seen = lambda: page.evaluate("[document.querySelectorAll('#mflow :is(.picked, .on)').length, !$('mband').hidden, !$('tip').hidden]")
+    page.mouse.move(x, y)
+    page.wait_for_timeout(100)
+    same("Pointing at a band", seen(), [1, False, True])
+    page.mouse.click(x, y)
+    page.wait_for_timeout(200)
+    same("A click", seen(), [1, True, False])
+    page.mouse.click(x, y)
+    page.mouse.move(x + 1, y)
+    page.wait_for_timeout(200)
+    same("A second click", seen(), [0, False, False])
+    page.context.close()
+
+
 def check_player_links(browser):
     """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
     page = visit(browser, "moves")
@@ -441,7 +479,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
