@@ -1261,9 +1261,24 @@ def ask_goatcounter(what, key):
         with urllib.request.build_opener(NoRedirect).open(request, timeout=20) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
-        raise CheckError(f"GoatCounter answered HTTP {e.code} to the key") from None
+        raise CheckError(f"GoatCounter answered HTTP {e.code} to {what.split('?')[0]}") from None
     except (OSError, ValueError) as e:  # the kind of error only, because its text could hold the key
         raise CheckError(f"GoatCounter's details couldn't be read ({type(e).__name__})") from None
+
+
+def find_offset(local, days):
+    """How far the account's time zone is from UTC. GoatCounter gives hours in that zone without naming it, so this
+    finds the one where the hours add up to the visits already counted for each finished UTC day."""
+    def wrong(offset):
+        found = {d: [0] * len(n) for d, n in days.items()}
+        for at, tab, n in local:
+            if (day := f"{at - timedelta(hours=offset):%Y-%m-%d}") in found:
+                found[day][tab] += n
+        return sum(abs(a - b) for d in days for a, b in zip(days[d], found[d]))
+    best, second = sorted((wrong(h), abs(h), h) for h in range(-12, 15))[:2]
+    if best[0] == second[0] or best[0] > sum(map(sum, days.values())) / 20:
+        raise CheckError("GoatCounter's hours don't match its days, so their time zone isn't known")
+    return timedelta(hours=best[2])
 
 
 def record_visit_details(now, key):
@@ -1274,21 +1289,20 @@ def record_visit_details(now, key):
         return old
     today, tabs = parse_time(now).date(), list(COUNTED.values())
     since = max(VISITS_SINCE, today - timedelta(days=DETAIL_DAYS - 1))
-    fresh = max(VISITS_SINCE, parse_time(old["read_at"]).date() - timedelta(days=1)) if old["read_at"] else VISITS_SINCE  # earlier hours are final
-    only = f"&path_by_name=true&include_paths={quote(','.join(tabs), safe='')}"
+    fresh = min(since, parse_time(old["read_at"]).date() - timedelta(days=1)) if old["read_at"] else VISITS_SINCE  # earlier hours stay as they are
+    fresh = max(VISITS_SINCE, fresh)
     try:
-        # Its hours are in the account's own time zone, and use today's offset for every day.
-        zone = ZoneInfo(ask_goatcounter("me", key)["user"]["settings"]["timezone"].split(".", 1)[-1])
-        offset = parse_time(now).astimezone(zone).utcoffset()
+        hits, local, errors = ask_goatcounter(f"stats/hits?start={fresh}&limit=100", key)["hits"], [], 0
+        for hit in hits:
+            if hit["event"] and hit["path"].startswith("error: "):
+                errors += sum(day["daily"] for day in hit["stats"] if day["day"] >= str(since))
+            elif hit["path"] in tabs:
+                local += [(datetime.fromisoformat(day["day"]) + timedelta(hours=hour), tabs.index(hit["path"]), n) for day in hit["stats"] for hour, n in enumerate(day["hourly"]) if n]
+        offset = find_offset(local, {d: list(n.values()) for d, n in log["days"].items() if str(fresh) <= d <= log["settled"]})
         hours = {h: n for h, n in old["hours"].items() if h < str(fresh)}
-        for hit in ask_goatcounter(f"stats/hits?start={fresh}{only}", key)["hits"]:
-            for day in hit["stats"]:
-                for hour, n in enumerate(day["hourly"]):
-                    if n:
-                        at = f"{datetime.fromisoformat(day['day']) + timedelta(hours=hour) - offset:%Y-%m-%dT%H}"
-                        hours.setdefault(at, [0] * len(tabs))[tabs.index(hit["path"])] += n
-        errors = sum(h["count"] for h in ask_goatcounter(f"stats/hits?start={since}&limit=100", key)["hits"] if h["event"] and h["path"].startswith("error: "))
-        by_size = {s["id"]: s["count"] for s in ask_goatcounter(f"stats/sizes?start={since}{only}", key)["stats"]}
+        for at, tab, n in local:
+            hours.setdefault(f"{at - offset:%Y-%m-%dT%H}", [0] * len(tabs))[tab] += n
+        by_size = {s["id"]: s["count"] for s in ask_goatcounter(f"stats/sizes?start={since}&path_by_name=true&include_paths={quote(','.join(tabs), safe='')}", key)["stats"]}
         detail = {"read_at": now, "since": str(since), "errors": errors,
                   "sizes": {"phone": by_size["phone"], "tablet": by_size["tablet"], "computer": by_size["desktop"] + by_size["desktophd"], "unknown": by_size["unknown"]},
                   "tabs": list(COUNTED), "hours": dict(sorted(hours.items()))}
