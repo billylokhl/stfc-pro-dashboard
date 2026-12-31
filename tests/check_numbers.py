@@ -9,6 +9,7 @@ fixed time, and reads what a visitor would read. Every expected answer has its s
 """
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -407,6 +408,20 @@ def check_long_moves(browser):
     page.context.close()
 
 
+def check_underlines(browser):
+    """Names in lists have none; words in a sentence that can be tapped keep theirs."""
+    marked = """() => [...new Set([...document.querySelectorAll("a, button")].filter(e => e.getClientRects().length && getComputedStyle(e).textDecorationLine === "underline").map(e => e.textContent.trim()))].sort()"""
+    footer = ["GoatCounter", "how this project is running", "stfc.pro"]
+    for view, ready, more in (("moves", "#mlist li", True), ("alliance", "#gains .gain", False), ("servers", "#srows tr", False)):
+        page = visit(browser, view)
+        page.wait_for_selector(ready)
+        got = page.evaluate(marked)
+        same(f"Underlined on {view}", [w for w in got if not re.fullmatch(r"the \d+ US servers?", w)], footer)
+        if more:
+            same(f"The sentence's link on {view}", sum("US server" in w for w in got), 1)
+        page.context.close()
+
+
 def check_going_back(browser):
     """After a link takes the reader elsewhere, the button and the browser's own Back both return to the very spot they left."""
     page = visit(browser, "moves")
@@ -576,7 +591,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_underlines,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
