@@ -50,7 +50,7 @@ Decide what a change looks like on each size before building it. Phones are shor
 Use these widths for a new rule. Add another only where the content itself stops fitting, as Progress does at 46rem, where its table stacks and its buttons become menus.
 
 - **Nothing runs off the page or gets clipped** from 360 to 1920 pixels wide, including with rows opened. Wide tables scroll inside their panel with the name column fixed.
-- **Everything works by touch.** Nothing depends on hover. What a mouse shows by pointing at a chart, a tap shows, and a second tap on the same place closes (`mount` and `tapAgain` do both). Lines can be tapped anywhere along them, not only on their dots.
+- **Everything works by touch.** Nothing depends on hover. What a mouse shows by pointing at a chart, a tap shows, and a second tap on the same place closes (`mount` and `tapAgain` do both). Lines can be tapped anywhere along them, not only on their dots. After a tap, the box opens above the fingertip and clear of it, so it can be read without moving the hand: place every one with `boxSpot`.
 - **On phones, content comes before controls.** A row of buttons that would wrap becomes a menu: add its ID to `MENUS` in the page, which copies the buttons, so there is nothing else to keep in step. Don't make people scroll sideways to find a button.
 - **On phones, a chart gets the full width.** Put its labels above or below it, not in columns beside it that squeeze it.
 - **On phones, a list row that would wrap badly takes two planned lines:** the name, then the detail, as in both Changes lists.
