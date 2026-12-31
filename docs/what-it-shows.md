@@ -104,7 +104,7 @@ Player ships destroyed and damage done to players each day, worked out from the 
 
 ## Changes on the server
 
-Every change of ops level, rank and name in every alliance we read, and every move between them, newest first, for up to 90 days. It opens with the newest 10, and a button adds 20 older ones at a time. Each player's alliance is beside their name: the one they were in when it changed. A move shows where they left and where they went, and "Who moved where" below has the detail. It is the same record as Changes on the Alliances tab, where a move counts once for the alliance left and once for the one joined; here it counts once.
+Every change of ops level, rank and name in every alliance we read, and every move between them, newest first, for up to 90 days. It opens with the newest 10, and a button adds 20 older ones at a time. Each player's alliance is beside their name: the one they were in when it changed. "Moves" are players joining or leaving an alliance. In the game nobody can go straight from one alliance to another, so someone who changes alliance has a row for leaving and a row for joining, each on the day we noticed. If both happened between two checks, we can't tell when each did, so they share one row with both alliances. "Who moved where" below has the detail.
 
 Players without an alliance aren't covered. Small alliances are read about once a day, so a change there can show up a day late. Times are when the tracker noticed.
 

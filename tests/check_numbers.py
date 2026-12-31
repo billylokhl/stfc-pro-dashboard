@@ -232,8 +232,13 @@ def check_server_changes(browser):
     same("New names", rows(), ["New [US]; was Before"])
     same("Only the highlighted alliance is orange", page.eval_on_selector_all("#slog .tag.ours", "l => l.map(x => x.textContent)"), ["[US]"])
     page.click('#stypes button:has-text("Moves")')
-    counted = page.evaluate("moveLog.moves.filter(m => m.from !== m.to && Date.now() - new Date(m.time) <= 90 * 864e5).length")
-    same("Moves listed", len(rows()), min(10, counted))
+    page.evaluate("serverLogSize = 100; drawServerLog()")
+    # Straight changed alliance between two checks, so it has one row. Gap was seen without an alliance
+    # in between, from the 7th to the 9th, so it has a row for each half. Boomerang came back, which isn't a move.
+    got = page.evaluate("""() => [...document.querySelectorAll("#slog li")].map(l => `${l.className} ${l.querySelector(".brief .out, .brief b").textContent} ${l.querySelector(".tag").textContent} ${l.querySelector("time").dateTime.slice(8, 10)}`)""")
+    same("A move seen in two halves", [x for x in got if " Gap " in x], ["joined Gap [TWO] 09", "left Gap [BIG] 07"])
+    same("A move seen as one", [x.split()[0] for x in got if " Straight " in x], ["moved"])
+    same("Joining and leaving", [x.split()[0] for x in got if " Newcomer " in x or " Waiting " in x], ["left", "joined"])
     page.context.close()
 
 
