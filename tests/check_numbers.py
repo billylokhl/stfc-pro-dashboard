@@ -158,7 +158,7 @@ def moved(page):
     """{player: [the moves in words, the note under them]}"""
     page.wait_for_selector("#mlist li:not(.axis)")
     return page.evaluate("""() => Object.fromEntries([...document.querySelectorAll("#mlist li:not(.axis)")].map(li => {
-      const path = li.querySelector(".path"); return [li.querySelector("b").textContent, [path.children[0].textContent, path.querySelector(".small")?.textContent || ""]]; }))""")
+      const path = li.querySelector(".path"); return [li.querySelector(".who :is(b, .out)").textContent, [path.children[0].textContent, path.querySelector(".small")?.textContent || ""]]; }))""")
 
 
 def check_moves(browser):
@@ -247,7 +247,7 @@ def check_more_changes(browser):
         page.evaluate("""() => { events = Array.from({ length: 37 }, (_, i) => ({ time: new Date(Date.now() - (37 - i) * 36e5).toISOString(), type: i % 3 ? "level" : "name", id: "1", name: "P" + i, from: 40, level: 41 }));
           serverEvents = events.map(e => [e.time, e.type, e.id, e.name, e.level, e.from, null, ours]); moveLog = null; drawLog(); drawServerLog(); }""")
         seen = lambda: [page.locator(f"{log} li").count(), page.eval_on_selector_all(f"{log} .steps > *", "l => l.map(x => x.textContent)")]
-        same(f"Newest first, {name}", page.locator(f"{log} li b").first.text_content(), "P36")
+        same(f"Newest first, {name}", page.locator(f"{log} li .out").first.text_content(), "P36")
         same(f"Changes to begin with, {name}", seen(), [10, ["Show 20 more", "10 of 37"]])
         page.click(f"{log} .more")
         same(f"Changes after one press, {name}", seen(), [30, ["Show 7 more", "Show fewer", "30 of 37"]])
@@ -304,6 +304,21 @@ def check_jumps(browser):
         page.wait_for_timeout(2000)
         same(f"Jump, {name}", page.evaluate("[Math.abs($('progress').getBoundingClientRect().top - $('jump').offsetHeight) < 20, location.hash.split('?')[0]]"), [True, "#progress"])
         page.context.close()
+
+
+def check_player_links(browser):
+    """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
+    page = visit(browser, "moves")
+    page.wait_for_selector("#mlist li")
+    page.wait_for_selector("#trows tr")
+    lost = page.evaluate("""() => ["#slog .brief", "#trows .who", "#mlist .who", "#vtop .gain > :first-child"].flatMap(q => [...document.querySelectorAll(q)]
+      .filter(x => !/^https:\\/\\/stfc\\.pro\\/players\\/[^/]+$/.test(x.querySelector("a.out")?.href || "") && !x.querySelector("b")).map(x => q + " " + x.textContent))""")
+    same("Names on the server's tab without a link", lost, [])
+    same("Links and plain names", page.evaluate("""() => { former = { players: { 7: { status: "unlisted" } } }; moveLog = { moves: [{ player: 8, end: "unlisted" }, { player: 9, end: "unlisted" }, { player: 9, end: null }] };
+      return ["6", "7", "8", "9"].map(id => playerLink(id, "P").getAttribute("href")); }"""), ["https://stfc.pro/players/6", None, None, "https://stfc.pro/players/9"])
+    same("Planets", page.evaluate("""() => ["6", "7", "8", "9"].map(id => playerIcon(id, 24).getAttribute("href"))"""), ["https://stfc.pro/players/6", None, None, "https://stfc.pro/players/9"])
+    same("A name is only ever text", page.evaluate("playerLink('1', '<i>x</i>').children.length"), 0)
+    page.context.close()
 
 
 def check_server_period(browser):
@@ -426,7 +441,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
