@@ -368,7 +368,7 @@ def check_clear_of_finger(browser):
     page.route("**/*", lambda route: route.abort())
     page.route(BASE + "**", serve)
     page.goto(f"{BASE}#moves")
-    for name, box, target, across in (("Balance of power", "tip", "#bchart .own .pt:last-of-type .dot", .5), ("PvP", "tip", "#pvp svg.marks .hit", .5), ("Moves", "mband", "#mflow .band", .02)):
+    for name, box, target, across in (("Balance of power", "tip", "#bchart .own .pt:last-of-type .dot", .5), ("Population", "tip", "#nchart .dot", .5), ("Moves", "mband", "#mflow .band", .02)):
         page.wait_for_selector(target, state="attached")
         page.wait_for_timeout(300)
         for part, height in (("in the middle", .5), ("near the top", .2)):
