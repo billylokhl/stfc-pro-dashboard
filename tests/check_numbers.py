@@ -368,6 +368,8 @@ def check_balance_label(browser):
       return [c(document.querySelector("#bchart .own")), [...document.querySelectorAll("#bchart .lines:not(.own)")].flatMap(c)]; }""")
     same("One color for line, connector and name", len(set(colors[0])), 1)
     same("Nobody else has it", colors[0][0] in colors[1], False)
+    same("The way to the name isn't drawn like data", page.evaluate("""() => { const g = document.querySelector("#bchart .own"), w = q => parseFloat(getComputedStyle(g.querySelector(q)).strokeWidth);
+      return [w(".lead1") <= w("path") / 2, getComputedStyle(g.querySelector(".lead1")).strokeDasharray !== "none"]; }"""), [True, True])
     page.evaluate("$('bchart').scrollIntoView({ block: 'center', behavior: 'instant' })")
     page.wait_for_timeout(300)
     page.mouse.move(*page.evaluate("""() => { const b = document.querySelector("#bchart .lines:not(.own) .pt:last-of-type .dot").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }"""))
