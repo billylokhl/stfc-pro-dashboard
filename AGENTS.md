@@ -19,7 +19,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Orange on our server's tab is the highlighted alliance,** `lit()`: the one last chosen, or ours. Don't mark ours there because it is ours, and don't use orange there for anything else. On Servers, orange is our server.
 - **A grade keeps its color** on every chart, `.g1` to `.g7`. Neighbors differ in brightness as well as hue so color-blind readers can tell them apart; none is close to the orange that marks our server. Check any change for both modes.
 - **Small alliances stay out of the way.** They are behind one button, closed until asked for, and the menus list only the one being viewed. Their page says when it was read and why there is no Activity; never show them an empty chart.
-- **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
+- **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Both lists of changes add 20 at a time instead, and have no period to choose: they are newest first, so a period would only cut off the end. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
 - **PvP is never finer than one bar for each batch of stfc.pro updates,** about three a day. Hourly bars would be made up.
 - **Sections start open.** Only the reader closes them, and links must always open the section they point to.
 - **Order columns by what the table is for,** with background details last. Words and dates align left, numbers right, and a heading aligns with its column.

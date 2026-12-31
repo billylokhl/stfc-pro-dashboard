@@ -151,7 +151,6 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .types, .views { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
 .types button, .views button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
 .types button[aria-pressed=true], .views button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-#log { max-height: 26rem; overflow-y: auto; }
 .day { font-weight: 600; margin: 1.1rem 0 .25rem; font-size: 1rem; }
 .log { list-style: none; margin: 0; padding: 0; }
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
@@ -159,7 +158,7 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: var(--home); } .name svg, .moved svg, #slog .rank svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.more { margin-top: 1rem; }
+.more { margin-top: 1rem; } .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps > * { margin: 0; }
 #formertable th { color: var(--muted); }
 #formertable td { vertical-align: top; overflow-wrap: anywhere; }
 .small { display: block; font-size: .85rem; color: var(--muted); }
@@ -454,11 +453,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </section>
       <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
       <section class="panel" id="changes">
-        <div class="bar"><h2>Changes</h2>
-          <select id="period" aria-label="Period">
-            <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
-            <option value="30" selected>Last 30 days</option><option value="0">All time</option>
-          </select><span id="period-end" hidden></span></div>
+        <div class="bar"><h2>Changes</h2><span id="types-end" hidden></span></div>
         <div class="types" id="types" role="group" aria-label="Type of change"></div>
         <div id="log"></div>
       </section>
@@ -519,15 +514,10 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       </section>
       </div>
       <section class="panel" id="server-changes" hidden>
-        <div class="bar"><h2>Changes</h2>
-          <select id="speriod" aria-label="Period">
-            <option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option>
-            <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
-          </select><span id="speriod-end" hidden></span></div>
+        <div class="bar"><h2>Changes</h2><span id="stypes-end" hidden></span></div>
         <div class="types" id="stypes" role="group" aria-label="Type of change"></div>
         <div id="slog"></div>
-        <button id="slogmore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Everyone in an alliance is covered. Small alliances are read about once a day, so their changes can show up late.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Everyone in an alliance is covered, for the last 90 days. Small alliances are read about once a day, so their changes can show up late.</p>
       </section>
       <section class="panel" id="flow">
         <h2>Who moved where</h2>
@@ -783,7 +773,7 @@ function drawLadder() {
 const phone = matchMedia("(max-width: 34rem)");
 // On phones a menu stands in for a row of buttons that would wrap. It copies the buttons and presses the one chosen, so the two always agree.
 // Each is [the buttons, what the menu goes in front of (or else the buttons), the text for each button (or else its own)].
-const MENUS = [["views", "add", t => `Stats: ${t}`], ["aspan", "", t => /^\d/.test(t) ? `Last ${t}` : t], ["types", "period-end"], ["stypes", "speriod-end"], ["nspan"], ["bspan"], ["ttop"], ["vshow", "", t => t.replace(" destroyed", "")], ["vspan"], ["mspan"], ["ayears"], ["rankby"], ["uspan"], ["uunit"]];
+const MENUS = [["views", "add", t => `Stats: ${t}`], ["aspan", "", t => /^\d/.test(t) ? `Last ${t}` : t], ["types", "types-end"], ["stypes", "stypes-end"], ["nspan"], ["bspan"], ["ttop"], ["vshow", "", t => t.replace(" destroyed", "")], ["vspan"], ["mspan"], ["ayears"], ["rankby"], ["uspan"], ["uunit"]];
 function phoneMenu(group, before, name = t => t) {
   const menu = el("select", "phonemenu"), buttons = () => [...group.querySelectorAll("button")]; menu.setAttribute("aria-label", group.getAttribute("aria-label"));
   const copy = () => {
@@ -802,23 +792,33 @@ function changeIcon(e) {
   const i = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" });
   i.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : wasDemoted(e) ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] })); return i;
 }
-let allChanges = false;
+// Changes are newest first, so there is no period to choose: a button adds older ones, about a day's worth for the whole server.
+const FIRST = 10, STEP = 20;
+let logSize = FIRST, logOf;
+function moreChanges(size, total, draw) {
+  const box = el("div", "steps"), left = total - size, add = (text, to) => {
+    const b = el("button", "plain more", text); b.type = "button"; box.append(b);
+    b.onclick = () => { const id = box.parentNode.id; draw(to); const next = $(id).querySelector(".more"); next?.focus({ preventScroll: true }); if (to === FIRST) next?.scrollIntoView({ block: "center" }); };
+  };
+  if (left > 0) add(`Show ${Math.min(STEP, left)} more`, size + STEP);
+  if (size > FIRST && total > FIRST) add("Show fewer", FIRST);
+  if (total > FIRST) box.append(el("span", "count", `${Math.min(size, total).toLocaleString()} of ${total.toLocaleString()}`));
+  return box.children.length ? [box] : [];
+}
 function drawLog() {
-  const days = +$("period").value, since = days ? Date.now() - days * 864e5 : 0;
-  const inPeriod = events.filter(e => new Date(e.time) >= since);
+  if (logOf !== lit()) { logOf = lit(); logSize = FIRST; }
   $("types").replaceChildren(...Object.keys(KIND).map(k => {
-    const n = k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length;
+    const n = k === "all" ? events.length : events.filter(e => e.type === k).length;
     const b = el("button", "", `${KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${n})`)); b.setAttribute("aria-pressed", k === kind);
-    b.onclick = () => { kind = k; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
+    b.onclick = () => { kind = k; logSize = FIRST; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
     return b;
   }));
-  const shown = inPeriod.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
-  if (!shown.length) out.push(el("p", "empty", events.length ? "No changes match. Try a longer period or another type."
+  const shown = events.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
+  if (!shown.length) out.push(el("p", "empty", events.length ? "No changes of this type yet."
     : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures, and changes of rank, ops level or name will be listed here.`));
   if (logMissing) out[0] = el("p", "empty", "The change log didn't load. Reload the page to try again.");
-  const brief = phone.matches && !allChanges ? shown.slice(0, 5) : shown;
   let day, list;
-  for (const e of brief) {
+  for (const e of shown.slice(0, logSize)) {
     const t = new Date(e.time), label = dayLabel(t);
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), text = el("span"), demoted = wasDemoted(e);
@@ -828,25 +828,20 @@ function drawLog() {
     else text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
     li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
   }
-  if (phone.matches && shown.length > 5) {
-    const b = el("button", "plain more", allChanges ? "Show fewer" : `Show all ${shown.length}`); b.type = "button";
-    b.onclick = () => { allChanges = !allChanges; drawLog(); $("log").querySelector(".more").focus(); };
-    out.push(b);
-  }
-  $("log").replaceChildren(...out);
+  $("log").replaceChildren(...out, ...moreChanges(logSize, shown.length, n => { logSize = n; drawLog(); }));
 }
 
 // The same for the whole server, with each player's alliance. The rows are shorter, because there are many more of them.
 const SERVER_KIND = { all: "All", moved: "Moves", rank: "Ranks", level: "Ops", name: "Names" };
-let serverEvents, serverKind = "all", allServerChanges = false;
+let serverEvents, serverKind = "all", serverLogSize = FIRST;
 function drawServerLog() {
   $("server-changes").hidden = !serverEvents && !moveLog; if ($("server-changes").hidden) return;
   const moves = (moveLog?.moves || []).filter(m => m.from !== m.to).map(m => ({ time: m.time, type: "moved", id: m.player, name: m.name || "Unknown", level: m.level, move: m }));
   const found = [...(serverEvents || []).map(([time, type, id, name, level, from, to, a]) => ({ time, type, id, name, level, from, to, a })), ...moves].sort((x, y) => x.time < y.time ? 1 : x.time > y.time ? -1 : 0);
-  const since = Date.now() - $("speriod").value * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || e.type === serverKind), out = [];
+  const since = Date.now() - 90 * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || e.type === serverKind), out = [];
   $("stypes").replaceChildren(...Object.keys(SERVER_KIND).map((k, i) => {
     const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
-    b.onclick = () => { serverKind = k; drawServerLog(); $("stypes").children[i].focus(); }; return b;
+    b.onclick = () => { serverKind = k; serverLogSize = FIRST; drawServerLog(); $("stypes").children[i].focus(); }; return b;
   }));
   const place = id => { // an alliance by its tag, linked to its own page
     const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
@@ -854,7 +849,7 @@ function drawServerLog() {
   };
   const end = p => p.id && p.key !== "server" ? place(p.id) : p.text, arrow = () => { const n = el("span", "to", "\u2192"); n.setAttribute("role", "img"); n.setAttribute("aria-label", "to"); return n; };
   let day, list;
-  for (const e of allServerChanges ? shown : shown.slice(0, 10)) {
+  for (const e of shown.slice(0, serverLogSize)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const li = el("li", e.type), text = el("div", "brief"), words = el("div"), who = el("div"), what = el("div", "what"); who.append(el("b", "", e.name));
     if (e.type === "moved") what.append(end(moveEnd(e.move, "from")), arrow(), end(moveEnd(e.move, "to")));
@@ -862,8 +857,8 @@ function drawServerLog() {
     words.append(who, what); text.append(planetImg(e.id, 24), words);
     li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
   }
-  if (!shown.length) out.push(el("p", "empty", "No changes match. Try a longer period or another type."));
-  $("slog").replaceChildren(...out); $("slogmore").hidden = shown.length <= 10; $("slogmore").textContent = allServerChanges ? "Show newest 10" : `Show all ${shown.length}`;
+  if (!shown.length) out.push(el("p", "empty", "No changes of this type yet."));
+  $("slog").replaceChildren(...out, ...moreChanges(serverLogSize, shown.length, n => { serverLogSize = n; drawServerLog(); }));
 }
 
 // Every member gets a planet drawn from their player ID, so it never changes, even after a rename.
@@ -997,8 +992,8 @@ const filterSetting = where => [() => FILTERS[where].list.filter(f => f.value !=
 }];
 const rankSetting = id => oneOf(() => $(id).value, v => { if (![...$(id).options].some(o => o.value === v)) $(id).append(new Option(v)); $(id).value = v; }, () => ["", ...RANKS]);
 const SETTINGS = {
-  changes: { period: pick("period"), type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
-  "server-changes": { period: pick("speriod"), type: oneOf(() => serverKind, v => { serverKind = v; }, () => Object.keys(SERVER_KIND)), all: flag(() => allServerChanges, v => { allServerChanges = v; }) },
+  changes: { type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
+  "server-changes": { type: oneOf(() => serverKind, v => { serverKind = v; }, () => Object.keys(SERVER_KIND)) },
   progress: {
     stat: oneOf(() => gainSort, v => { gainSort = v; }, () => ["name", ...Object.keys(GAINS)]), low: flag(() => gainLow, v => { gainLow = v; }), grade: oneOf(() => gainGrade, v => { gainGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
     from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
@@ -2712,7 +2707,7 @@ async function tick() {
   addShare();
   try { await load(); }
   catch (e) { report(`the roster data didn't load (${e.message})`); $("switch").hidden = true; $("notice").textContent = "The roster data didn't load. Reload the page, or check that the Track roster workflow has run."; $("notice").hidden = false; return; }
-  $("period").onchange = drawLog; $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
+  $("search").oninput = $("oldnames").onchange = drawRoster; $("rank").onchange = drawRoster;
   for (const where in FILTERS) $(FILTERS[where].add).onclick = () => addFilter(where);
   $("pfrom").oninput = $("pto").oninput = drawProgress;
   $("aonly").onchange = () => {
@@ -2748,7 +2743,7 @@ async function tick() {
   for (const b of $("uview").children) b.onclick = () => { popView = b.dataset.view; drawColumns(); };
   for (const b of $("uunit").children) b.onclick = () => { popUnit = b.dataset.unit; drawColumns(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
-  $("speriod").onchange = drawServerLog; $("slogmore").onclick = () => { allServerChanges = !allServerChanges; drawServerLog(); };
+  
   $("mstill").onclick = () => { stillToo = !stillToo; drawMoves(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawPopulation(); drawOverview(); drawMoves(); } }).observe($("moves"));
