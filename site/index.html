@@ -144,6 +144,8 @@ section[id] > .bar:first-child, section[id] > .heading { padding-right: 2.25rem;
 select, input, button { font: inherit; color: inherit; }
 ::placeholder { color: var(--muted); opacity: 1; }
 select, input { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; }
+/* Our own arrow, because browsers put theirs at different distances from the edge. Its gray shows on both themes. */
+select { appearance: none; -webkit-appearance: none; padding-right: 1.65rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237b8b97' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.2l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; background-size: .75rem; }
 :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .types, .views { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
 .types button, .views button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
@@ -291,11 +293,11 @@ i.in { background: light-dark(#c3d9ea, #33566f); } i.ours { background: light-da
 .phonemenu { display: none; }
 @media (max-width: 34rem) {
   .phonemenu:not([hidden]) { display: block; } .hasmenu { display: none !important; } #aquiet button, #aquiet label { display: none; }
-  .phonemenu:has(+ #rankby, + #vspan, + #uspan) { margin-top: 1rem; } .bar .controls > .phonemenu:has(+ #add) { flex-basis: 10rem !important; } .panel select { padding-inline: .5rem 0; }
+  .phonemenu:has(+ #rankby, + #vspan, + #uspan) { margin-top: 1rem; } .bar .controls > .phonemenu:has(+ #add) { flex-basis: 10rem !important; } .panel select { padding-inline: .5rem 1.5rem; background-position-x: right .5rem; }
   .bar .phonemenu, .bar .controls select:not(#sx, #sy), #changes select { flex: 1 1 6.5rem; min-width: 0; max-width: 100%; text-overflow: ellipsis; } .bar .switch { flex: none; }
   section[id] > .bar:first-child { padding-right: 0; } .bar:first-child > .heading { flex: 1 1 100%; padding-right: 2.25rem; } .bar .controls { flex: 1 1 100%; } #adaily .bar .controls { display: contents; } #adaily .bar .check { order: 1; }
 }
-.picks { display: none; grid-template-columns: 1.06fr 1fr 1.28fr; gap: .35rem; max-width: 30rem; margin-top: .75rem; } .picks label { color: var(--muted); font-size: .875rem; min-width: 0; } .picks label[hidden] { display: none; } .picks select { display: block; width: 100%; padding: .4rem 0 .4rem .3rem; margin-top: .15rem; color: var(--ink); font-size: 1rem; text-overflow: ellipsis; }
+.picks { display: none; grid-template-columns: 1.06fr 1fr 1.28fr; gap: .35rem; max-width: 30rem; margin-top: .75rem; } .picks label { color: var(--muted); font-size: .875rem; min-width: 0; } .picks label[hidden] { display: none; } .picks select { display: block; width: 100%; padding: .4rem 1.3rem .4rem .35rem; background-position-x: right .4rem; margin-top: .15rem; color: var(--ink); font-size: 1rem; text-overflow: ellipsis; }
 @media (max-width: 46rem) { .picks { display: grid; } #pspan, #pgrade, #gains .gainhead { display: none; } #gains { margin-top: .75rem; border-top: 1px solid var(--line); } }
 @media (max-width: 24.25rem) { .picks { grid-template-columns: 1fr 1fr; } .picks label:last-child { grid-column: 1 / -1; } }
 @media (max-width: 58rem) { #gains :is(.gain, .gainhead) { grid-template-columns: minmax(0, 8rem) repeat(6, minmax(0, 1fr)); gap: .75rem; } #gains .planet { display: none; } }
