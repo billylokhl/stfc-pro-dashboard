@@ -1294,7 +1294,7 @@ def record_visit_details(now, key):
     try:
         hits, local, errors = ask_goatcounter(f"stats/hits?start={fresh}&limit=100", key)["hits"], [], 0
         for hit in hits:
-            if hit["event"] and hit["path"].startswith("error: "):
+            if hit["event"] and hit["path"].startswith("error: ") and "ResizeObserver loop" not in hit["path"]:  # that one is harmless
                 errors += sum(day["daily"] for day in hit["stats"] if day["day"] >= str(since))
             elif hit["path"] in tabs:
                 local += [(datetime.fromisoformat(day["day"]) + timedelta(hours=hour), tabs.index(hit["path"]), n) for day in hit["stats"] for hour, n in enumerate(day["hourly"]) if n]

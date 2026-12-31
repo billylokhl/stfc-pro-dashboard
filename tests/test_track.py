@@ -665,7 +665,7 @@ class Tracker(unittest.TestCase):
         # The account is in New York, five hours behind UTC, which only the finished days give away.
         tabs = [{"path": "/alliance", "event": False, "count": 13, "stats": [day("2026-12-29", h18=6, h19=1), day("2026-12-30", h23=3), day("2026-12-31", h15=4)]},
                 {"path": "/servers", "event": False, "count": 2, "stats": [day("2026-12-31", h15=2)]}, {"path": "/made-up", "event": False, "count": 50, "stats": [day("2026-12-31", h9=50)]},
-                {"path": "error: x (line 3)", "event": True, "count": 2, "stats": [{**day("2026-12-30"), "daily": 2}]}, {"path": "other", "event": True, "count": 9, "stats": []}]
+                {"path": "error: x (line 3)", "event": True, "count": 2, "stats": [{**day("2026-12-30"), "daily": 2}]}, {"path": "error: ResizeObserver loop completed (line 0)", "event": True, "count": 7, "stats": [{**day("2026-12-30"), "daily": 7}]}, {"path": "other", "event": True, "count": 9, "stats": []}]
         sizes = {"stats": [{"id": k, "count": n} for k, n in (("phone", 5), ("tablet", 1), ("desktop", 2), ("desktophd", 1), ("unknown", 0))]}
         track.save(track.VISITS, {"read_at": "2026-12-31T21:00:00Z", "settled": "2026-12-30", "days": {d: {"Alliances": n, "Server 63": 0, "Servers": 0} for d, n in (("2026-12-29", 6), ("2026-12-30", 1))}})
         asked, real = [], track.ask_goatcounter

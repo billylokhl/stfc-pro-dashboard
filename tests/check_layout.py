@@ -84,6 +84,8 @@ def check(browser, base, view, width, height):
     page.on("pageerror", lambda e: problems.append(f"script error: {e}"))
     page.on("response", lambda r: problems.append(f"didn't load ({r.status}): {r.url.split('?')[0]}") if r.status >= 400 and r.url.startswith(base) else None)
     page.route("**/*fonts.g*/**", lambda route: route.abort())  # same result with or without a network
+    if view == "alliance":  # a connection that drops once mustn't leave an empty page
+        page.route("**/data/state.json*", lambda route: route.abort(), times=1)
     page.route("https://gc.zgo.at/**", lambda route: route.abort())  # our own checks aren't visits
     try:
         page.goto(f"{base}?check={time.time():.0f}#{view}")

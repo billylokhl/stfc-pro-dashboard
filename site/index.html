@@ -19,9 +19,10 @@ function report(text) {
   if (errors.size < 3 && ![...errors].some(e => e.text === text)) { errors.add({ text }); sendErrors(); }
 }
 if (location.hostname === "billylokhl.github.io") {
-  // Browser extensions run here too, so only errors from this page's own address are sent.
+  // Browser extensions run here too, so only errors from this page's own address are sent. "ResizeObserver loop"
+  // is left out: it only means that the browser finished a redraw in the next frame.
   const own = location.origin + location.pathname;
-  addEventListener("error", e => { if (e.filename?.startsWith(own)) report(`${e.message} (line ${e.lineno})`); });
+  addEventListener("error", e => { if (e.filename?.startsWith(own) && !/^ResizeObserver loop/.test(e.message)) report(`${e.message} (line ${e.lineno})`); });
   addEventListener("unhandledrejection", e => { const at = e.reason?.stack?.split(own)[1]?.match(/:(\d+):\d+/); if (at) report(`${e.reason.message} (line ${at[1]})`); });
   window.goatcounter = { no_onload: true };
   const s = document.createElement("script"); s.async = true; s.src = "https://gc.zgo.at/count.js"; s.dataset.goatcounter = "https://stfc-s63.goatcounter.com/count";
@@ -2775,7 +2776,13 @@ function drawFormer() {
 }
 
 let members = [], linkUsed = false;
-const get = async f => { const r = await fetch(`data/${f}.json?t=${Date.now()}`); if (!r.ok) throw new Error(f); return r.json(); };
+// A connection can drop for a moment, on a phone above all, so it tries three times before giving up.
+const get = async f => {
+  for (let tries = 1; ; tries++) {
+    let r; try { r = await fetch(`data/${f}.json?t=${Date.now()}`); } catch (e) { if (tries === 3) throw e; await new Promise(done => setTimeout(done, tries * 700)); continue; }
+    if (!r.ok) throw new Error(f); return r.json();
+  }
+};
 // The other alliances on our server. `chosen` is the ID of the one shown, or null for ours.
 let alliances = null, ours = null, chosen = null, ownCheck, lastCheck, loading = 0;
 // The alliance marked in orange on our server's tab: the one last looked at on Alliances, or ours.
