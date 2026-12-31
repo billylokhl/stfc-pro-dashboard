@@ -79,6 +79,8 @@ jobs:
       - name: Count visits
         continue-on-error: true
         run: python scripts/track.py visits
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
 
       # Counts only: pages read by purpose, trouble, time taken and file sizes. For operations.html.
       - name: Log this run

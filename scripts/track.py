@@ -1142,6 +1142,7 @@ TABS = {"Alliances": (*ALWAYS, "events", "former", "history", "past_power"),
         "Server 63": (*ALWAYS, "overview", "balance", "pvp", "ops", "changes", "moves", "joined"), "Servers": ALWAYS}
 VISITS, COUNTER = DATA / "visits.json", "https://stfc-s63.goatcounter.com/counter/"  # needs "Allow adding visitor counts" in GoatCounter's settings
 COUNTED = {"Alliances": "/alliance", "Server 63": "/our-server", "Servers": "/servers"}  # as countVisit in index.html names them
+GOATCOUNTER, DETAIL_DAYS = "https://stfc-s63.goatcounter.com/api/v0/", 28  # needs a key that can read statistics
 VISITS_SINCE, SETTLED = date(2026, 12, 27), timedelta(hours=5)  # GoatCounter's answers can be four hours old
 # Past these, something is wrong or needs a decision. Well above normal, so that an email means something.
 LIMITS = {"pages": 900, "errors": 5, "main": 10 * 60, "others": 16 * 60, "saved": 500_000_000, "grown": 20_000_000, "download": 1_000_000}
@@ -1247,6 +1248,57 @@ def record_visits(now):
     return log
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """The key is for GoatCounter alone, so it never follows a redirect somewhere else."""
+    def redirect_request(self, *args):
+        return None
+
+
+def ask_goatcounter(what, key):
+    request = urllib.request.Request(GOATCOUNTER + what, headers={"User-Agent": USER_AGENT, "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    time.sleep(1)
+    try:
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise CheckError(f"GoatCounter answered HTTP {e.code} to the key") from None
+    except (OSError, ValueError) as e:  # the kind of error only, because its text could hold the key
+        raise CheckError(f"GoatCounter's details couldn't be read ({type(e).__name__})") from None
+
+
+def record_visit_details(now, key):
+    """Visits to each tab by hour, and over four weeks the sizes of screen and the number of page errors."""
+    log = load(VISITS, {"read_at": "", "settled": "", "days": {}})
+    old = log.get("detail") or {"read_at": "", "hours": {}}
+    if old["read_at"] and parse_time(now) - parse_time(old["read_at"]) < timedelta(hours=3):
+        return old
+    today, tabs = parse_time(now).date(), list(COUNTED.values())
+    since = max(VISITS_SINCE, today - timedelta(days=DETAIL_DAYS - 1))
+    fresh = max(VISITS_SINCE, parse_time(old["read_at"]).date() - timedelta(days=1)) if old["read_at"] else VISITS_SINCE  # earlier hours are final
+    only = f"&path_by_name=true&include_paths={quote(','.join(tabs), safe='')}"
+    try:
+        # Its hours are in the account's own time zone, and use today's offset for every day.
+        zone = ZoneInfo(ask_goatcounter("me", key)["user"]["settings"]["timezone"].split(".", 1)[-1])
+        offset = parse_time(now).astimezone(zone).utcoffset()
+        hours = {h: n for h, n in old["hours"].items() if h < str(fresh)}
+        for hit in ask_goatcounter(f"stats/hits?start={fresh}{only}", key)["hits"]:
+            for day in hit["stats"]:
+                for hour, n in enumerate(day["hourly"]):
+                    if n:
+                        at = f"{datetime.fromisoformat(day['day']) + timedelta(hours=hour) - offset:%Y-%m-%dT%H}"
+                        hours.setdefault(at, [0] * len(tabs))[tabs.index(hit["path"])] += n
+        errors = sum(h["count"] for h in ask_goatcounter(f"stats/hits?start={since}&limit=100", key)["hits"] if h["event"] and h["path"].startswith("error: "))
+        by_size = {s["id"]: s["count"] for s in ask_goatcounter(f"stats/sizes?start={since}{only}", key)["stats"]}
+        detail = {"read_at": now, "since": str(since), "errors": errors,
+                  "sizes": {"phone": by_size["phone"], "tablet": by_size["tablet"], "computer": by_size["desktop"] + by_size["desktophd"], "unknown": by_size["unknown"]},
+                  "tabs": list(COUNTED), "hours": dict(sorted(hours.items()))}
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise CheckError(f"GoatCounter's details weren't as expected ({type(e).__name__})") from None
+    log["detail"] = detail
+    save(VISITS, log, compact=True)
+    return detail
+
+
 def last_read(log):
     """When each kind of data was last read, for the operations page."""
     read = {i: a["checked_at"] for i, a in load(ALLIANCES, {}).items() if a.get("members") and a.get("checked_at")}
@@ -1334,6 +1386,12 @@ def main(command):
     if command == "visits":
         days = record_visits(iso(datetime.now(timezone.utc)))["days"]
         print(f"{sum(sum(d.values()) for d in days.values())} visits to the tabs in {len(days)} days")
+        key = os.environ.get("GOATCOUNTER_TOKEN", "").strip()
+        if key:  # without one, only the counts above are read
+            detail = record_visit_details(iso(datetime.now(timezone.utc)), key)
+            print(f"since {detail['since']}: {sum(sum(n) for n in detail['hours'].values())} visits by hour in all, {sum(detail['sizes'].values())} by screen size, {detail['errors']} page errors")
+        else:
+            print("no GoatCounter key, so no details")
         return
     if command == "health":
         now = iso(datetime.now(timezone.utc))
