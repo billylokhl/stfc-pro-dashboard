@@ -60,7 +60,7 @@ In `history.json`, each stat is a list of `[index into times, value]`, written o
 
 ## The project itself
 
-`runs.json` is the log behind the [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html). `runs` has one entry for each job in the last 14 days: when it began, seconds taken, pages read by purpose, refusals and failed tries. `days` keeps each day's totals for good, with the size of the saved data and what each tab downloads, in bytes. It has counts only, nothing about players.
+`runs.json` is the log behind the [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html). `runs` has one entry for each job in the last year: when it began, what started it (`why`), how many changes it found (nothing if it didn't read our server), seconds taken, pages read by purpose, refusals and failed tries. `days` keeps each day's totals for good, with the size of the saved data and what each tab downloads, in bytes. It has counts only, nothing about players.
 
 ## Rebuilt on every run
 

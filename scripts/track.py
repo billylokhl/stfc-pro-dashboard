@@ -1133,7 +1133,7 @@ def post_discord(webhook, content):
 # ---- The project's own workings, for site/operations.html ----
 RUNS, THIS_JOB = DATA / "runs.json", DATA / "job.json"  # the second is git-ignored: what one job has read so far
 PURPOSES = ("alliances", "players", "server lists", "other servers")
-KEEP_RUNS = timedelta(days=14)  # days are kept for good
+KEEP_RUNS = timedelta(days=365)  # days are kept for good
 # Data files each tab downloads when it opens. The page checks compare this with what really happens.
 ALWAYS = ("alliances", "status", "smaller", "us_ops", "state", "servers", "server_history")
 TABS = {"Alliances": (*ALWAYS, "events", "former", "history", "past_power"),
@@ -1156,7 +1156,8 @@ def record_run(now, name):
     reads, day = job["reads"], log["days"].setdefault(str(parse_time(now).astimezone(DAY_ZONE).date()), {"runs": 0, "pages": {}, "refused": 0, "errors": 0})
     if name == "main" or reads:
         pages = {p: reads[p] for p in PURPOSES if reads.get(p)}
-        log["runs"].append({"at": job["at"], "job": name, "seconds": round((parse_time(now) - parse_time(job["at"])).total_seconds()),
+        found = sum(e[0] >= job["at"] for e in load(CHANGES, [])) + sum(m["time"] >= job["at"] for m in load(MOVES, {}).get("moves", [])) if pages.get("alliances") else None
+        log["runs"].append({"at": job["at"], "job": name, "why": os.environ.get("GITHUB_EVENT_NAME", ""), "found": found, "seconds": round((parse_time(now) - parse_time(job["at"])).total_seconds()),
                             "pages": pages, "refused": reads.get("refused", 0), "errors": reads.get("errors", 0)})
         day["runs"] += name == "main"
         day["pages"] = {p: n for p in PURPOSES if (n := day["pages"].get(p, 0) + pages.get(p, 0))}
@@ -1169,6 +1170,7 @@ def record_run(now, name):
         day["saved"], day["other_servers"] = sum(files.values()), sum(n for p, n in files.items() if US in p.parents)
         day["download"] = {tab: sum(map(packed, names)) for tab, names in TABS.items()}
     log["limits"], log["problems"] = LIMITS, strain(log, now)
+    log["read"] = {k: [at, round(OVERDUE[k] / timedelta(hours=1))] for k, at in last_read(log).items() if at}
     save(RUNS, log, compact=True)
     return log
 
@@ -1203,6 +1205,14 @@ def strain(log, now):
 # each allows for several missed turns.
 OVERDUE = {"alliances": timedelta(days=1), "one alliance": timedelta(days=2), "small alliances": timedelta(days=3),
            "servers": timedelta(days=2), "other servers": timedelta(days=3)}
+
+
+def last_read(log):
+    """When each kind of data was last read, for the operations page."""
+    read = {i: a["checked_at"] for i, a in load(ALLIANCES, {}).items() if a.get("members") and a.get("checked_at")}
+    return {"alliances": read.get(str(ALLIANCE_ID), ""), "one alliance": min((at for i, at in read.items() if int(i) != ALLIANCE_ID), default=""),
+            "small alliances": max((a["checked_at"] for a in load(SMALLER, {}).get("alliances", {}).values()), default=""),
+            "servers": load(SERVERS, {}).get("fetched_at", ""), "other servers": max((r["at"] for r in log["runs"] if r["pages"].get("other servers")), default="")}
 
 
 def health(now):

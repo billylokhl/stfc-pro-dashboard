@@ -30,17 +30,20 @@ h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); margin-top: 1rem; } h2 { font-size: 
 .panel { background: var(--surface); border-radius: 6px; padding: 1.25rem; margin-top: 1.5rem; }
 #state { background: var(--surface); border-left: 5px solid var(--good); border-radius: 4px; padding: .9rem 1.1rem; margin: 1.25rem 0 0; }
 #state.bad { background: var(--warn-bg); border-color: var(--bad); } #state p { margin: 0; } #state ul { margin: .4rem 0 0; padding-left: 1.2rem; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem; }
-.tiles b { display: block; font-size: 1.8rem; font-stretch: 80%; line-height: 1.2; font-variant-numeric: tabular-nums; } .tiles span { color: var(--muted); font-size: .9rem; display: block; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; } .lead { margin: .5rem 0 0; }
+.meter { margin-top: .9rem; } .meter div { display: flex; justify-content: space-between; gap: 1rem; } .meter span { color: var(--muted); font-size: .9rem; text-align: right; } .meter i { display: block; height: .4rem; margin-top: .3rem; border-radius: 9px; background: var(--line); overflow: hidden; } .meter i::before { content: ""; display: block; height: 100%; width: var(--at); border-radius: 9px; background: var(--mark); } .meter.over i::before { background: var(--bad); } .meter.over b { color: var(--bad); }
+.key .read { background: var(--mark); } .key .only { background: none; border: 2px solid var(--muted); } #clock .read { fill: var(--mark); } #clock .only { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.choose { display: inline-flex; flex-wrap: wrap; margin-top: 1rem; border: 1px solid var(--line); border-radius: 6px; padding: 3px; background: var(--bg); } button { font: inherit; color: inherit; cursor: pointer; } .choose button { border: 0; background: none; border-radius: 4px; padding: .3rem .75rem; color: var(--muted); font-weight: 600; } .choose [aria-pressed=true] { background: var(--mark); color: light-dark(#fff, #0d1b26); }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .4rem .75rem; } .steps span { color: var(--muted); font-size: .9rem; }
+#runs h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin: 1.25rem 0 .25rem; font-size: 1rem; } #runs h3 span { font-weight: 400; color: var(--muted); font-size: .9rem; }
+.run { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: 0 1rem; padding: .45rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } .run time, .run .cost { color: var(--muted); } .run .cost { text-align: right; } .run .trouble { color: var(--bad); font-weight: 600; } .run small { color: var(--muted); font-size: 1em; }
 svg { display: block; width: 100%; margin-top: 1rem; overflow: visible; } svg text { fill: var(--muted); font-size: 13px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; } .grid { stroke: var(--line); }
 .p0 { fill: var(--p0); background: var(--p0); } .p1 { fill: var(--p1); background: var(--p1); } .p2 { fill: var(--p2); background: var(--p2); } .p3 { fill: var(--p3); background: var(--p3); }
 .key { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .75rem 0 0; font-size: .9rem; color: var(--muted); } .key i { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .4rem; }
 .scroll { overflow-x: auto; margin-top: 1rem; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: .5rem 0 .5rem 1rem; border-top: 1px solid var(--line); white-space: nowrap; } th { font-weight: 400; color: var(--muted); border-top: 0; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
-td.trouble { color: var(--bad); font-weight: 600; }
-small.narrow { display: none; }
-@media (max-width: 34rem) { .tiles { grid-template-columns: 1fr 1fr; } .tiles b { font-size: 1.5rem; } th, td { padding-left: .5rem; font-size: .9rem; } .wide { display: none; } small.narrow { display: block; } }
-td small:not(.narrow) { display: block; } td small { color: var(--muted); } td small.trouble { color: var(--bad); font-weight: 600; }
+@media (max-width: 34rem) { th, td { padding-left: .5rem; font-size: .9rem; } .run { grid-template-columns: 4.8rem 1fr; gap: 0 .75rem; } .run .cost { grid-column: 2; text-align: left; font-size: .9rem; } .meter div { flex-wrap: wrap; gap: 0 1rem; } .choose { display: flex; } }
+@media (max-width: 48rem) { .two { grid-template-columns: 1fr; } }
 footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 </style>
 </head>
@@ -48,14 +51,22 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
 <div class="wrap">
   <a href="./">Back to the dashboard</a>
   <h1>Operations</h1>
-  <p class="muted" style="margin: .4rem 0 0">How the project itself is running, and how much it asks of stfc.pro.</p>
+  <p class="muted" style="margin: .4rem 0 0">How the project itself is running, and how much it asks of stfc.pro. All times are Pacific.</p>
   <div id="state" role="status"><p>Loading</p></div>
   <main id="main" hidden>
-    <section class="panel"><h2>Last 24 hours</h2><div class="tiles" id="tiles" style="margin-top: 1rem"></div></section>
+    <section class="panel two">
+      <div><h2>How fresh the data is</h2><div id="fresh"></div><p class="note">The bar fills up as the data ages. When it is full, the run fails and GitHub sends an email.</p></div>
+      <div><h2>Against its limits</h2><div id="limits"></div><p class="note" id="limitsnote"></p></div>
+    </section>
+    <section class="panel"><h2>When it ran</h2><p id="rhythm" class="lead"></p><div id="clock"></div>
+      <p class="key"><span><i class="read"></i>Read our server</span><span><i class="only"></i>Only published a page update</span></p><p class="note">We ask GitHub for a run every 20 minutes, but it starts only a few a day. A run within two hours of the last reading doesn't ask stfc.pro again.</p></section>
     <section class="panel"><h2>Pages read from stfc.pro</h2><div id="pages"></div><p class="key" id="key"></p><p class="note" id="pagesnote"></p></section>
     <section class="panel"><h2>Size of the saved data</h2><div id="size"></div><p class="note" id="sizenote"></p></section>
     <section class="panel"><h2>What each tab downloads</h2><div class="scroll"><table><thead><tr><th>Tab</th><th>Now</th><th id="washead">Before</th></tr></thead><tbody id="tabs"></tbody></table></div><p class="note" id="tabsnote"></p></section>
-    <section class="panel"><h2>Latest runs</h2><div class="scroll"><table><thead><tr><th>Began</th><th>Took</th><th>Pages</th><th class="wide">Refused</th><th class="wide">Failed</th></tr></thead><tbody id="runs"></tbody></table></div><p class="note">A run is the main update plus, when there is something to read, the job for other servers. "Refused" means stfc.pro turned us away, and reading stops at once. A failed try is one that got no answer or an error; each page is tried up to three times.</p></section>
+    <section class="panel"><h2>Every run</h2>
+      <div class="choose" id="kinds" role="group" aria-label="Runs to show"></div>
+      <div id="runs"></div><div class="steps" id="more"></div>
+      <p class="note">Runs are kept for a year. "Refused" means stfc.pro turned us away, and reading stops at once. A failed try got no answer or an error; each page is tried up to three times.</p></section>
   </main>
   <footer>Counts and sizes only, nothing about players. Problems here also fail the run, so GitHub sends an email. <a href="https://github.com/billylokhl/stfc-pro-dashboard">The project on GitHub</a></footer>
 </div>
@@ -64,11 +75,49 @@ const $ = id => document.getElementById(id), whole = n => n.toLocaleString("en-U
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 const svg = (t, a, x) => { const n = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) n.setAttribute(k, a[k]); if (x !== undefined) n.textContent = x; return n; };
 const bytes = n => !n ? "0" : n < 1e6 ? `${Math.round(n / 1e3)} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`, long = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
-const when = t => new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), dayName = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const when = t => new Date(t).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), dayName = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const ago = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 / 30 ? "just now" : h < 1 ? `${Math.round(h * 60)} min ago` : h < 48 ? `${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"} ago` : `${Math.round(h / 24)} days ago`; };
 const PURPOSES = { alliances: "Alliances on our server", players: "Players who left or joined", "server lists": "Lists of servers and alliances", "other servers": "Other US servers" };
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 5, 10].find(m => m * p >= v) * p; };
-let log;
+const PACIFIC = "America/Los_Angeles", dayOf = t => new Date(t).toLocaleDateString("en-CA", { timeZone: PACIFIC }), hourOf = t => { const [h, m] = new Date(t).toLocaleTimeString("en-GB", { timeZone: PACIFIC, hour: "2-digit", minute: "2-digit" }).split(":"); return +h % 24 + m / 60; };
+const count = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`, hours = h => h < 1 ? count(Math.round(h * 60), "minute") : h < 48 ? count(Math.round(h), "hour") : count(Math.round(h / 24), "day");
+const DATA = { alliances: "Our roster", "one alliance": "Other alliances we follow", "small alliances": "Small alliances", servers: "List of servers", "other servers": "Other US servers" };
+const WHY = { schedule: "on schedule", push: "with a page update", workflow_dispatch: "started by hand" };
+const troubled = r => r.refused || r.errors || r.seconds > log.limits[r.job];
+const KINDS = { all: ["All", () => true], read: ["Read data", r => sum(r.pages)], publish: ["Page updates only", r => !sum(r.pages) && !troubled(r)], trouble: ["Trouble", troubled] };
+let log, kind = "all", size = 20;
+
+function meter(name, value, part, detail) {
+  const d = el("div", `meter${part > 1 ? " over" : ""}`), top = el("div"), bar = el("i"); top.append(el("b", "", name), el("span", "", value)); bar.style.setProperty("--at", `${Math.min(100, part * 100)}%`); d.title = detail || ""; d.append(top, bar); return d;
+}
+// A row for each day with a dot for each run, so gaps can be seen.
+function clock(box, runs) {
+  const last = new Date(dayOf(Date.now()) + "T12:00Z"), days = Array.from({ length: 14 }, (_, i) => new Date(+last - i * 864e5).toISOString().slice(0, 10)).filter(d => d >= dayOf(log.since));
+  const W = box.clientWidth, L = 62, R = 8, row = 26, H = days.length * row + 24, x = h => L + (W - L - R) * h / 24, s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "When each run began" });
+  for (const h of [0, 6, 12, 18, 24]) s.append(svg("line", { x1: x(h), x2: x(h), y1: 0, y2: H - 22, class: "grid" }), svg("text", { x: x(h), y: H - 4, "text-anchor": h === 24 ? "end" : "middle" }, h % 24 ? h === 12 ? "Noon" : `${h % 12} ${h < 12 ? "AM" : "PM"}` : h ? "" : "Midnight"));
+  days.forEach((d, i) => {
+    const y = i * row + row / 2, own = runs.filter(r => dayOf(r.at) === d); s.append(svg("text", { x: L - 10, y: y + 4, "text-anchor": "end" }, dayName(d)));
+    for (const r of [...own].sort((a, b) => !!sum(a.pages) - !!sum(b.pages))) { const words = `${when(r.at)}: ${sum(r.pages) ? count(sum(r.pages), "page") + " read" : "nothing read"}, ${WHY[r.why] || ""}`, c = svg("circle", { cx: x(hourOf(r.at)), cy: y, r: sum(r.pages) ? 6 : 4, class: sum(r.pages) ? "read" : "only", role: "img", "aria-label": words }); c.append(svg("title", {}, words)); s.append(c); }
+  });
+  box.replaceChildren(s);
+}
+function drawRuns() {
+  $("kinds").replaceChildren(...Object.entries(KINDS).map(([k, [name, fits]]) => { const b = el("button", "", `${name} (${whole(log.runs.filter(fits).length)})`); b.type = "button"; b.setAttribute("aria-pressed", k === kind); b.onclick = () => { kind = k; size = 20; drawRuns(); $("kinds").children[Object.keys(KINDS).indexOf(k)].focus(); }; return b; }));
+  const list = log.runs.filter(KINDS[kind][1]).reverse(), shown = list.slice(0, size), out = []; let day;
+  for (const r of shown) {
+    if (dayOf(r.at) !== day) {
+      day = dayOf(r.at); const t = log.days[day], h = el("h3", "", new Date(day + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
+      if (t) h.append(el("span", "", `${count(log.runs.reduce((n, x) => n + (dayOf(x.at) === day && x.found || 0), 0), "change")} found, ${count(sum(t.pages), "page")} read${t.refused ? `, refused ${count(t.refused, "time")}` : ""}${t.errors ? `, ${count(t.errors, "failed try", "failed tries")}` : ""}`)); out.push(h);
+    }
+    const row = el("div", "run"), what = el("div"), pages = sum(r.pages), bad = [r.refused && `Refused ${count(r.refused, "time")}`, r.errors && count(r.errors, "failed try", "failed tries"), r.seconds > log.limits[r.job] && "Took too long"].filter(Boolean).join(", ");
+    what.append(r.job === "others" ? "Read other servers" : !pages ? r.why === "push" ? "Published a page update" : "Nothing was due" : r.found ? `Found ${count(r.found, "change")}` : "Read our server, no changes", " ", el("small", "", r.job === "others" || !pages ? "" : WHY[r.why] || "")); if (bad) what.append(el("div", "trouble", bad));
+    const time = el("time", "", new Date(r.at).toLocaleTimeString("en-US", { timeZone: PACIFIC, hour: "numeric", minute: "2-digit" })); time.dateTime = r.at;
+    row.append(time, what, el("div", "cost", pages ? `${count(pages, "page")}, ${long(r.seconds)}` : "")); out.push(row);
+  }
+  $("runs").replaceChildren(...(out.length ? out : [el("p", "muted", kind === "trouble" ? "None so far." : "Nothing here yet.")]));
+  const left = list.length - shown.length, add = (text, to) => { const b = el("button", "", text); b.type = "button"; b.onclick = () => { size = to; drawRuns(); const n = $("more").querySelector("button"); n?.focus({ preventScroll: true }); if (to === 20) n?.scrollIntoView({ block: "center" }); }; $("more").append(b); };
+  $("more").replaceChildren(); if (left > 0) add(`Show ${Math.min(20, left)} more`, size + 20); if (left > 20) add(`Show all ${whole(list.length)}`, Infinity); if (size > 20 && list.length > 20) add("Show fewer", 20); if (list.length > 20) $("more").append(el("span", "", `${whole(shown.length)} of ${whole(list.length)}`));
+}
 
 // One column a day, from the first day to now, with days nothing ran left empty.
 function columns(box, days, parts, format, limit, name) {
@@ -92,19 +141,25 @@ function draw() {
   $("state").className = notes.length ? "bad" : ""; const box = el("p", "", notes.length ? "Needs a look" : "Everything is within its limits."); box.style.fontWeight = 600; $("state").replaceChildren(box);
   if (notes.length) { const ul = el("ul"); ul.append(...notes.map(n => el("li", "", n))); $("state").append(ul); }
   if (last) $("state").append(el("p", "muted", `Last run began ${when(last.at)} (${ago(last.at)}).`));
-  const day = runs.filter(r => Date.now() - new Date(r.at) < 864e5), pages = day.reduce((n, r) => n + sum(r.pages), 0), longest = day.reduce((m, r) => r.seconds > (m?.seconds ?? -1) ? r : m, null), count = k => day.reduce((n, r) => n + r[k], 0);
-  $("tiles").replaceChildren(...[["Pages read", whole(pages), `Limit ${whole(limits.pages)} in 24 hours`], ["Runs", whole(day.filter(r => r.job === "main").length), "GitHub starts 3 to 5 a day, plus one for each change"], ["Times refused", whole(count("refused")), `${whole(count("errors"))} failed tries`], ["Longest job", longest ? long(longest.seconds) : "–", longest ? `Limit ${long(limits[longest.job])}` : ""]].map(([a, b, c]) => { const d = el("div"); d.append(el("span", "", a), el("b", "", b), el("span", "", c)); return d; }));
+  const day = runs.filter(r => Date.now() - new Date(r.at) < 864e5), pages = day.reduce((n, r) => n + sum(r.pages), 0), tries = day.reduce((n, r) => n + r.errors, 0), slow = job => Math.max(0, ...day.filter(r => r.job === job).map(r => r.seconds));
+  $("fresh").replaceChildren(...Object.entries(log.read || {}).map(([k, [at, most]]) => { const h = (Date.now() - new Date(at)) / 36e5; return meter(DATA[k] || k, `${ago(at)}, limit ${hours(most)}`, h / most, `Last read ${when(at)}`); }));
   const known = Object.keys(log.days).sort(), days = []; for (let t = new Date(known[0] + "T12:00Z"); t <= new Date(known.at(-1) + "T12:00Z"); t = new Date(+t + 864e5)) { const d = t.toISOString().slice(0, 10); days.push({ day: d, runs: 0, pages: {}, ...log.days[d] }); }
   const shown = days.slice(-60), sized = shown.filter(d => d.saved), now = sized.at(-1);
+  const size_ = now.saved, heavy = Object.entries(now.download).sort((a, b) => b[1] - a[1])[0];
+  $("limits").replaceChildren(meter("Pages read", `${whole(pages)} of ${whole(limits.pages)}`, pages / limits.pages), meter("Failed tries", `${whole(tries)} of ${whole(limits.errors)}`, tries / limits.errors), meter("Longest main job", `${long(slow("main"))} of ${long(limits.main)}`, slow("main") / limits.main), meter("Longest job for other servers", `${long(slow("others"))} of ${long(limits.others)}`, slow("others") / limits.others), meter("Saved data", `${bytes(size_)} of ${bytes(limits.saved)}`, size_ / limits.saved), meter(`Largest download: ${heavy[0]}`, `${bytes(heavy[1])} of ${bytes(limits.download)}`, heavy[1] / limits.download));
+  $("limitsnote").textContent = "The first four cover the last 24 hours. Failed tries send an email when that many happen close together.";
+  const reads = mains.filter(r => r.pages.alliances).map(r => +new Date(r.at)), week = reads.filter(t => Date.now() - t < 7 * 864e5), waits = week.map((t, i) => i ? (t - week[i - 1]) / 36e5 : 0), own = mains.filter(r => r.why === "schedule" && Date.now() - new Date(r.at) < 7 * 864e5).length, span = Math.max(1, Math.min(7, (Date.now() - new Date(log.since)) / 864e5));
+  $("rhythm").textContent = `In the last ${span < 7 ? hours(span * 24) : "7 days"}, our server was read ${count(week.length, "time")}, and the longest wait between readings was ${hours(Math.max(...waits, 0))}. GitHub started ${count(own, "run")} by itself, about ${(own / span).toFixed(1)} a day.`;
+  clock($("clock"), mains);
   columns($("pages"), shown, d => d.pages, whole, limits.pages, "Pages read each day");
   $("key").replaceChildren(...Object.entries(PURPOSES).map(([, n], i) => { const s = el("span"); s.append(el("i", `p${i}`), n); return s; }));
-  $("pagesnote").textContent = `Counting began ${when(log.since)}, so that day is partial, and so is today. Days are Pacific. Pages are read a few seconds apart, never two at once, and tries that failed are counted too.`;
+  $("pagesnote").textContent = `Counting began ${when(log.since)}, so that day is partial, and so is today. Pages are read a few seconds apart, never two at once, and tries that failed are counted too.`;
   columns($("size"), sized, d => ({ saved: d.saved }), bytes, limits.saved, "Size of the saved data each day");
   $("sizenote").textContent = `${bytes(now.saved)} now, of which ${bytes(now.other_servers)} is the lists of other servers' alliances. Email at ${bytes(limits.saved)}, or if it grows by ${bytes(limits.grown)} in a day. GitHub recommends keeping a project under about 1 GB, and its own copy of every past version isn't counted here.`;
   const back = sized.findLast(d => new Date(now.day) - new Date(d.day) >= 7 * 864e5) || sized[0], older = back !== now; $("washead").hidden = !older; if (older) $("washead").textContent = dayName(back.day);
   $("tabs").replaceChildren(...Object.entries(now.download).map(([t, n]) => { const r = el("tr"); r.append(el("td", "", t), el("td", "", bytes(n))); if (older) r.append(el("td", "", back.download[t] ? bytes(back.download[t]) : "–")); return r; }));
   $("tabsnote").textContent = `Data only, compressed as it is when downloaded, for our own alliance. Email at ${bytes(limits.download)}.`;
-  $("runs").replaceChildren(...runs.slice(-12).reverse().map(r => { const tr = el("tr"); const first = el("td", "", when(r.at)); if (r.job === "others") first.append(el("small", "", "Other servers")); if (r.refused || r.errors) first.append(el("small", `narrow${r.refused || r.errors >= limits.errors ? " trouble" : ""}`, [r.refused && `Refused: ${r.refused}`, r.errors && `Failed: ${r.errors}`].filter(Boolean).join(", "))); tr.append(first, el("td", r.seconds > limits[r.job] ? "trouble" : "", long(r.seconds)), el("td", "", whole(sum(r.pages))), el("td", `wide${r.refused ? " trouble" : ""}`, whole(r.refused)), el("td", `wide${r.errors >= limits.errors ? " trouble" : ""}`, whole(r.errors))); return tr; }));
+  drawRuns();
 }
 (async () => {
   try { const r = await fetch(`data/runs.json?t=${Date.now()}`); if (!r.ok) throw 0; log = await r.json(); if (!Object.values(log.days).some(d => d.saved)) throw 0; }
