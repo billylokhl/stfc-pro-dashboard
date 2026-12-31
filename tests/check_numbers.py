@@ -72,7 +72,7 @@ STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "
 # 20 of the 60 players on the server are in an alliance. Yesterday one of the G5 players was still at ops 50.
 OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
-SERVER_HISTORY = [{"date": d, "servers": {"63": [60, 28.0, 1000, 1, 1]}} for d in ("2027-01-11", "2027-01-12")]
+SERVER_HISTORY = [{"date": d, "servers": {"63": [n, 28.0, 1000, 1, 1]}} for d, n in (("2026-12-20", 40), ("2027-01-05", 55), ("2027-01-11", 60), ("2027-01-12", 60))]
 FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "alliances/2/state": {**STATE, "alliance": {"id": 2, "name": "Big", "tag": "BIG", "server": 63, "url": "https://stfc.pro/alliances/2"}}, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
          "history": {"times": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in TIMES], "members": HISTORY}, "former": {"players": {}}, "past_power": {}, "smaller": {"alliances": {}, "gone": {}}}
 
@@ -204,6 +204,19 @@ def check_server_time(browser):
     page.context.close()
 
 
+def check_server_period(browser):
+    """Summary and Population share one period, whichever of them it is changed in."""
+    page = visit(browser, "moves")
+    page.wait_for_selector("#hometiles div")
+    now = lambda: page.evaluate("""() => [$("hspan").value, $("nspan").querySelector("[aria-pressed=true]").textContent, $("hometiles").children[0].lastChild.textContent, $("nlead").textContent.includes("up 5 ("), $("nlead").textContent.includes("up 20 ("), $("homefrom").textContent.trim()]""")
+    same("Players in 7 days", now(), ["7", "7 days", "Up 5", True, False, ""])
+    page.select_option("#hspan", "0")
+    same("All time, chosen in Summary", now(), ["0", "All time", "Up 20", False, True, "(since Dec 20, 2026)"])
+    page.click('#nspan button:text-is("30 days")')
+    same("30 days, chosen in Population", now(), ["30", "30 days", "Up 20", False, True, "(since Dec 20, 2026)"])
+    page.context.close()
+
+
 def check_phone_menus(browser):
     """Each menu that stands in for buttons on a phone offers the same choices, and choosing one presses its button. Wider screens keep the buttons."""
     for view, ready in (("alliance", "#gains .gain"), ("moves", "#mlist li"), ("servers", "#ucolumns .col")):
@@ -311,7 +324,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
