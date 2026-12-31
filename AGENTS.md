@@ -18,7 +18,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Familiar first.** On every tab the sections go from simple and familiar to specialist: who is here, who is strong, what they do, what changed, then anything that needs explaining. A new section takes its place in that order, not the top.
 - **Orange on our server's tab is the highlighted alliance,** `lit()`: the one last chosen, or ours. Don't mark ours there because it is ours, and don't use orange there for anything else. On Servers, orange is our server.
 - **A grade keeps its color** on every chart, `.g1` to `.g7`. Neighbors differ in brightness as well as hue so color-blind readers can tell them apart; none is close to the orange that marks our server. Check any change for both modes.
-- **Small alliances stay out of the way.** They are behind one button, closed until asked for, and the menus list only the one being viewed. Their page says when it was read and why there is no Activity; never show them an empty chart.
+- **Small alliances stay out of the way.** They are behind one button, or the last choice in the menu beside the name on phones, closed until asked for, and the menus list only the one being viewed. Their page says when it was read and why there is no Activity; never show them an empty chart.
 - **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Both lists of changes add 20 at a time instead, and have no period to choose: they are newest first, so a period would only cut off the end. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
 - **PvP is never finer than one bar for each batch of stfc.pro updates,** about three a day. Hourly bars would be made up.
 - **Sections start open.** Only the reader closes them, and links must always open the section they point to.
@@ -48,7 +48,7 @@ Use these widths for a new rule. Add another only where the content itself stops
 - **Everything works by touch.** Nothing depends on hover.
 - **On phones, content comes before controls.** A row of buttons that would wrap becomes a menu: add its ID to `MENUS` in the page, which copies the buttons, so there is nothing else to keep in step. Don't make people scroll sideways to find a button.
 - **On phones, a chart gets the full width.** Put its labels above or below it, not in columns beside it that squeeze it.
-- **On phones, a list row that would wrap badly takes two planned lines:** the name, then the detail, as in Changes on our server's tab.
+- **On phones, a list row that would wrap badly takes two planned lines:** the name, then the detail, as in both Changes lists.
 - **Redraw a chart only when its width changes.** Opening a row changes the height, and redrawing then can lose the reader's click.
 - **Look at 390, 820 and 1280 pixels wide,** in dark and light, before showing Billy a change. The page check finds overflow and clipping, not a squeezed chart or controls that fill the screen.
 

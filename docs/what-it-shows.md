@@ -63,7 +63,7 @@ Everyone who leaves our alliance is looked up on their own stfc.pro page every f
 ## Which alliances are covered
 
 - **An alliance is followed once it has 20 members** (`FOLLOW_FROM` in `scripts/track.py`), up to 30 alliances, and from then on even if it shrinks. New ones are picked up by themselves. One that disbands keeps its history but isn't read again unless it returns.
-- **Smaller ones are read about once a day,** a share of them each run. They are behind the "Small alliances" button and have no Activity section, because one reading a day can't say which days someone played. If one grows enough to be followed, its daily points are set aside in `daily.json` and its history starts afresh.
+- **Smaller ones are read about once a day,** a share of them each run. They are behind the "Small alliances" button (on phones, the last choice in the menu beside the alliance's name) and have no Activity section, because one reading a day can't say which days someone played. If one grows enough to be followed, its daily points are set aside in `daily.json` and its history starts afresh.
 - **Players with no alliance aren't covered.** stfc.pro lists them only through its `/api/`, which robots.txt disallows.
 
 ## Population and grades

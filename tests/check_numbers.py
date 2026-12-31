@@ -259,6 +259,38 @@ def check_more_changes(browser):
         page.context.close()
 
 
+def check_alliance_menu(browser):
+    """Phones have one menu of alliances in place of the buttons, and it opens the small ones too. Wider screens keep the buttons."""
+    page = visit(browser, "alliance")
+    page.wait_for_selector("#teams a")
+    options = lambda: page.eval_on_selector_all("#pickalliance option", "l => l.map(o => o.text)")
+    page.evaluate("smaller = { 77: { tag: 'TINY', name: 'Tiny', members: { 1: ['A', 20, 5e6, 5e6], 2: ['B', 21, 6e6, 6e6] } } }; drawPicker()")
+    names = page.eval_on_selector_all("#teams a", "l => l.map(a => a.getAttribute('aria-label'))")
+    same("Alliances in the menu on a wide screen", options(), names)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(100)
+    same("Buttons shown on a phone", page.locator("#teams").is_visible(), False)
+    same("Alliances in the menu on a phone", options(), names + ["Small alliances\u2026"])
+    page.select_option("#pickalliance", "small")
+    same("Small alliances open from the menu", [page.locator("#smalls").is_visible(), options()[-1]], [True, "Hide small alliances"])
+    same("The menu still names the alliance shown", page.evaluate("$('pickalliance').value === (chosen || ours)"), True)
+    page.select_option("#pickalliance", "small")
+    same("Small alliances close from the menu", page.locator("#smalls").is_visible(), False)
+    page.context.close()
+
+
+def check_log_words(browser):
+    """What each kind of change says in an alliance's list."""
+    page = visit(browser, "alliance")
+    page.wait_for_selector("#log :is(li, .empty)")
+    page.evaluate("""() => { const at = (type, more) => ({ time: new Date().toISOString(), type, id: "1", name: "New", level: 50, ...more });
+      events = [at("level", { from: 49 }), at("name", { from: "Before" }), at("rank", { from: RANKS[3], to: RANKS[2] }), at("rank", { from: RANKS[2], to: RANKS[3] }), at("joined"), at("joined", { returning: true }), at("left")]; drawLog(); }""")
+    ranks = page.evaluate("RANKS")
+    same("Words in an alliance's changes", page.eval_on_selector_all("#log .what", "l => l.map(x => x.textContent)"),
+         ["Left at ops 50", "Rejoined at ops 50", "Joined at ops 50", f"Demoted: {ranks[2]}\u2192{ranks[3]}", f"Promoted: {ranks[3]}\u2192{ranks[2]}", "was Before", "Ops 49\u219250"])
+    page.context.close()
+
+
 def check_server_period(browser):
     """Summary and Population share one period, whichever of them it is changed in."""
     page = visit(browser, "moves")
@@ -379,7 +411,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
