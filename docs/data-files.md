@@ -64,12 +64,13 @@ In `history.json`, each stat is a list of `[index into times, value]`, written o
 
 ## Rebuilt on every run
 
-These aren't saved in the project. `python scripts/track.py overview` makes the first two again.
+These aren't saved in the project. `python scripts/track.py overview` makes the first three again.
 
 | File | What it holds |
 |---|---|
 | `overview.json` | Everyone in the alliances we follow, with the career totals that Depth adds up |
 | `pvp.json` | 90 days of PvP |
+| `changes.json` | 90 days of ops level, rank and name changes in every alliance, for Changes on the Server 63 tab. Each is `[time, type, player, name, level, from, to, alliance]` |
 | `status.json` | When the last check ran |
 | `job.json` | What one job has read so far, until it is added to `runs.json` |
 | `pending.json` | Changes waiting to be posted to Discord |

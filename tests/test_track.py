@@ -332,6 +332,16 @@ class Tracker(unittest.TestCase):
         self.assertEqual(list(saved), ["2026-01-01", "2026-01-02"])
         self.assertEqual(saved["2026-01-02"], {str(us): [1, 5, 9], "7": [2, 7, 7]})
 
+    def test_changes_from_every_alliance_go_in_one_file(self):
+        def event(day, kind, **more):
+            return {"time": f"2026-06-{day:02}T00:00:00Z", "type": kind, "id": "1", "name": "x", "level": 9, **more}
+        track.save(track.STATE, {"alliance": {"id": 5}, "members": {}})
+        track.save(track.STATE.with_name("events.json"), [event(1, "name", **{"from": "w"}), event(20, "joined")])  # moves have their own log
+        track.save(track.folder(7) / "state.json", {"alliance": {"id": 7}, "members": {}})
+        track.save(track.folder(7) / "events.json", [{**event(1, "level", **{"from": 1}), "time": "2026-01-01T00:00:00Z"}, event(3, "rank", **{"from": "Agent", "to": "Premier"})])
+        track.record_changes("2026-06-30T00:00:00Z")  # the one from January is too old
+        self.assertEqual(track.load(track.CHANGES, []), [["2026-06-01T00:00:00Z", "name", "1", "x", 9, "w", None, 5], ["2026-06-03T00:00:00Z", "rank", "1", "x", 9, "Agent", "Premier", 7]])
+
     def test_pvp_days(self):
         self.assertEqual(track.rises([(1, 5), (2, 9), (3, 9)]), [(2, 4)])
         self.assertEqual(track.rises([(1, 5), (2, 90), (3, 6), (4, 7)]), [(3, 1), (4, 1)])  # a spike taken back

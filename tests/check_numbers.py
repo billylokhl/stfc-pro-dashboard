@@ -73,7 +73,8 @@ STATE = {"alliance": {"id": 1, "name": "Us", "tag": "US", "server": 63, "url": "
 OPS = {"2027-01-11": {"levels": {"70": 4, "50": 9, "55": 7}}, "2027-01-12": {"levels": {"70": 4, "50": 8, "55": 8}, "moved": {"50>55": 1}, "joined": {}, "left": {}}}
 SERVERS = {"region": "US", "data_as_of": at(12), "fetched_at": at(12), "servers": {"63": {"name": "Test", "players": 60, "avg_level": 28.0, "max_level": 70, "total_power": 1000, "wins": 1, "losses": 1, "opened": "2021-01-01"}}}
 SERVER_HISTORY = [{"date": d, "servers": {"63": [n, 28.0, 1000, 1, 1]}} for d, n in (("2026-12-20", 40), ("2027-01-05", 55), ("2027-01-11", 60), ("2027-01-12", 60))]
-FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "alliances/2/state": {**STATE, "alliance": {"id": 2, "name": "Big", "tag": "BIG", "server": 63, "url": "https://stfc.pro/alliances/2"}}, "events": [], "overview": OVERVIEW, "balance": BALANCE, "moves": MOVES, "joined": {},
+CHANGES = [[at(4), "level", "9", "Old", 41, 40, None, 1], [at(11), "level", "8", "Up", 51, 50, None, 2], [at(12), "name", "7", "New", 50, "Before", None, 1]]
+FILES = {"ops": OPS, "servers": SERVERS, "server_history": SERVER_HISTORY, "alliances": ALLIANCES, "status": {"checked_at": at(12)}, "state": STATE, "alliances/2/state": {**STATE, "alliance": {"id": 2, "name": "Big", "tag": "BIG", "server": 63, "url": "https://stfc.pro/alliances/2"}}, "events": [], "overview": OVERVIEW, "changes": CHANGES, "balance": BALANCE, "moves": MOVES, "joined": {},
          "history": {"times": [t.strftime("%Y-%m-%dT%H:%M:%SZ") for t in TIMES], "members": HISTORY}, "former": {"players": {}}, "past_power": {}, "smaller": {"alliances": {}, "gone": {}}}
 
 wrong, right = [], 0
@@ -219,6 +220,25 @@ def check_redraws(browser):
     page.context.close()
 
 
+def check_server_changes(browser):
+    """Every alliance's changes together, newest first, each with the player's alliance."""
+    page = visit(browser, "moves")
+    page.wait_for_selector("#slog li")
+    page.wait_for_selector("#mlist li")
+    rows = lambda: page.eval_on_selector_all("#slog li .brief", "l => l.map(r => [...r.lastChild.children].map(x => x.textContent).join('; '))")
+    page.click('#stypes button:has-text("Ops")')
+    same("Ops changes in 7 days", rows(), ["Up [BIG]; Ops 50\u219251"])
+    page.select_option("#speriod", "30")
+    same("Ops changes in 30 days", rows(), ["Up [BIG]; Ops 50\u219251", "Old [US]; Ops 40\u219241"])
+    page.click('#stypes button:has-text("Names")')
+    same("New names", rows(), ["New [US]; was Before"])
+    same("Only the highlighted alliance is orange", page.eval_on_selector_all("#slog .tag.ours", "l => l.map(x => x.textContent)"), ["[US]"])
+    page.click('#stypes button:has-text("Moves")')
+    counted = page.evaluate("moveLog.moves.filter(m => m.from !== m.to && Date.now() - new Date(m.time) <= 30 * 864e5).length")
+    same("Moves listed", len(rows()), min(10, counted))
+    page.context.close()
+
+
 def check_server_period(browser):
     """Summary and Population share one period, whichever of them it is changed in."""
     page = visit(browser, "moves")
@@ -339,7 +359,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
