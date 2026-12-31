@@ -70,7 +70,7 @@ EMPTY_POWER = 10_000  # an alliance averaging less than this per member looks ab
 DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OPS = DATA / "ops.json"  # how many people in our server's alliances are at each ops level, a day at a time
-OPS_BASE = DATA / "ops_base.json"  # everyone's level at the end of the day before, and now; not published
+OPS_BASE, OPS_WHO = DATA / "ops_base.json", timedelta(days=90)  # everyone's [level, alliance, name] at the end of the day before, and now (not published); how long names are kept
 CHANGES = DATA / "changes.json"  # every alliance's changes of ops level, rank and name, together; rebuilt each run, not committed
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
 PVP, PVP_DAYS, PVP_RECENT = DATA / "pvp.json", 90, timedelta(days=5)  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
@@ -848,22 +848,29 @@ def record_ops(now, players):
     """Count everyone in an alliance on our server by ops level, and what changed since the day before.
 
     Levels are kept rather than grades, so the page can change where a grade begins. Nothing is saved until
-    every small alliance has been read once: a trend must count the same alliances throughout."""
+    every small alliance has been read once: a trend must count the same alliances throughout.
+    `who` names the people behind each change: [player, name, level before, level now, alliance]."""
     small, day = load(SMALLER, {}), str(parse_time(now).astimezone(DAY_ZONE).date())
     if not players or not small.get("listed") or len(small["alliances"]) < small["listed"]:
         return None
-    seen = {m: v[1] for a in small["alliances"].values() for m, v in a["members"].items()}
-    seen.update({p[0]: p[2] for p in players})  # read more often, so it wins
+    people = {m: [v[1], int(a), v[0]] for a, x in small["alliances"].items() for m, v in x["members"].items()}
+    people.update({p[0]: [p[2], int(p[5]), p[1]] for p in players})  # read more often, so it wins
+    seen = {i: v[0] for i, v in people.items()}
     base = load(OPS_BASE, None)
-    before = None if not base else base["now"] if base["day"] != day else base["before"]
+    known = None if not base else base["now"] if base["day"] != day else base["before"]
+    known = known and {i: v if isinstance(v, list) else [v, None, None] for i, v in known.items()}  # only levels were kept at first
+    before = known and {i: v[0] for i, v in known.items()}
     count = lambda levels: {str(n): k for n, k in sorted(Counter(levels).items())}
     row = {"levels": count(seen.values())}
     if before:
         row["joined"] = count(v for i, v in seen.items() if i not in before)
         row["left"] = count(v for i, v in before.items() if i not in seen)
         row["moved"] = dict(sorted(Counter(f"{before[i]}>{v}" for i, v in seen.items() if before.get(i, v) != v).items()))
-    save(OPS, {**load(OPS, {}), day: row}, compact=True)
-    save(OPS_BASE, {"day": day, "before": before, "now": seen}, compact=True)
+        row["who"] = [[i, (people.get(i) or known[i])[2], before.get(i), seen.get(i), (people.get(i) or known[i])[1]]
+                      for i in sorted(before.keys() | seen.keys()) if before.get(i) != seen.get(i)]
+    days, oldest = {**load(OPS, {}), day: row}, str((parse_time(now) - OPS_WHO).astimezone(DAY_ZONE).date())
+    save(OPS, {d: r if d >= oldest else {k: v for k, v in r.items() if k != "who"} for d, r in days.items()}, compact=True)
+    save(OPS_BASE, {"day": day, "before": known, "now": people}, compact=True)
     return row
 
 

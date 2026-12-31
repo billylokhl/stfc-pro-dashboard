@@ -529,9 +529,14 @@ class Tracker(unittest.TestCase):
         track.record_ops("2026-01-02T20:00:00Z", P(a=51, b=60, c=30))
         small(1)
         row = track.record_ops("2026-01-02T23:00:00Z", P(a=52, b=60, c=30))  # later that day: still compared with the day before
-        self.assertEqual(row, {"levels": {"30": 1, "52": 1, "60": 1}, "joined": {"30": 1}, "left": {"20": 1}, "moved": {"50>52": 1}})
+        self.assertEqual(row, {"levels": {"30": 1, "52": 1, "60": 1}, "joined": {"30": 1}, "left": {"20": 1}, "moved": {"50>52": 1},
+                               "who": [["a", "a", 50, 52, 1], ["c", "c", None, 30, 1], ["z", "z", 20, None, 5]]})  # who, and which alliance they are in or left
         self.assertEqual(track.record_ops("2026-01-03T20:00:00Z", P(a=52, b=60, c=30))["moved"], {})
         self.assertEqual(list(track.load(track.OPS, {})), ["2026-01-01", "2026-01-02", "2026-01-03"])
+        track.save(track.OPS_BASE, {"day": "2026-01-03", "before": None, "now": {"a": 52, "y": 9}})  # as it was before names were kept
+        self.assertEqual(track.record_ops("2026-01-04T20:00:00Z", P(a=53, b=60))["who"], [["a", "a", 52, 53, 1], ["b", "b", None, 60, 1], ["y", None, 9, None, None]])
+        track.record_ops("2026-04-20T20:00:00Z", P(a=53, b=60))
+        self.assertEqual([d for d, r in track.load(track.OPS, {}).items() if "who" in r], ["2026-04-20"])  # names are dropped after 90 days, counts are kept
 
     def test_other_servers_are_counted_by_ops_level_once_a_week_without_names(self):
         asked, down = [], []

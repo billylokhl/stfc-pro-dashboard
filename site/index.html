@@ -74,7 +74,7 @@ h2 { font-size: 1.5rem; }
 .gain.grade { padding: .45rem 0; row-gap: .1rem; } .grade .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; } .grade .num { display: flex; flex-wrap: wrap; justify-content: end; align-items: baseline; gap: 0 .6rem; } .grade .num .small { min-width: 3.6rem; } .grade .why { grid-column: 2 / -1; } .gradebar.gnone { background: repeating-linear-gradient(45deg, light-dark(#c3d0d9, #34495a) 0 2px, light-dark(#e6edf1, #1d303e) 2px 6px); }
 .grade.opens { cursor: pointer; } @media (hover: hover) { .grade.opens:hover b { color: var(--mark); } }
 .grade button.pickgrade { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; white-space: nowrap; overflow-wrap: normal; } #glist .pickgrade svg { flex: none; width: .9rem; height: .9rem; margin: 0; fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .pickgrade[aria-expanded=true] svg { transform: rotate(180deg); }
-.makeup { padding: .1rem 0 .9rem; } .makeup .gain { border: 0; padding: .15rem 0; } .makeup .gradebar { height: .6rem; } .makeup .gradebar.own { background: var(--home); } .makeup .small { margin: 0 0 .35rem; } .makeup .gain > a { overflow-wrap: anywhere; font-weight: 400; } .makeup .homerow > * { font-weight: 700 !important; } .makeup .more { margin-top: .5rem; padding: .25rem .75rem; }
+.makeup { padding: .1rem 0 .9rem; } .makeup .gain { border: 0; padding: .15rem 0; } .makeup .gradebar { height: .6rem; } .makeup .gradebar.own { background: var(--home); } .makeup .small { margin: 0 0 .35rem; } .makeup .gain > a { overflow-wrap: anywhere; font-weight: 400; } .makeup .homerow > * { font-weight: 700 !important; } .makeup .log { margin-bottom: .75rem; } .makeup .log li:first-child { border-top: 0; } .makeup .steps { margin-bottom: 1rem; } .makeup .more { margin-top: .5rem; padding: .25rem .75rem; }
 @media (max-width: 34rem) { #glist .gain { grid-template-columns: 7.4rem minmax(0, 1fr) 4.6rem; gap: 0 .6rem; } .grade .who { gap: 0 .45rem; } .grade .num { gap: 0 .4rem; } .grade .num .small { min-width: 2rem; } .makeup .gain { padding: .25rem 0; } }
 /* In "By grade" the key is a row of buttons: one grade at a time, so servers can be compared from the same line. */
 #ukey { margin-top: .75rem; } #ukey.pickgrades { gap: .4rem; } #ukey button { display: inline-flex; align-items: center; min-height: 2.1rem; padding: .2rem .6rem; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--ink); cursor: pointer; } #ukey button[aria-pressed=true] { background: color-mix(in srgb, var(--mark) 24%, var(--surface)); border-color: var(--mark); font-weight: 600; }
@@ -870,6 +870,10 @@ function drawLog() {
 // The same for the whole server, with each player's alliance. The rows are shorter, because there are many more of them.
 const SERVER_KIND = { all: "All", moved: "Moves", rank: "Ranks", level: "Ops", name: "Names" };
 let serverEvents, serverKind = "all", serverLogSize = FIRST;
+function tagLink(id) { // an alliance by its tag, linked to its own page
+  const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
+  const a = el(known ? "a" : "span", "tag" + (String(id) === lit() ? " ours" : ""), `[${tag.tag}]`); if (known) { a.href = hashFor("alliance", id); a.title = tag.name || ""; } return a;
+}
 function drawServerLog() {
   $("server-changes").hidden = !serverEvents && !moveLog; if ($("server-changes").hidden) return;
   // Nobody can go straight from one alliance to another in the game, so a move is a departure and an arrival. They are one row,
@@ -885,18 +889,14 @@ function drawServerLog() {
     const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => group(e) === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
     b.onclick = () => { serverKind = k; serverLogSize = FIRST; drawServerLog(); $("stypes").children[i].focus(); }; return b;
   }));
-  const place = id => { // an alliance by its tag, linked to its own page
-    const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
-    const a = el(known ? "a" : "span", "tag" + (String(id) === lit() ? " ours" : ""), `[${tag.tag}]`); if (known) { a.href = hashFor("alliance", id); a.title = tag.name || ""; } return a;
-  };
-  const end = p => p.id && p.key !== "server" ? place(p.id) : p.text;
+  const end = p => p.id && p.key !== "server" ? tagLink(p.id) : p.text;
   let day, list;
   for (const e of shown.slice(0, serverLogSize)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const who = [playerLink(e.id, e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
       : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : e.type === "rank" ? [e.from, arrowTo(), String(e.to)]
       : [`${e.type === "left" ? "Left" : "Joined"}${e.level ? ` at ops ${e.level}` : ""}${e.type === "left" && !e.move.to && e.move.end === "unlisted" ? ", not on stfc.pro" : ""}`];
-    if (e.type !== "moved") who.push(" ", place(e.a));
+    if (e.type !== "moved") who.push(" ", tagLink(e.a));
     list.append(changeRow(e, t, who, what));
   }
   if (!shown.length) out.push(el("p", "empty", "No changes of this type yet."));
@@ -1439,9 +1439,9 @@ const GRADES = [[7, 71, 80], [6, 61, 70], [5, 51, 60], [4, 40, 50], [3, 26, 39],
 let opsDays = null, homeView = "total";
 const gradeTally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
 const isoOf = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
-let gradeOpen = "", allMakeup = false;
+let gradeOpen = "", allMakeup = false, gradeLog = 10;
 // The alliances a grade's players are in, most first: the top few, and the reader's own alliance wherever it stands.
-function makeupOf(g) {
+function makeupOf(g, changed, count) {
   const by = {}; for (const p of [...everyone, ...smallPlayers]) if (gradeOf(p.level) === g) by[p.a] = (by[p.a] || 0) + 1;
   const about = a => alliances[a]?.members ? alliances[a] : smaller[a], mine = lit();
   const list = Object.entries(by).map(([a, n]) => ({ a, n, tag: about(a).tag, name: about(a).name })).sort((x, y) => y.n - x.n || (x.tag || x.name).localeCompare(y.tag || y.name));
@@ -1453,13 +1453,18 @@ function makeupOf(g) {
     if (x.a !== mine) bar.style.opacity = (.48 + .52 * (x.n / list[0].n) ** 1.3).toFixed(2);
     if (x.tag) a.append(el("span", "wide", " " + x.name)); a.href = hashFor("alliance", x.a); a.setAttribute("aria-label", `${x.tag ? `[${x.tag}] ` : ""}${x.name}`); bar.style.width = x.n / list[0].n * 100 + "%"; row.append(a, bar, num); box.append(row);
   }
-  if (list.length > 6) { const b = el("button", "plain more", allMakeup ? "Show top 5" : `Show all ${list.length}`); b.type = "button"; b.onclick = () => { allMakeup = !allMakeup; drawPopulation(); $("makeup").querySelector(".more").focus({ preventScroll: true }); if (!allMakeup) $("makeup").parentElement.querySelector(`[data-grade="${g}"]`).scrollIntoView({ block: "nearest" }); }; box.append(b); }
+  if (changed.length) { // who is behind the numbers beside the grade, newest first
+    const log = el("ul", "log"); log.id = "gwho"; for (const e of changed.slice(0, gradeLog)) log.append(changeRow({ ...e, time: new Date(e.t).toISOString() }, new Date(e.t), [playerLink(e.id, e.name), " ", tagLink(e.a)], e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [`${e.type === "left" ? "Left" : "Joined"} at ops ${e.level}`]));
+    log.querySelectorAll("time").forEach((n, i) => { n.textContent = popDay(changed[i].t); n.title = ""; n.dateTime = isoOf(changed[i].t); });
+    box.prepend(log, ...moreChanges(gradeLog, changed.length, n => { gradeLog = n; drawPopulation(); }), ...(count > changed.length ? [el("p", "small", `We don't have names for ${count - changed.length} more.`)] : []));
+  }
+  if (list.length > 6) { const b = el("button", "plain more", allMakeup ? "Show top 5" : `Show all ${list.length}`); b.type = "button"; b.onclick = () => { allMakeup = !allMakeup; drawPopulation(); $("makeup").querySelector(":scope > .more").focus({ preventScroll: true }); if (!allMakeup) $("makeup").parentElement.querySelector(`[data-grade="${g}"]`).scrollIntoView({ block: "nearest" }); }; box.append(b); }
   return box;
 }
 // Closing the grade above shouldn't move the one just selected.
 function openGrade(g) {
   const at = () => $("glist").querySelector(`[data-grade="${g}"]`), top = at().getBoundingClientRect().top;
-  gradeOpen = gradeOpen === g ? "" : g; allMakeup = false; drawPopulation(); scrollBy(0, at().getBoundingClientRect().top - top); at().focus({ preventScroll: true });
+  gradeOpen = gradeOpen === g ? "" : g; allMakeup = false; gradeLog = FIRST; drawPopulation(); scrollBy(0, at().getBoundingClientRect().top - top); at().focus({ preventScroll: true });
 }
 function drawGrades(server) {
   const days = Object.keys(opsDays || {}).sort().map(d => ({ t: +new Date(d + "T12:00"), ...opsDays[d] })); $("grades").hidden = !days.length; if (!days.length) return;
@@ -1469,10 +1474,14 @@ function drawGrades(server) {
   // stfc.pro counts more players than its alliances list. Some of the rest have no alliance; the others appear in none of its lists.
   const rest = Math.max(0, (about?.players || 0) - listed), total = listed + rest, most = Math.max(rest, ...Object.values(n));
   const sum = Object.entries(last.levels).reduce((a, [l, k]) => a + l * k, 0), restLevel = rest >= 20 && about.avg_level ? Math.round((about.avg_level * about.players - sum) / rest) : 0;
-  const up = {}, down = {}, joined = {}, left = {}, add = (box, more) => { for (const g in more) box[g] = (box[g] || 0) + more[g]; };
+  const up = {}, down = {}, joined = {}, left = {}, who = {}, add = (box, more) => { for (const g in more) box[g] = (box[g] || 0) + more[g]; };
   for (const d of shown.slice(1)) {
     add(joined, tally(d.joined)); add(left, tally(d.left));
     for (const [m, k] of Object.entries(d.moved || {})) { const [a, b] = m.split(">").map(n => gradeOf(+n)); if (a !== b) { add(up, { [b]: k }); add(down, { [a]: k }); } }
+    for (const [id, name, from, to, a] of d.who || []) {
+      const was = from && gradeOf(from), now = to && gradeOf(to), e = { type: !from ? "joined" : !to ? "left" : "level", id, name, from, level: to || from, a, t: d.t };
+      if (was !== now) for (const g of [was, now]) if (g) (who[g] ||= []).push(e);
+    }
   }
   const row = (name, range, v, cls, by) => {
     const line = el("div", "gain grade"), who = el("div", "who"), bar = el("div", "gradebar " + cls), num = el("div", "num"), share = v / total * 100;
@@ -1488,7 +1497,7 @@ function drawGrades(server) {
     }
     const line = row(name, `Ops ${a}–${b}`, v, "g" + g, many ? v - (counts[0].n[g] || 0) : 0); if (opens) { line.classList.add("opens"); line.onclick = () => openGrade(String(g)); }
     const why = [up[g] && `${up[g]} moved up from G${g - 1}`, down[g] && `${down[g]} moved up to G${g + 1}`, joined[g] && `${joined[g]} joined`, left[g] && `${left[g]} left`].filter(Boolean);
-    if (why.length) line.append(el("div", "small why", why.join(", "))); return opens && open ? [line, makeupOf(g)] : [line];
+    if (why.length) line.append(el("div", "small why", why.join(", "))); return opens && open ? [line, makeupOf(g, (who[g] || []).reverse(), (up[g] || 0) + (down[g] || 0) + (joined[g] || 0) + (left[g] || 0))] : [line];
   }), ...(rest ? [row(el("b", "", "Not known"), "", rest, "gnone", 0)] : []));
   $("gwhy").textContent = `${rest ? `The grade of ${whole(rest)} isn't known: stfc.pro counts them on the server, but they aren't on any alliance's list.${restLevel ? ` The server's average level puts them at about ops ${restLevel}, so most are probably low level.` : ""} ` : ""}Joined and left mean joining or leaving the server's alliances as a whole.`;
 }
