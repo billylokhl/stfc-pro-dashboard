@@ -227,16 +227,36 @@ def check_server_changes(browser):
     page.wait_for_selector("#mlist li")
     rows = lambda: page.eval_on_selector_all("#slog li .brief", "l => l.map(r => [...r.lastChild.children].map(x => x.textContent).join('; '))")
     page.click('#stypes button:has-text("Ops")')
-    same("Ops changes in 7 days", rows(), ["Up [BIG]; Ops 50\u219251"])
-    page.select_option("#speriod", "30")
-    same("Ops changes in 30 days", rows(), ["Up [BIG]; Ops 50\u219251", "Old [US]; Ops 40\u219241"])
+    same("Ops changes", rows(), ["Up [BIG]; Ops 50\u219251", "Old [US]; Ops 40\u219241"])
     page.click('#stypes button:has-text("Names")')
     same("New names", rows(), ["New [US]; was Before"])
     same("Only the highlighted alliance is orange", page.eval_on_selector_all("#slog .tag.ours", "l => l.map(x => x.textContent)"), ["[US]"])
     page.click('#stypes button:has-text("Moves")')
-    counted = page.evaluate("moveLog.moves.filter(m => m.from !== m.to && Date.now() - new Date(m.time) <= 30 * 864e5).length")
+    counted = page.evaluate("moveLog.moves.filter(m => m.from !== m.to && Date.now() - new Date(m.time) <= 90 * 864e5).length")
     same("Moves listed", len(rows()), min(10, counted))
     page.context.close()
+
+
+def check_more_changes(browser):
+    """Both lists of changes start with the newest 10, and each press adds the 20 before them."""
+    # 37 changes, one an hour: 10, then 10 + 20 = 30, then the last 7. The 13 whose number divides by 3 are names, so 24 are ops.
+    for name, view, log, types in (("alliance", "alliance", "#log", "#types"), ("server", "moves", "#slog", "#stypes")):
+        page = visit(browser, view)
+        page.wait_for_selector("#mlist li" if view == "moves" else "#gains .gain")
+        page.wait_for_selector(f"{log} :is(li, .empty)")
+        page.evaluate("""() => { events = Array.from({ length: 37 }, (_, i) => ({ time: new Date(Date.now() - (37 - i) * 36e5).toISOString(), type: i % 3 ? "level" : "name", id: "1", name: "P" + i, from: 40, level: 41 }));
+          serverEvents = events.map(e => [e.time, e.type, e.id, e.name, e.level, e.from, null, ours]); moveLog = null; drawLog(); drawServerLog(); }""")
+        seen = lambda: [page.locator(f"{log} li").count(), page.eval_on_selector_all(f"{log} .steps > *", "l => l.map(x => x.textContent)")]
+        same(f"Newest first, {name}", page.locator(f"{log} li b").first.text_content(), "P36")
+        same(f"Changes to begin with, {name}", seen(), [10, ["Show 20 more", "10 of 37"]])
+        page.click(f"{log} .more")
+        same(f"Changes after one press, {name}", seen(), [30, ["Show 7 more", "Show fewer", "30 of 37"]])
+        page.click(f"{log} .more")
+        same(f"Changes after two, {name}", seen(), [37, ["Show fewer", "37 of 37"]])
+        same(f"The keyboard stays on the button, {name}", page.evaluate("document.activeElement.textContent"), "Show fewer")
+        page.click(f'{types} button:has-text("Ops")')
+        same(f"Another type starts again, {name}", seen(), [10, ["Show 14 more", "10 of 24"]])
+        page.context.close()
 
 
 def check_server_period(browser):
@@ -359,7 +379,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
