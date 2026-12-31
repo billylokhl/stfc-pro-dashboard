@@ -34,7 +34,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **A player always leads to stfc.pro.** Their planet opens their page there (`playerIcon`), and so does their name (`playerLink`) unless it opens details here, which then hold "View on stfc.pro" (`viewPlayer`). The planet is a shortcut, never the only way, because some lists hide it on phones. Accounts we know are gone stay plain. Chart tooltips can't hold links, so names there are plain too. Never load those pages before someone asks.
 - **Numbers are accepted and shown the way the game does it:** K, M, B, T, Q, Qi.
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
-- **Visits are counted, people are not.** Our code sends GoatCounter the tab name, and for a script error its message and line number (at most three a visit). Never the alliance, player, search or filters. Keep the notice in the footer.
+- **Visits are counted, people are not.** Our code sends GoatCounter the tab name, and for a script error its message and line number (at most three a visit). Never the alliance, player, search or filters. Keep the notice in the footer. Never publish countries or languages, which could point to one person. The key lives only in the `GOATCOUNTER_TOKEN` secret and must never be printed.
 - **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.
 
 ## Screen sizes

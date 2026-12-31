@@ -660,6 +660,45 @@ class Tracker(unittest.TestCase):
         finally:
             track.count_visits = real
 
+    def test_visit_details(self):
+        day = lambda d, **hours: {"day": d, "hourly": [hours.get(f"h{h}", 0) for h in range(24)]}
+        tabs = [{"path": "/alliance", "event": False, "count": 7, "stats": [day("2026-12-30", h23=3), day("2026-12-31", h15=4)]}, {"path": "/servers", "event": False, "count": 2, "stats": [day("2026-12-31", h15=2)]}]
+        answers = {"me": {"user": {"settings": {"timezone": "US.America/New_York"}}}, "stats/sizes": {"stats": [{"id": k, "count": n} for k, n in (("phone", 5), ("tablet", 1), ("desktop", 2), ("desktophd", 1), ("unknown", 0))]}}
+        asked, real = [], track.ask_goatcounter
+        def answer(what, key):
+            asked.append(what)
+            if what.startswith("stats/hits"):
+                return {"hits": tabs if "include_paths" in what else [*tabs, {"path": "error: x (line 3)", "event": True, "count": 2, "stats": []}, {"path": "other", "event": True, "count": 9, "stats": []}]}
+            return answers[what.split("?")[0]]
+        track.ask_goatcounter = answer
+        try:
+            detail = track.record_visit_details("2026-12-31T21:00:00Z", "k")
+            self.assertEqual(detail["hours"], {"2026-12-31T04": [3, 0, 0], "2026-12-31T20": [4, 0, 2]})  # New York is five hours behind UTC
+            self.assertEqual((detail["sizes"], detail["errors"]), ({"phone": 5, "tablet": 1, "computer": 3, "unknown": 0}, 2))
+            self.assertNotIn("x (line", track.VISITS.read_text())  # what an error said stays private
+            asked.clear()
+            track.record_visit_details("2026-12-31T22:00:00Z", "k")
+            self.assertEqual(asked, [])  # not again so soon
+            track.record_visit_details("2027-01-02T01:00:00Z", "k")
+            tabs[:] = [{"path": "/our-server", "event": False, "count": 1, "stats": [day("2027-02-01", h10=1)]}]
+            again = track.record_visit_details("2027-02-01T22:00:00Z", "k")
+            self.assertEqual((again["since"], again["hours"]), ("2027-01-05", {"2026-12-31T04": [3, 0, 0], "2026-12-31T20": [4, 0, 2], "2027-02-01T15": [0, 1, 0]}))  # settled hours stay, and nothing is added twice
+            answers["me"] = {}
+            with self.assertRaises(track.CheckError):
+                track.record_visit_details("2027-02-02T22:00:00Z", "k")
+            self.assertEqual(track.load(track.VISITS, {})["detail"]["since"], "2027-01-05")  # the last good one stays
+        finally:
+            track.ask_goatcounter = real
+
+    def test_the_key_stays_out_of_errors(self):
+        real, track.time.sleep = track.time.sleep, lambda s: None
+        try:
+            with self.assertRaises(track.CheckError) as caught:
+                track.ask_goatcounter("me", "secret\nkey")
+            self.assertNotIn("secret", str(caught.exception))
+        finally:
+            track.time.sleep = real
+
     def test_every_request_is_counted(self):
         real, track.PURPOSE = track.urllib.request.urlopen, "alliances"
         def refuse(request, timeout):
