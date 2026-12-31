@@ -82,7 +82,7 @@ python tests/check_layout.py          # the page; needs: pip install playwright 
 The public page counts visits with [GoatCounter](https://www.goatcounter.com/) at `stfc-s63.goatcounter.com`, which needs Billy's sign-in. Copies and local tests aren't counted.
 
 - Each tab counts once per visit, as `/alliance`, `/our-server` or `/servers`. Which alliance or player someone looks at isn't sent.
-- Script errors on a reader's device are counted there too, as events starting with `error:`, with the message and line number only.
+- Script errors on a reader's device are counted there too, as events starting with `error:`, with the message and line number only. `ResizeObserver loop` isn't an error a reader can notice, so it's neither sent nor counted.
 - No cookies are set.
 - The [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html) shows the visits by day. That needs "Allow adding visitor counts on your website" switched on in GoatCounter's settings, which lets anyone look up how often a path was visited, and nothing else.
 - Visits by the hour, size of screen and the number of page errors need a key. In GoatCounter, click your name and then **API**, and create one that can only **Read statistics**. Save it as a GitHub secret named `GOATCOUNTER_TOKEN`. Without it, the page shows visits by UTC day only.
