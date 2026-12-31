@@ -124,6 +124,8 @@ tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .
 .ladder { margin: 2.25rem 0 2.5rem; }
 .ladder svg:not(.link svg, .fold svg) { display: block; width: 100%; overflow: visible; margin-top: 1rem; }
 .ladder text { fill: var(--muted); font-size: 13px; }
+.chart .lines:has(.pt.on) .lead1 { stroke: var(--mark); stroke-width: 2.5; } .chart .lines:has(.pt.on) text { fill: var(--mark); font-weight: 600; }
+.chart .lines.own .lead1, .chart .lines.own:has(.pt.on) .lead1 { stroke: var(--home); stroke-width: 2.5; stroke-linecap: round; opacity: 1; } .chart .lines.own text.strong, .chart .lines.own:has(.pt.on) text.strong { fill: var(--home); }
 .col, .pt { outline: none; }
 .pt:focus-visible .dot, .pt.on .dot { stroke: var(--ink); }
 #ladder svg, .chart svg:not(.link svg) { touch-action: pan-y; }
@@ -2295,7 +2297,7 @@ function drawBalance() {
   const every = Math.ceil(days.length / 30);
   for (const e of [...ends].sort((a, b) => (a.id === lit()) - (b.id === lit()))) {
     const list = days.filter(x => share(x, e.id) !== null), g = svg("g", { class: "lines" + (e.id === lit() ? " own" : "") });
-    g.append(svg("line", { class: "lead1", x1: W - right + 4, x2: W - right + 14, y1: e.y, y2: e.at }), svg("path", { d: list.map((x, i) => `${i ? "L" : "M"}${X(x.d)} ${Y(share(x, e.id))}`).join("") }),
+    g.append(svg("line", { class: "lead1", x1: W - right + (e.id === lit() ? 0 : 4), x2: W - right + 14, y1: e.y, y2: e.at }), svg("path", { d: list.map((x, i) => `${i ? "L" : "M"}${X(x.d)} ${Y(share(x, e.id))}`).join("") }),
       label(W - right + 18, e.at + 4, `${alliances[e.id].tag} ${pct(share(now, e.id) || 0)}`, "start", e.id === lit() ? "strong" : ""));
     list.forEach((x, i) => {
       if ((list.length - 1 - i) % every) return;

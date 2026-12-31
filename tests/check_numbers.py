@@ -344,6 +344,23 @@ def check_bands(browser):
     page.context.close()
 
 
+def check_balance_label(browser):
+    """The highlighted alliance's line, the short line to its name, and the name share one color that no other alliance has."""
+    page = visit(browser, "power-balance")
+    page.wait_for_selector("#bchart .own")
+    colors = page.evaluate("""() => { const c = g => [getComputedStyle(g.querySelector("path")).stroke, getComputedStyle(g.querySelector(".lead1")).stroke, getComputedStyle(g.querySelector("text")).fill];
+      return [c(document.querySelector("#bchart .own")), [...document.querySelectorAll("#bchart .lines:not(.own)")].flatMap(c)]; }""")
+    same("One color for line, connector and name", len(set(colors[0])), 1)
+    same("Nobody else has it", colors[0][0] in colors[1], False)
+    page.evaluate("$('bchart').scrollIntoView({ block: 'center', behavior: 'instant' })")
+    page.wait_for_timeout(300)
+    page.mouse.move(*page.evaluate("""() => { const b = document.querySelector("#bchart .lines:not(.own) .pt:last-of-type .dot").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }"""))
+    page.wait_for_timeout(100)
+    lit = page.evaluate("""() => { const g = document.querySelector("#bchart .lines:has(.pt.on)"); return [getComputedStyle(g.querySelector("path")).stroke, getComputedStyle(g.querySelector(".lead1")).stroke, getComputedStyle(g.querySelector("text")).fill]; }""")
+    same("Pointing at another line lights its name too", [len(set(lit)), lit[0] == colors[0][0]], [1, False])
+    page.context.close()
+
+
 def check_player_links(browser):
     """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
     page = visit(browser, "moves")
@@ -479,7 +496,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
