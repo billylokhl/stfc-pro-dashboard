@@ -2659,7 +2659,7 @@ function drawFlow(moved) {
     const left = x => Math.max(0, Math.min(x, W - pin.offsetWidth)); let to = { left: left(spot.x - pin.offsetWidth / 2), top: spot.y + 18 };
     if (spot.touch) { // on the side the band leaves free: a band that climbs to the right has room above it on the left
       const at = box.getBoundingClientRect(), y = spot.y + at.top, b = boxSpot(pin, { left: spot.x + at.left, width: 0, top: y, bottom: y }, { ceiling: $("jumps").getBoundingClientRect().bottom });
-      to = { left: b.top + pin.offsetHeight <= y - REACH ? left(picked.climbs ? spot.x + 24 - pin.offsetWidth : spot.x - 24) : left(b.left - at.left), top: b.top - at.top };
+      to = { left: b.top + pin.offsetHeight <= y - REACH + 1 ? left(picked.climbs ? spot.x + 24 - pin.offsetWidth : spot.x - 24) : left(b.left - at.left), top: b.top - at.top };
     }
     pin.style.left = to.left + "px"; pin.style.top = to.top + "px";
   }
