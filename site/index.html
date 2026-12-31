@@ -288,6 +288,13 @@ i.in { background: light-dark(#c3d9ea, #33566f); } i.ours { background: light-da
 #gains .got { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #gains .got.nil { color: var(--muted); } #gains .lab { display: none; }
 #pgrade { margin-top: .5rem; } .howmany { opacity: .65; font-variant-numeric: tabular-nums; }
 .meter { display: block; height: 4px; margin-top: .2rem; border-radius: 2px; background: var(--line); } .meter i { display: block; height: 100%; border-radius: 2px; background: var(--mark); min-width: 2px; }
+.phonemenu { display: none; }
+@media (max-width: 34rem) {
+  .phonemenu:not([hidden]) { display: block; } .hasmenu { display: none !important; } #aquiet button, #aquiet label { display: none; }
+  .phonemenu:has(+ #rankby, + #vspan, + #uspan) { margin-top: 1rem; } .bar .controls > .phonemenu:has(+ #add) { flex-basis: 10rem !important; } .panel select { padding-inline: .5rem 0; }
+  .bar .phonemenu, .bar .controls select:not(#sx, #sy), #changes select { flex: 1 1 6.5rem; min-width: 0; max-width: 100%; text-overflow: ellipsis; } .bar .switch { flex: none; }
+  section[id] > .bar:first-child { padding-right: 0; } .bar:first-child > .heading { flex: 1 1 100%; padding-right: 2.25rem; } .bar .controls { flex: 1 1 100%; } #adaily .bar .controls { display: contents; } #adaily .bar .check { order: 1; }
+}
 .picks { display: none; grid-template-columns: 1.06fr 1fr 1.28fr; gap: .35rem; max-width: 30rem; margin-top: .75rem; } .picks label { color: var(--muted); font-size: .875rem; min-width: 0; } .picks label[hidden] { display: none; } .picks select { display: block; width: 100%; padding: .4rem 0 .4rem .3rem; margin-top: .15rem; color: var(--ink); font-size: 1rem; text-overflow: ellipsis; }
 @media (max-width: 46rem) { .picks { display: grid; } #pspan, #pgrade, #gains .gainhead { display: none; } #gains { margin-top: .75rem; border-top: 1px solid var(--line); } }
 @media (max-width: 24.25rem) { .picks { grid-template-columns: 1fr 1fr; } .picks label:last-child { grid-column: 1 / -1; } }
@@ -447,7 +454,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
           <select id="period" aria-label="Period">
             <option value="1">Last 24 hours</option><option value="7">Last 7 days</option>
             <option value="30" selected>Last 30 days</option><option value="0">All time</option>
-          </select></div>
+          </select><span id="period-end" hidden></span></div>
         <div class="types" id="types" role="group" aria-label="Type of change"></div>
         <div id="log"></div>
       </section>
@@ -759,6 +766,20 @@ function drawLadder() {
 }
 
 const phone = matchMedia("(max-width: 34rem)");
+// On phones a menu stands in for a row of buttons that would wrap. It copies the buttons and presses the one chosen, so the two always agree.
+// Each is [the buttons, what the menu goes in front of (or else the buttons), the text for each button (or else its own)].
+const MENUS = [["views", "add", t => `Stats: ${t}`], ["aspan", "", t => /^\d/.test(t) ? `Last ${t}` : t], ["types", "period-end"], ["nspan"], ["bspan"], ["ttop"], ["vshow", "", t => t.replace(" destroyed", "")], ["vspan"], ["mspan"], ["ayears"], ["rankby"], ["uspan"], ["uunit"]];
+function phoneMenu(group, before, name = t => t) {
+  const menu = el("select", "phonemenu"), buttons = () => [...group.querySelectorAll("button")]; menu.setAttribute("aria-label", group.getAttribute("aria-label"));
+  const copy = () => {
+    const list = buttons(), texts = list.map(b => name(b.textContent.trim()));
+    if (texts.join("|") !== [...menu.options].map(o => o.text).join("|")) menu.replaceChildren(...texts.map((t, i) => new Option(t, i)));
+    list.forEach((b, i) => { menu.options[i].disabled = b.disabled; }); menu.selectedIndex = list.findIndex(b => b.getAttribute("aria-pressed") === "true"); menu.hidden = group.hidden;
+  };
+  menu.onchange = () => buttons()[menu.selectedIndex].click();
+  group.classList.add("hasmenu"); (before || group).before(menu); copy();
+  new MutationObserver(copy).observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
+}
 let allChanges = false;
 function drawLog() {
   const days = +$("period").value, since = days ? Date.now() - days * 864e5 : 0;
@@ -2672,6 +2693,7 @@ async function tick() {
   $("mstill").onclick = () => { stillToo = !stillToo; drawMoves(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawPopulation(); drawOverview(); drawMoves(); } }).observe($("moves"));
+  for (const [group, before, name] of MENUS) phoneMenu($(group), before && $(before), name);
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
   // Noted when the menu opens too, in case the page moves behind a phone's picker.
   for (const e of ["pointerdown", "focus"]) $("quickpick").addEventListener(e, noteSpot);
