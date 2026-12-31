@@ -512,6 +512,11 @@ def check_highlight(browser):
     page.select_option("#litpick", label="[US] Us")
     page.wait_for_function("document.querySelector('#mours').textContent.includes('Us')")
     same("Highlighted after choosing Us in the menu", page.evaluate(marked), want("US", "Us"))
+    page.locator("#glist button[data-grade]:not([disabled]), #glist [data-grade] button").first.wait_for()
+    for grade in page.evaluate("[...document.querySelectorAll('#glist [data-grade]')].map(b => b.dataset.grade)"):
+        page.evaluate("g => { if (gradeOpen !== g) openGrade(g); }", grade)
+        got = page.evaluate("[...document.querySelectorAll('#makeup .gain')].map(r => [r.querySelector('a').textContent.includes('[US]'), !!r.querySelector('.gradebar.own')])")
+        same(f"Orange in the list for grade {grade}", [own for _, own in got], [us for us, _ in got])
     page.context.close()
 
 
