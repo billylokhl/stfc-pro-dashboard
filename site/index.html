@@ -439,7 +439,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p id="pnote" class="count" role="status"></p>
         <div class="gains" id="gains"></div>
         <button id="pmore" class="plain more" type="button"></button>
-        <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them, and it is sometimes wrong for a few hours. PvP ships are player ships destroyed. The days behind each name are Pacific time.</p>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them, and it is sometimes wrong for a few hours. Bars compare with the top member shown in each column. PvP ships are player ships destroyed. The days behind each name are Pacific time.</p>
       </section>
       <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
       <section class="panel" id="changes">
@@ -1789,17 +1789,18 @@ function drawProgress() {
   // Players of one grade can be seen on their own, with bars against the best of that grade. Grades go by ops level now.
   const inGrade = g => all.filter(x => String(gradeOf(x.m.level)) === g), grades = GRADES.map(g => String(g[0])).filter(g => inGrade(g).length), grade = grades.includes(gainGrade) ? gainGrade : "", rows = grade ? inGrade(grade) : all;
   $("pgrade").replaceChildren(...["", ...grades].map((g, i) => {
-    const b = el("button", "", g ? `G${g} ` : "All "), n = (g ? inGrade(g) : all).length; b.type = "button"; b.append(el("span", "howmany", n)); b.setAttribute("aria-label", `${g ? `Grade ${g}` : "All grades"}, ${plural(n, "member", "members")}`); b.setAttribute("aria-pressed", g === grade);
+    const b = el("button", "", g ? `G${g} ` : "All "), n = (g ? inGrade(g) : all).length; b.type = "button"; b.append(el("span", "howmany", `(${n})`)); b.setAttribute("aria-label", `${g ? `Grade ${g}` : "All grades"}, ${plural(n, "member", "members")}`); b.setAttribute("aria-pressed", g === grade);
     b.onclick = () => { gainGrade = g; drawProgress(); $("pgrade").children[i].focus(); }; return b;
   }));
   // Phones have menus in place of the two rows of buttons and the headings.
   const options = (id, list, value) => { $(id).replaceChildren(...list.map(([label, items]) => { const o = items.map(([v, text]) => new Option(text, v)); if (!label) return o; const g = el("optgroup"); g.label = label; g.append(...o); return [g]; }).flat()); $(id).value = value; };
-  options("pgradepick", [["", ["", ...grades].map(g => [g, `${g ? `G${g}` : "All"} ${(g ? inGrade(g) : all).length}`])]], grade);
+  options("pgradepick", [["", ["", ...grades].map(g => [g, `${g ? `G${g}` : "All"} (${(g ? inGrade(g) : all).length})`])]], grade);
   options("psort", [["Highest first", keys.map(k => [k, GAINS[k]])], ["Lowest first", keys.map(k => [k + " low", "\u25b2 " + GAINS[k]])], ["Name", [["name", "A to Z"], ["name low", "Z to A"]]]], gainSort + (gainLow ? " low" : ""));
   const gain = (x, k) => x.d[k] ? x.d[k].gain : null, most = Object.fromEntries(keys.map(k => [k, Math.max(0, ...rows.map(x => gain(x, k) ?? 0))])), byName = (a, b) => plain(a.m.name).localeCompare(plain(b.m.name)), way = gainLow ? -1 : 1;
   rows.sort(gainSort === "name" ? (a, b) => way * byName(a, b) : (a, b) => (gain(a, gainSort) === null) - (gain(b, gainSort) === null) || way * (gain(b, gainSort) - gain(a, gainSort)) || byName(a, b));
   const shown = allGains ? rows : rows.slice(0, 10), date = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(when.to - shared.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
-  $("pnote").textContent = `What each ${grade ? `G${grade} ` : ""}member gained, ${date(shared.from)} to ${date(when.to)}${when.cut ? ". Tracking began then, so earlier days have no data" : ""}. Bars compare with the top ${grade ? `G${grade} ` : ""}member in each column. Select a name to see ${when.to - when.from > 3 * 864e5 ? "each day" : "every stat"}.`;
+  // Said only when the dates aren't what was asked for. What the table shows is plain without it.
+  $("pnote").textContent = when.cut ? `Only since ${date(shared.from)}, when tracking began.` : ""; $("pnote").hidden = !when.cut;
   const head = el("div", "gainhead"); // Selecting a heading sorts by it, and again turns it round.
   head.append(...["name", ...keys].map((k, i) => {
     const n = el("span", i ? "num" : ""), on = gainSort === k, b = el("button", "", i ? GAINS[k] : "Member"), down = (k === "name") === gainLow; b.type = "button"; if (on) b.append(el("i", "way", down ? " \u25bc" : " \u25b2"));
