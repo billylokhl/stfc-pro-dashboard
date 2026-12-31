@@ -84,5 +84,6 @@ The public page counts visits with [GoatCounter](https://www.goatcounter.com/) a
 - Each tab counts once per visit, as `/alliance`, `/our-server` or `/servers`. Which alliance or player someone looks at isn't sent.
 - Script errors on a reader's device are counted there too, as events starting with `error:`, with the message and line number only.
 - No cookies are set.
+- The [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html) shows the visits by day. That needs "Allow adding visitor counts on your website" switched on in GoatCounter's settings, which lets anyone look up how often a path was visited, and nothing else.
 
 To leave your own browser out, open the page once with `#toggle-goatcounter` at the end of the address, in a new tab. Do it again to undo.

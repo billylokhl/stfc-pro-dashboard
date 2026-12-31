@@ -640,6 +640,26 @@ class Tracker(unittest.TestCase):
         self.assertEqual(len(job(24 * 400)["runs"]), 1)  # single runs go after a year
         self.assertIn("2026-01-10", track.load(track.RUNS, {})["days"])  # days stay
 
+    def test_visits_are_counted_by_day(self):
+        asked, hits = [], {"2026-12-27": 17, "2026-12-28": 40, "2026-12-29": 9}  # visits to each tab, one of them in the day's first hour
+        def count(path, start, end=None):
+            asked.append(str(start))
+            return sum(n for d, n in hits.items() if d >= str(start) and (not end or d < str(end))) + (1 if end and str(end) in hits else 0)
+        real, track.count_visits = track.count_visits, count
+        try:
+            first = track.record_visits("2026-12-29T02:00:00Z")
+            self.assertEqual({d: v["Servers"] for d, v in first["days"].items()}, hits)
+            self.assertEqual(first["settled"], "2026-12-27")  # the 28th ended two hours ago, so it is read again
+            asked.clear()
+            track.record_visits("2026-12-29T04:00:00Z")
+            self.assertEqual(asked, [])  # not again so soon
+            hits["2026-12-28"] = 41
+            again = track.record_visits("2026-12-29T08:00:00Z")
+            self.assertEqual((again["days"]["2026-12-28"]["Alliances"], again["settled"]), (41, "2026-12-28"))
+            self.assertNotIn("2026-12-27", asked)
+        finally:
+            track.count_visits = real
+
     def test_every_request_is_counted(self):
         real, track.PURPOSE = track.urllib.request.urlopen, "alliances"
         def refuse(request, timeout):

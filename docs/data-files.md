@@ -62,6 +62,8 @@ In `history.json`, each stat is a list of `[index into times, value]`, written o
 
 `runs.json` is the log behind the [operations page](https://billylokhl.github.io/stfc-pro-dashboard/operations.html). `runs` has one entry for each job in the last year: when it began, what started it (`why`), how many changes it found (nothing if it didn't read our server), seconds taken, pages read by purpose, refusals and failed tries. `days` keeps each day's totals for good, with the size of the saved data and what each tab downloads, in bytes. It has counts only, nothing about players.
 
+`visits.json` has the visits to each tab for each UTC day since December 27, 2026, from GoatCounter. `settled` is the last day that won't be read again.
+
 ## Rebuilt on every run
 
 These aren't saved in the project. `python scripts/track.py overview` makes the first three again.
