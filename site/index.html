@@ -2458,12 +2458,13 @@ function drawFlow(moved) {
     for (const [side, p] of [["from", a], ["to", b]]) { const n = sides[side][p.key] ??= { p, v: 0, n: 0 }; n.v += size(m); n.n++; }
   }
   const total = moved.reduce((n, m) => n + size(m), 0) || 1, order = n => n.p.tracked ? 0 : 1, side = k => Object.values(sides[k]).sort((a, b) => order(a) - order(b) || b.v - a.v);
-  const L = side("from"), R = side("to"), rows = Math.max(L.length, R.length), gap = 16, narrow = W < 520, H = Math.max(120, Math.min(560, rows * 44)), scale = (H - gap * (rows - 1)) / total, pad = narrow ? 112 : 210, bar = 10;
+  const L = side("from"), R = side("to"), rows = Math.max(L.length, R.length), narrow = W < 520, gap = narrow ? 27 : 16, H = Math.max(120, Math.min(560, rows * (narrow ? 48 : 44))), scale = Math.max(0, H - gap * (rows - 1)) / total, pad = narrow ? 0 : 210, bar = 10;
+  // On a phone the names sit above the ends instead of beside them, so the bands get the whole width.
   // Thin ones still need room for their name.
-  const lay = list => { let y = 22; for (const n of list) { n.h = Math.max(3, n.v * scale); n.y = y; n.used = 0; y += Math.max(n.h, 18) + gap; } return y; };
+  const lay = list => { let y = narrow ? 44 : 22; for (const n of list) { n.h = Math.max(3, n.v * scale); n.y = y; n.used = 0; y += Math.max(n.h, narrow ? 0 : 18) + gap; } return y; };
   const tall = Math.max(lay(L), lay(R)), s = svg("svg", { width: W, height: tall, viewBox: `0 0 ${W} ${tall}`, role: "group", "aria-label": "Moves between alliances" }), marks = [];
   const hits = svg("g", { class: "hits" }), key = l => `${l.a.key}-${l.b.key}`;
-  s.append(label(pad, 12, "Left", "end"), label(W - pad, 12, "Joined", "start"), hits);
+  s.append(label(pad, 12, "Left", narrow ? "start" : "end"), label(W - pad, 12, "Joined", narrow ? "end" : "start"), hits);
   const isOurs = p => p.key === lit(), at = (list, key) => list.find(n => n.p.key === key);
   for (const l of Object.values(links).sort((x, y) => L.indexOf(at(L, x.a.key)) - L.indexOf(at(L, y.a.key)) || R.indexOf(at(R, x.b.key)) - R.indexOf(at(R, y.b.key)))) {
     const a = at(L, l.a.key), b = at(R, l.b.key), h = Math.max(1.5, l.v * scale), y1 = a.y + a.used, y2 = b.y + b.used, x1 = pad + bar + 2, x2 = W - pad - bar - 2, mid = (x1 + x2) / 2;
@@ -2479,7 +2480,7 @@ function drawFlow(moved) {
   }
   for (const [list, x, anchor, tx] of [[L, pad, "end", pad - 8], [R, W - pad - bar, "start", W - pad + 8]]) for (const n of list) {
     const text = narrow || !n.p.name ? n.p.text : `${n.p.text} ${n.p.name}`;
-    s.append(svg("rect", { class: "node" + (isOurs(n.p) ? " homemark" : ""), x, y: n.y, width: bar, height: n.h, rx: 2 }), label(tx, n.y + Math.max(n.h / 2, 6) + 4, `${text}${narrow ? " " : ": "}${fmt(n.v)}`, anchor, "strong"));
+    s.append(svg("rect", { class: "node" + (isOurs(n.p) ? " homemark" : ""), x, y: n.y, width: bar, height: n.h, rx: 2 }), label(narrow ? (anchor === "end" ? 0 : W) : tx, narrow ? n.y - 6 : n.y + Math.max(n.h / 2, 6) + 4, `${text}${narrow ? " " : ": "}${fmt(n.v)}`, narrow ? (anchor === "end" ? "start" : "end") : anchor, "strong"));
   }
   if (moveRoute) s.classList.add("somepicked");
   mount(box, s, marks, { onShape: true, start: Math.max(0, marks.findIndex(m => m.key === moveRoute)) });
