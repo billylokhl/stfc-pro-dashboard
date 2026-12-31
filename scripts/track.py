@@ -8,6 +8,7 @@
   track.py alliances      record the other alliances on our server, and who moves between them
   track.py us             read some of the other US servers' lists of alliances, each once a day
   track.py overview       put everyone in one file and count the day's totals; reads nothing
+  track.py visits         read how often each tab was opened, from GoatCounter; reads nothing from stfc.pro
   track.py log            add what this job read, and the size of the data, to data/runs.json; reads nothing
   track.py health         fail if rosters or server lists are overdue, or something is past its limit; reads nothing
   track.py notify         post the changes from the last check to Discord
@@ -24,8 +25,9 @@ import time
 import urllib.error
 import urllib.request
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 ALLIANCE_ID = int(os.environ.get("ALLIANCE_ID") or 1057081481)
@@ -1138,6 +1140,9 @@ KEEP_RUNS = timedelta(days=365)  # days are kept for good
 ALWAYS = ("alliances", "status", "smaller", "us_ops", "state", "servers", "server_history")
 TABS = {"Alliances": (*ALWAYS, "events", "former", "history", "past_power"),
         "Server 63": (*ALWAYS, "overview", "balance", "pvp", "ops", "changes", "moves", "joined"), "Servers": ALWAYS}
+VISITS, COUNTER = DATA / "visits.json", "https://stfc-s63.goatcounter.com/counter/"  # needs "Allow adding visitor counts" in GoatCounter's settings
+COUNTED = {"Alliances": "/alliance", "Server 63": "/our-server", "Servers": "/servers"}  # as countVisit in index.html names them
+VISITS_SINCE, SETTLED = date(2026, 12, 27), timedelta(hours=5)  # GoatCounter's answers can be four hours old
 # Past these, something is wrong or needs a decision. Well above normal, so that an email means something.
 LIMITS = {"pages": 900, "errors": 5, "main": 10 * 60, "others": 16 * 60, "saved": 500_000_000, "grown": 20_000_000, "download": 1_000_000}
 
@@ -1205,6 +1210,41 @@ def strain(log, now):
 # each allows for several missed turns.
 OVERDUE = {"alliances": timedelta(days=1), "one alliance": timedelta(days=2), "small alliances": timedelta(days=3),
            "servers": timedelta(days=2), "other servers": timedelta(days=3)}
+
+
+def count_visits(path, start, end=None):
+    """Visits to one tab from the start of a UTC day, through the first hour of the last one."""
+    request = urllib.request.Request(f"{COUNTER}{quote(path, safe='')}.json?start={start}" + (f"&end={end}" if end else ""), headers={"User-Agent": USER_AGENT})
+    time.sleep(1)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as r:
+            return int(re.sub(r"\D", "", json.load(r)["count"]))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # nobody yet
+            return 0
+        raise CheckError(f"GoatCounter answered HTTP {e.code}") from None
+    except (OSError, ValueError, KeyError) as e:
+        raise CheckError(f"GoatCounter's counts couldn't be read ({type(e).__name__})") from None
+
+
+def record_visits(now):
+    """Visits to each tab, by UTC day. A finished day is read once more after its count has settled, then kept."""
+    log = load(VISITS, {"read_at": "", "settled": "", "days": {}})
+    if log["read_at"] and parse_time(now) - parse_time(log["read_at"]) < timedelta(hours=3):
+        return log
+    today, day = parse_time(now).date(), max(VISITS_SINCE, date.fromisoformat(log["settled"]) + timedelta(days=1)) if log["settled"] else VISITS_SINCE
+    while day <= today:
+        after = day + timedelta(days=1)
+        if day == today:
+            log["days"][str(day)] = {tab: count_visits(path, day) for tab, path in COUNTED.items()}
+        else:  # an end date counts that day's first hour too, so take it off again
+            log["days"][str(day)] = {tab: max(0, count_visits(path, day, after) - count_visits(path, after, after)) for tab, path in COUNTED.items()}
+            if parse_time(now) - datetime.combine(after, datetime.min.time(), timezone.utc) >= SETTLED:
+                log["settled"] = str(day)
+        day = after
+    log["read_at"] = now
+    save(VISITS, log, compact=True)
+    return log
 
 
 def last_read(log):
@@ -1290,6 +1330,10 @@ def main(command):
     if command == "log":
         log = record_run(iso(datetime.now(timezone.utc)), "others" if os.environ.get("GITHUB_JOB") == "others" else "main")
         print(f"{len(log['runs'])} jobs in the log", *log["problems"], sep="\n")
+        return
+    if command == "visits":
+        days = record_visits(iso(datetime.now(timezone.utc)))["days"]
+        print(f"{sum(sum(d.values()) for d in days.values())} visits to the tabs in {len(days)} days")
         return
     if command == "health":
         now = iso(datetime.now(timezone.utc))

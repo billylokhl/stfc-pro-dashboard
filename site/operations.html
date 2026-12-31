@@ -60,6 +60,8 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </section>
     <section class="panel"><h2>When it ran</h2><p id="rhythm" class="lead"></p><div id="clock"></div>
       <p class="key"><span><i class="read"></i>Read our server</span><span><i class="only"></i>Only published a page update</span></p><p class="note">We ask GitHub for a run every 20 minutes, but it starts only a few a day. A run within two hours of the last reading doesn't ask stfc.pro again.</p></section>
+    <section class="panel" id="visits" hidden><h2>Visits</h2><p class="lead" id="visitlead"></p><div id="visitchart"></div><p class="key" id="visitkey"></p>
+      <p class="note">A visit is someone opening one of the dashboard's three tabs, so a person who opens all three counts three times. Our own visits are included. These days are UTC, so each begins on the afternoon before in Pacific time. Counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>, without cookies.</p></section>
     <section class="panel"><h2>Pages read from stfc.pro</h2><div id="pages"></div><p class="key" id="key"></p><p class="note" id="pagesnote"></p></section>
     <section class="panel"><h2>Size of the saved data</h2><div id="size"></div><p class="note" id="sizenote"></p></section>
     <section class="panel"><h2>What each tab downloads</h2><div class="scroll"><table><thead><tr><th>Tab</th><th>Now</th><th id="washead">Before</th></tr></thead><tbody id="tabs"></tbody></table></div><p class="note" id="tabsnote"></p></section>
@@ -85,7 +87,8 @@ const DATA = { alliances: "Our roster", "one alliance": "Other alliances we foll
 const WHY = { schedule: "on schedule", push: "with a page update", workflow_dispatch: "started by hand" };
 const troubled = r => r.refused || r.errors || r.seconds > log.limits[r.job];
 const KINDS = { all: ["All", () => true], read: ["Read data", r => sum(r.pages)], publish: ["Page updates only", r => !sum(r.pages) && !troubled(r)], trouble: ["Trouble", troubled] };
-let log, kind = "all", size = 20;
+const TABS = { Alliances: "Alliances", "Server 63": "Server 63", Servers: "Servers" };
+let log, visits, kind = "all", size = 20;
 
 function meter(name, value, part, detail) {
   const d = el("div", `meter${part > 1 ? " over" : ""}`), top = el("div"), bar = el("i"); top.append(el("b", "", name), el("span", "", value)); bar.style.setProperty("--at", `${Math.min(100, part * 100)}%`); d.title = detail || ""; d.append(top, bar); return d;
@@ -120,7 +123,7 @@ function drawRuns() {
 }
 
 // One column a day, from the first day to now, with days nothing ran left empty.
-function columns(box, days, parts, format, limit, name) {
+function columns(box, days, parts, format, limit, name, names = PURPOSES) {
   const W = box.clientWidth, H = 210, L = 62, B = 26, T = 14, most = Math.max(...days.map(d => sum(parts(d))), 0), high = nice(Math.max(most, limit && most > limit / 2 ? limit : 0, 10)), step = (W - L) / days.length, wide = Math.min(step * .7, 64), y = v => T + (H - T - B) * (1 - v / high);
   const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": name });
   for (const v of [0, high / 2, high]) s.append(svg("line", { x1: L, x2: W, y1: y(v), y2: y(v), class: "grid" }), svg("text", { x: L - 10, y: y(v) + 4, "text-anchor": "end" }, format(v)));
@@ -128,9 +131,9 @@ function columns(box, days, parts, format, limit, name) {
   const every = Math.ceil(days.length / Math.max(2, Math.floor((W - L) / 70)));
   days.forEach((d, i) => {
     const mid = L + step * (i + .5), g = svg("g", { role: "img" }), all = Object.entries(parts(d)); let at = 0;
-    const words = `${dayName(d.day)}: ${format(sum(parts(d)))}${all.length > 1 ? `. ${all.map(([k, v]) => `${PURPOSES[k] || k}: ${format(v)}`).join(", ")}` : ""}`;
+    const words = `${dayName(d.day)}: ${format(sum(parts(d)))}${all.length > 1 ? `. ${all.map(([k, v]) => `${names[k] || k}: ${format(v)}`).join(", ")}` : ""}`;
     g.setAttribute("aria-label", words); g.append(svg("title", {}, words), svg("rect", { x: mid - step / 2, y: T, width: step, height: H - T - B, fill: "transparent" }));
-    for (const [k, v] of all) { const h = Math.max(1, y(at) - y(at + v) - (at ? 2 : 0)); g.append(svg("rect", { x: mid - wide / 2, y: y(at + v), width: wide, height: h, rx: 2, class: `p${Math.max(0, Object.keys(PURPOSES).indexOf(k))}` })); at += v; }
+    for (const [k, v] of all) { const h = Math.max(1, y(at) - y(at + v) - (at ? 2 : 0)); g.append(svg("rect", { x: mid - wide / 2, y: y(at + v), width: wide, height: h, rx: 2, class: `p${Math.max(0, Object.keys(names).indexOf(k))}` })); at += v; }
     s.append(g); if ((days.length - 1 - i) % every === 0) s.append(svg("text", { x: mid, y: H - 6, "text-anchor": "middle" }, dayName(d.day)));
   });
   box.replaceChildren(s);
@@ -160,10 +163,16 @@ function draw() {
   $("tabs").replaceChildren(...Object.entries(now.download).map(([t, n]) => { const r = el("tr"); r.append(el("td", "", t), el("td", "", bytes(n))); if (older) r.append(el("td", "", back.download[t] ? bytes(back.download[t]) : "–")); return r; }));
   $("tabsnote").textContent = `Data only, compressed as it is when downloaded, for our own alliance. Email at ${bytes(limits.download)}.`;
   drawRuns();
+  if (!visits) return;
+  const seen = Object.keys(visits.days).sort().map(d => ({ day: d, tabs: visits.days[d] })), of = t => seen.slice(-7).reduce((n, d) => n + (t ? d.tabs[t] || 0 : sum(d.tabs)), 0);
+  $("visits").hidden = false; $("visitlead").textContent = `${count(of(), "visit")} in ${seen.length > 7 ? "the last 7 days" : `${count(seen.length, "day")}, since ${dayName(seen[0].day)}`}: ${Object.keys(TABS).map(t => `${whole(of(t))} to ${t}`).join(", ")}.`;
+  columns($("visitchart"), seen.slice(-60), d => d.tabs, whole, 0, "Visits each day", TABS);
+  $("visitkey").replaceChildren(...Object.keys(TABS).map((t, i) => { const s = el("span"); s.append(el("i", `p${i}`), t); return s; }));
 }
 (async () => {
   try { const r = await fetch(`data/runs.json?t=${Date.now()}`); if (!r.ok) throw 0; log = await r.json(); if (!Object.values(log.days).some(d => d.saved)) throw 0; }
   catch { $("state").className = "bad"; $("state").replaceChildren(el("p", "", "The log didn't load. It appears after the first run.")); return; }
+  try { const r = await fetch(`data/visits.json?t=${Date.now()}`); if (r.ok) visits = await r.json(); if (!Object.keys(visits?.days || {}).length) visits = null; } catch { /* the rest of the page stands without it */ }
   $("main").hidden = false; draw();
   let width = innerWidth; addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
 })();
