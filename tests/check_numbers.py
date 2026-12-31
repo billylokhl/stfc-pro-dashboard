@@ -382,6 +382,19 @@ def check_taps(browser):
         page.context.close()
 
 
+def check_long_moves(browser):
+    """Where a day would be too thin to see, the steps have dates instead of a bar. The year shows only when it isn't this one."""
+    page = visit(browser, "move-list")
+    page.wait_for_selector("#mlist li")
+    seen = lambda: page.evaluate("""() => { const t = [...document.querySelectorAll("#mlist li:not(.axis)")].find(l => l.textContent.includes("Gap")).querySelector(".path"); return [t.textContent.replace(/\\s+/g, " "), document.querySelectorAll("#mlist :is(.trip, .axis)").length]; }""")
+    for day, year in (("2027-07-31T12:00:00Z", ""), ("2028-02-01T12:00:00Z", ", 2027")):
+        page.clock.set_fixed_time(day)
+        page.evaluate("moveSpan = '0'; allMoves = true; drawMoves()")
+        page.wait_for_timeout(100)
+        same(f"Dates in place of bars on {day[:10]}", seen(), [f"[BIG] Big until Jan 7{year} \u2192 No alliance Jan 7 \u2013 9{year} \u2192 [TWO] Two since Jan 9{year}", 0])
+    page.context.close()
+
+
 def check_player_links(browser):
     """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
     page = visit(browser, "moves")
@@ -517,7 +530,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_taps,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
