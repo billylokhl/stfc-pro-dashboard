@@ -330,6 +330,8 @@ td.date { white-space: nowrap; }
 .who { display: flex; align-items: center; gap: .65rem; }
 .about .planet { margin-right: 1rem; }
 .name button, .gain button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
+.out { font-weight: 600; text-decoration-color: var(--line); overflow-wrap: anywhere; } .out:hover { text-decoration-color: currentColor; } .face { display: contents; }
+@media (max-width: 34rem) { #vtop .gain { grid-template-columns: 9.25rem minmax(0, 1fr) 3.6rem; } }
 .name button:hover, .gain button:hover { text-decoration-color: currentColor; }
 .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .filters { margin-top: 1rem; display: grid; gap: .5rem; }
@@ -794,10 +796,22 @@ function changeIcon(e) {
   i.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : wasDemoted(e) ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] })); return i;
 }
 // Changes are newest first, so there is no period to choose: a button adds older ones, about a day's worth for the whole server.
+// A planet always opens the player's page on stfc.pro, and so does a name that opens nothing here. Accounts we know are gone have no page.
+const playerUrl = id => "https://stfc.pro/players/" + encodeURIComponent(id);
+const isGone = id => former?.players[id]?.status === "unlisted" || moveLog?.moves.findLast(m => String(m.player) === String(id))?.end === "unlisted";
+function playerLink(id, name) {
+  if (!name || isGone(id)) return el("b", "", name || "Unknown");
+  const a = el("a", "out", name); a.href = playerUrl(id); a.title = `${name} on stfc.pro`; return a;
+}
+function playerIcon(id, size) { // the name beside it says the same, so the keyboard and screen readers skip this one
+  const i = planetImg(id, size); if (isGone(id)) return i;
+  const a = el("a", "face"); a.href = playerUrl(id); a.title = "Open on stfc.pro"; a.tabIndex = -1; a.setAttribute("aria-hidden", "true"); a.append(i); return a;
+}
+const viewPlayer = id => { const a = el("a", "", "View on stfc.pro"); a.href = playerUrl(id); return a; };
 const arrowTo = () => { const n = el("span", "to", "\u2192"); n.setAttribute("role", "img"); n.setAttribute("aria-label", "to"); return n; };
 function changeRow(e, t, who, what) { // the player, then what changed: one line, or two on phones
   const li = el("li", e.type), text = el("div", "brief"), words = el("div"), a = el("div"), b = el("div", "what"); a.append(...who); b.append(...what);
-  words.append(a, b); text.append(planetImg(e.id, 24), words); li.append(changeIcon(e), text, changeTime(t, e.time)); return li;
+  words.append(a, b); text.append(playerIcon(e.id, 24), words); li.append(changeIcon(e), text, changeTime(t, e.time)); return li;
 }
 const FIRST = 10, STEP = 20;
 let logSize = FIRST, logOf;
@@ -830,7 +844,7 @@ function drawLog() {
     const known = RANKS.includes(e.from) && RANKS.includes(e.to), first = { joined: e.returning ? "Rejoined" : "Joined", left: "Left" }[e.type];
     const what = e.type === "name" ? [`was ${e.from}`] : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)]
       : e.type === "rank" ? [`${known ? wasDemoted(e) ? "Demoted" : "Promoted" : "Moved"}: ${e.from}`, arrowTo(), e.to] : [`${first} at ops ${e.level}`];
-    list.append(changeRow(e, t, [el("b", "", e.name)], what));
+    list.append(changeRow(e, t, [playerLink(e.id, e.name)], what));
   }
   $("log").replaceChildren(...out, ...moreChanges(logSize, shown.length, n => { logSize = n; drawLog(); }));
 }
@@ -855,7 +869,7 @@ function drawServerLog() {
   let day, list;
   for (const e of shown.slice(0, serverLogSize)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
-    const who = [el("b", "", e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
+    const who = [playerLink(e.id, e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
       : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [e.from, arrowTo(), String(e.to)];
     if (e.type !== "moved") who.push(" ", place(e.a));
     list.append(changeRow(e, t, who, what));
@@ -1125,8 +1139,8 @@ function drawSmallRoster() {
   $("changes").hidden = partial || isSmall(chosen) && members.length < 2 && !events.length; if (!bare) return;
   const list = [...members].sort((a, b) => b.power - a.power);
   $("smallrows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
-    const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div", "", m.name); words.append(el("span", "small narrow", `Ops ${m.level}`));
-    who.append(planetImg(m.id, 28), words); name.append(who); tr.append(name, el("td", "num wide", m.level), el("td", "num", big(m.power)), el("td", "num", big(m.max_power))); return tr;
+    const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div"); words.append(playerLink(m.id, m.name), el("span", "small narrow", `Ops ${m.level}`));
+    who.append(playerIcon(m.id, 28), words); name.append(who); tr.append(name, el("td", "num wide", m.level), el("td", "num", big(m.power)), el("td", "num", big(m.max_power))); return tr;
   }));
   $("srmore").hidden = list.length <= 10; $("srmore").textContent = allSmall ? "Show first 10" : `Show all ${list.length}`;
 }
@@ -1655,8 +1669,7 @@ function drawFilters(where = "roster") {
 }
 
 function card(m) {
-  const box = el("div", "card"), about = el("p", "about"), a = el("a", "", "View on stfc.pro");
-  a.href = "https://stfc.pro/players/" + encodeURIComponent(m.id);
+  const box = el("div", "card"), about = el("p", "about"), a = viewPlayer(m.id);
   about.append(planetImg(m.id, 72), [m.title, m.rank].filter(Boolean).join(", ") + ". ", a); box.append(about);
   for (const g in GROUPS) {
     const part = el("div"), dl = el("dl");
@@ -1705,7 +1718,7 @@ function drawRoster() {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? open.delete(m.id) : open.add(m.id); drawRoster(); document.querySelector(`#rows button[data-id="${m.id}"]`).focus(); };
-    const who = el("div", "who"), label = el("div"); label.append(b); who.append(planetImg(m.id, 36), label); name.append(who);
+    const who = el("div", "who"), label = el("div"); label.append(b); who.append(playerIcon(m.id, 36), label); name.append(who);
     if (useOld && formerly(m).length) label.append(el("span", "stale", `Formerly ${formerly(m).join(", ")}`));
     if (m.missing_at) label.append(el("span", "stale", "Not on the latest list, may have left"));
     else if (m.stale) label.append(el("span", "stale", "Missed last refresh, may have left"));
@@ -1860,6 +1873,7 @@ function minis(id, when) {
     box.append(cell);
   }
   if (same.length) box.append(el("p", "same", `${box.childElementCount ? "No change in" : "Nothing changed in this period:"} ${same.join(", ")}.`));
+  const more = el("p", "same"); more.append(viewPlayer(id)); box.append(more);
   return box;
 }
 function drawProgress() {
@@ -1908,7 +1922,7 @@ function drawProgress() {
     b.type = "button"; b.dataset.gain = m.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? openGains.delete(m.id) : openGains.add(m.id); drawProgress(); document.querySelector(`#gains button[data-gain="${m.id}"]`).focus(); };
     label.append(b); label.append(el("span", "small", `Ops ${m.level}${x.late ? `, since ${shortDate(keys.map(k => x.d[k]).find(Boolean).points[0][0])}` : ""}`));
-    who.append(planetImg(m.id, 28), label);
+    who.append(playerIcon(m.id, 28), label);
     row.append(who, ...keys.map(k => {
       const v = gain(x, k), cell = el("div", "got" + (v ? "" : " nil")), meter = el("span", "meter"); cell.dataset.stat = k;
       if (v > 0) { const fill = el("i"); fill.style.width = v / most[k] * 100 + "%"; meter.append(fill); }
@@ -2098,7 +2112,7 @@ function openDetails(b, a) {
     const grind = did.filter(([, got]) => Object.keys(got).every(k => k.startsWith("hostile"))).map(([d]) => d).sort((x, y) => x - y).map(dayName);
     const missed = pace(a, 7, watched).filled.map(dayName), list = names => new Intl.ListFormat("en").format(names);
     const since = el("p", "count", `Since ${dayName(from)}:`); since.style.margin = "1rem 0 .3rem";
-    box.append(facts, week, key, ...(did.length ? [since, done] : []), ...(grind.length ? [el("p", "count", `Hostiles were the only sign of activity on ${list(grind)}. A ship left on auto-grind can do that.`)] : []), ...(missed.length ? [el("p", "count", `We saw nothing on ${list(missed)}, but stfc.pro's streak for them runs through it, so it counts as played.`)] : []), el("p", "count ptime")); b.parentNode.after(box); drawPacific();
+    box.append(facts, week, key, ...(did.length ? [since, done] : []), ...(grind.length ? [el("p", "count", `Hostiles were the only sign of activity on ${list(grind)}. A ship left on auto-grind can do that.`)] : []), ...(missed.length ? [el("p", "count", `We saw nothing on ${list(missed)}, but stfc.pro's streak for them runs through it, so it counts as played.`)] : []), el("p", "count ptime"), viewPlayer(a.m.id)); b.parentNode.after(box); drawPacific();
     b.setAttribute("aria-expanded", true); b.setAttribute("aria-controls", "smore");
   }
   const moved = b.getBoundingClientRect().top - top; if (was && Math.abs(moved) > 1) scrollBy({ top: moved, behavior: "instant" }); // closing one above mustn't move this one
@@ -2202,9 +2216,9 @@ function drawActivity() {
   if (every) { months.append(...columns.map(c => el("td", c[1]))); for (const d of days) { const last = months.lastChild; if (last.tagName === "TH" && last.textContent === month(d)) last.colSpan++; else { const n = el("th", "", month(d)); n.scope = "colgroup"; months.append(n); } } for (const n of months.querySelectorAll("th")) if (n.colSpan < 3) n.textContent = n.textContent.slice(0, 3); }
   $("ahead").replaceChildren(...(every ? [months] : []), head, bars);
   $("arows").replaceChildren(...shown.map(a => {
-    const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div", "", a.m.name);
-    words.append(el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).replace("hours", "hrs").replace(/^(Not|Over|Within)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
-    who.append(planetImg(a.m.id, 24), words); name.append(who);
+    const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), words = el("div");
+    words.append(playerLink(a.m.id, a.m.name), el("span", "small instead", `Ops ${a.m.level}, ${few ? lastSeen(a).replace("hours", "hrs").replace(/^(Not|Over|Within)/, w => w.toLowerCase()) : daysText(a.on).replace("day", "active day")}`)); // where there's no room for the columns
+    who.append(playerIcon(a.m.id, 24), words); name.append(who);
     tr.append(name, ...columns.slice(1).map(c => el("td", c[1], c[4](a))), ...days.map(d => {
       const s = square(a, d, watched), td = el("td", "sq"), box = el("span", s);
       const text = `${dayName(d)}: ${s === "on" ? "active" : s === "off" ? "quiet" : d === today ? "nothing yet" : "no data"}`;
@@ -2335,8 +2349,8 @@ function drawStrongest() {
   }));
   $("tpower").textContent = strength === "power" ? "Power" : "Max power";
   $("trows").replaceChildren(...(allTop ? list : list.slice(0, 10)).map((p, i) => {
-    const tr = el("tr", p.a === lit() ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div", "", p.name);
-    words.append(el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(planetImg(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
+    const tr = el("tr", p.a === lit() ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div");
+    words.append(playerLink(p.id, p.name), el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(playerIcon(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
     tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
   }));
   $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
@@ -2398,7 +2412,7 @@ function drawPvp() {
   const list = Object.entries(teams).filter(([id]) => alliances[id]).sort((a, b) => b[1].n - a[1].n);
   const most = phone.matches ? 6 : 8, short = list.length > most + 1; $("vall").hidden = !short; $("vall").textContent = allTeams ? `Show top ${most}` : `Show all ${list.length}`;
   $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? firstFew(list, most, allTeams || !short, ([id]) => id === lit()).map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === lit())) : [el("p", "count", "Nobody yet.")]));
-  $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(el("b", "", pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === lit()); }) : [el("p", "count", "Nobody yet.")]));
+  $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(playerLink(p.i, pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === lit()); }) : [el("p", "count", "Nobody yet.")]));
   $("vmore").hidden = fighters.length <= 10; $("vmore").textContent = allFighters ? "Show top 10" : `Show all ${fighters.length}`;
 }
 // ---- Moves ----
@@ -2486,7 +2500,7 @@ async function drawMoves() {
   const rows = shown.map(id => {
     const mine = all.filter(m => m.player === id).reverse(), here = mine.filter(m => m.at >= from && m.at <= to), m = here.at(-1), trip = stretches(mine, now);
     const li = el("li"), who = el("div", "who"), words = el("div"), path = el("div", "path"), chain = el("div"), bar = el("div", "trip"), t = el("time", "", shortDate(m.arrived && +new Date(m.arrived) <= to ? m.arrived : m.time));
-    words.append(el("b", "", m.name || "Unknown"), el("span", "small", [m.level && `Ops ${m.level}`, m.power && big(m.power)].filter(Boolean).join(", "))); who.append(planetImg(id, 28), words);
+    words.append(playerLink(id, m.name), el("span", "small", [m.level && `Ops ${m.level}`, m.power && big(m.power)].filter(Boolean).join(", "))); who.append(playerIcon(id, 28), words);
     // The same story in words, with links, for narrow blocks and for people who can't see the bar.
     const steps = [moveEnd(here[0], "from")]; for (const x of here) { if (x.none_at && x.arrived) steps.push({ key: "none", text: "No alliance" }); steps.push(moveEnd(x, "to")); }
     if (here.length === 1 && m.from === m.to && steps.length === 2) chain.append("Left ", end(steps[0]), " and came back");
@@ -2642,7 +2656,7 @@ function drawFormer() {
     const tr = el("tr"), name = el("td", "name"), who = el("div", "who"), b = el("button", "", live.name), ops = el("td", "num", live.level), power = el("td", "num wide", live.power == null ? "–" : big(live.power));
     b.type = "button"; b.dataset.former = f.id; b.setAttribute("aria-expanded", isOpen);
     b.onclick = () => { isOpen ? openFormer.delete(f.id) : openFormer.add(f.id); drawFormer(); document.querySelector(`#frows button[data-former="${f.id}"]`).focus(); };
-    who.append(planetImg(f.id, 36), b); name.append(who);
+    who.append(playerIcon(f.id, 36), b); name.append(who);
     const up = change(live.level, f.left_level, whole), more = change(live.power, f.left_power, big);
     if (up) ops.append(up); if (more) power.append(more);
     tr.append(name, whereNow(f), el("td", "date wide", shortDate(f.left)), ops, power);
@@ -2651,7 +2665,7 @@ function drawFormer() {
     moves.append(...[...f.moves].reverse().map(m => { const li = el("li"), t = el("time", "", shortDate(m.time)); t.dateTime = m.time; li.append(moveText(m), t); return li; }));
     if (f.status === "unlisted") { const li = el("li"), t = el("time", "", shortDate(f.unlisted_since)); t.dateTime = f.unlisted_since; li.append(el("span", "", "No longer found on stfc.pro. Ops and power are the last known."), t); moves.prepend(li); }
     td.append(moves);
-    if (f.status !== "unlisted") { const a = el("a", "", "View on stfc.pro"); a.href = "https://stfc.pro/players/" + encodeURIComponent(f.id); td.append(a); }
+    if (f.status !== "unlisted") td.append(viewPlayer(f.id));
     row.append(td); return [tr, row];
   }));
 }
