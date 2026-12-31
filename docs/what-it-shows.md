@@ -131,6 +131,7 @@ The Servers tab compares every US server on [stfc.pro/servers](https://stfc.pro/
 - On the Server 63 tab, orange marks one alliance in every chart: the one you last chose on Alliances, or in the "Highlighted" menu under the title. It is ours until you choose another. A link you share from there keeps it. A small alliance appears only in the grade lists and Strongest players, so only those can mark it.
 - The bar of icons stays at the top, jumps to each section and highlights the one being read. Its arrow goes back to the top.
 - A player's planet opens their page on stfc.pro. Their name does too, unless it opens their details here, which have a link to stfc.pro inside. Accounts that no longer exist have no link.
+- Point at a chart to see its numbers. On a touch screen, tap it, and tap the same place again to close the box.
 - Long lists open with their first rows and a "Show all" button. Our own alliance or server is always included where the list is of alliances or servers.
 - Each section has an arrow that hides it. The choice is kept in that browser only, and a link or a tap on the bar opens the section anyway.
 - Every section has a Share button that copies a link with the settings chosen there, such as `#activity?quiet=7&days=14`. Links carry settings, not data: "last 7 days" always means the latest 7 days, so use Pick dates to share a fixed period.

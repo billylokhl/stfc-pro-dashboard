@@ -126,7 +126,7 @@ tr.homerow td:first-child { box-shadow: inset 3px 0 var(--home); padding-left: .
 .ladder text { fill: var(--muted); font-size: 13px; }
 .chart .lines:has(.pt.on) .lead1 { stroke: var(--mark); stroke-width: 2.5; } .chart .lines:has(.pt.on) text { fill: var(--mark); font-weight: 600; }
 .chart .lines.own .lead1, .chart .lines.own:has(.pt.on) .lead1 { stroke: var(--home); stroke-width: 2.5; stroke-linecap: round; opacity: 1; } .chart .lines.own text.strong, .chart .lines.own:has(.pt.on) text.strong { fill: var(--home); }
-.col, .pt { outline: none; }
+.col, .pt { outline: none; } .marks, .squares { -webkit-tap-highlight-color: transparent; }
 .pt:focus-visible .dot, .pt.on .dot { stroke: var(--ink); }
 #ladder svg, .chart svg:not(.link svg) { touch-action: pan-y; }
 #ladder circle { stroke: light-dark(rgb(0 0 0 / .45), transparent); stroke-width: 1; }
@@ -717,7 +717,13 @@ addEventListener("keydown", () => { lastInput = "key"; }, true);
 addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks, .sq")) hideTip(); }, true);
 addEventListener("scroll", () => { if (lastInput !== "key") hideTip(); }, { passive: true, capture: true });
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); document.querySelector(".held")?.classList.remove("held"); }
-function mount(box, s, marks, { byX = true, start = 0, onShape = false } = {}) {
+// With a finger, a second tap on the same mark closes its box. A mouse closes it by leaving.
+function tapAgain(on, shown) {
+  let was = null;
+  on.addEventListener("pointerdown", e => { was = e.pointerType === "mouse" ? null : shown(); }, true);
+  on.addEventListener("click", () => { if (was !== null && was === shown()) hideTip(); was = null; });
+}
+function mount(box, s, marks, { byX = true, start = 0, onShape = false, nearest = null } = {}) {
   const hadFocus = box.contains(document.activeElement);
   let at = Math.max(0, start);
   s.classList.add("marks");
@@ -744,9 +750,10 @@ function mount(box, s, marks, { byX = true, start = 0, onShape = false } = {}) {
   else s.append(svg("rect", { x: 0, y: 0, width: s.getAttribute("width"), height: s.getAttribute("height"), fill: "transparent" }));
   if (!onShape) s.onpointermove = s.onpointerdown = e => {
     const b = s.getBoundingClientRect(), far = m => byX ? Math.abs(m.x - e.clientX + b.left) : Math.hypot(m.x - e.clientX + b.left, m.y - e.clientY + b.top);
-    const best = marks.reduce((a, m) => far(m) < far(a) ? m : a);
-    if (far(best) < 24) show(best); else hideTip();
+    const best = nearest ? nearest(e.clientX - b.left, e.clientY - b.top) : marks.reduce((a, m) => far(m) < far(a) ? m : a);
+    if (best && (nearest || far(best) < 24)) show(best); else hideTip();
   };
+  if (!onShape) tapAgain(s, () => s.querySelector(".on"));
   s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
   box.replaceChildren(s);
   if (hadFocus) marks[at].g.focus({ preventScroll: true });
@@ -1831,6 +1838,7 @@ function readable(s, points, X, Y, { name, key, d }) {
     if (e.clientX < px(spots[0]) - 16) hideTip(); else show(spots.indexOf(best));
   };
   s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
+  tapAgain(s, () => dot.classList.contains("on") ? at : null);
   s.onfocus = () => { if (lastInput === "key") show(at); }; s.onblur = () => { if (dot.classList.contains("on")) hideTip(); s.setAttribute("aria-label", label); };
   s.onmousedown = e => e.preventDefault(); // only the keyboard needs focus here
   s.onkeydown = e => { const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: spots.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); if (spots[to]) show(to); };
@@ -1861,6 +1869,7 @@ function dayBars(d, when, name, key) {
   };
   s.onpointermove = s.onpointerdown = e => { const r = s.getBoundingClientRect(); show(Math.max(0, Math.min(bars.length - 1, Math.floor((e.clientX - r.left) / r.width * bars.length)))); };
   s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
+  tapAgain(s, () => groups[at].classList.contains("on") ? at : null);
   s.onfocus = () => { if (lastInput === "key") show(at); }; s.onblur = () => { hideTip(); s.setAttribute("aria-label", text); }; s.onmousedown = e => e.preventDefault();
   s.onkeydown = e => { const n = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: bars.length - 1 }[e.key]; if (n === undefined) return; e.preventDefault(); if (bars[n]) show(n); };
   return s;
@@ -2303,11 +2312,22 @@ function drawBalance() {
       if ((list.length - 1 - i) % every) return;
       const pt = svg("g", { class: "pt" }), v = share(x, e.id), was = share(list[0], e.id);
       pt.append(svg("circle", { class: "dot" + (i === list.length - 1 || list.length < 8 ? "" : " hush"), cx: X(x.d), cy: Y(v), r: 3 })); g.append(pt);
-      marks.push({ x: X(x.d), y: Y(v), g: pt, title: `${fullName(e.id)}, ${dayName(x.d)}`, home: e.id === lit() && i === list.length - 1, text: `${pct(v)}, ${big(x.row[e.id][at])} ${powerWord()}, ${plural(x.row[e.id][0], "member", "members")}.` + (i && Math.abs(v - was) >= .05 ? ` ${v > was ? "Up" : "Down"} ${points(v - was)} since ${dayName(list[0].d)}.` : "") });
+      marks.push({ x: X(x.d), y: Y(v), g: pt, end: e, title: `${fullName(e.id)}, ${dayName(x.d)}`, home: e.id === lit() && i === list.length - 1, text: `${pct(v)}, ${big(x.row[e.id][at])} ${powerWord()}, ${plural(x.row[e.id][0], "member", "members")}.` + (i && Math.abs(v - was) >= .05 ? ` ${v > was ? "Up" : "Down"} ${points(v - was)} since ${dayName(list[0].d)}.` : "") });
     });
     s.append(g);
   }
-  mount(box, s, marks, { byX: false, start: marks.findIndex(m => m.home) });
+  // Anywhere along a line will do, not only its dots, and so will its name.
+  const nearest = (x, y) => {
+    let best = null, least = 24;
+    for (const e of ends) {
+      const own = marks.filter(m => m.end === e); if (!own.length) continue;
+      const i = own.findIndex(m => m.x >= x), a = own[Math.max(0, (i < 0 ? own.length : i) - 1)], b = own[i < 0 ? own.length - 1 : i], byName = x > W - right + 14;
+      const off = byName ? Math.abs(y - e.at) : Math.hypot(Math.max(0, own[0].x - x), y - (b.x > a.x ? a.y + (b.y - a.y) * Math.max(0, x - a.x) / (b.x - a.x) : b.y));
+      if (off < least) { least = off; best = own.reduce((p, m) => Math.abs(m.x - x) < Math.abs(p.x - x) ? m : p); }
+    }
+    return best;
+  };
+  mount(box, s, marks, { nearest, start: marks.findIndex(m => m.home) });
 }
 // Only stats that mean something added up, and that more than a player or two take part in.
 // Damage and power destroyed are mostly one player's in many alliances, and players report that ISO contributed is wrong.
@@ -2836,7 +2856,7 @@ async function tick() {
   document.fonts.ready.then(fitTable);
   for (const part of ["ahead", "arows"]) {
     const box = $(part), near = e => { const td = e.target.closest("td.sq"); if (td?.about) hold(td); else hideTip(); };
-    box.addEventListener("pointerover", e => { if (e.pointerType === "mouse") near(e); }); box.addEventListener("pointerdown", near); box.addEventListener("mousedown", e => { if (e.target.closest("td.sq")) e.preventDefault(); });
+    box.addEventListener("pointerover", e => { if (e.pointerType === "mouse") near(e); }); box.addEventListener("pointerdown", near); tapAgain(box, () => box.querySelector(".held")); box.addEventListener("mousedown", e => { if (e.target.closest("td.sq")) e.preventDefault(); });
     box.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideTip(); });
   }
   $("arows").addEventListener("focusin", e => { if (e.target.about) hold(e.target); });
