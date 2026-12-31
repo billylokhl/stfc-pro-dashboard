@@ -162,7 +162,7 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .log .level:not(.down) > svg { stroke: light-dark(#ffc61a, #f7d74e); overflow: visible; } :root[data-theme=light] .log .level:not(.down) > svg { stroke-width: 3.4; } .log .edge { stroke: none; } .log .level:not(.down) .edge { stroke: light-dark(#4a3600, transparent); stroke-width: 6; } .moved svg { stroke: var(--mark); } .rank svg { stroke: light-dark(#8b35c9, #c792f7); } .rank.down svg { stroke: var(--bad); } .name svg, .level.down svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.more { margin-top: 1rem; } .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps > * { margin: 0; }
+.more { margin-top: 1rem; } .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; } .steps > :is(button, .count) { margin: 0 !important; }
 #formertable th { color: var(--muted); }
 #formertable td { vertical-align: top; overflow-wrap: anywhere; }
 .small { display: block; font-size: .85rem; color: var(--muted); }
@@ -385,7 +385,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
       <h2>Members</h2>
       <p class="count" style="max-width: 80ch">Small alliances are read about once a day. This one's full roster and its history appear after its next reading.</p>
       <div class="scroll"><table><thead><tr><th class="first">Name</th><th class="num wide">Ops</th><th class="num">Power</th><th class="num">Max power</th></tr></thead><tbody id="smallrows"></tbody></table></div>
-      <button id="srmore" class="plain more" type="button"></button>
+      <div id="srmore" class="steps" hidden></div>
     </section>
     <section class="ladder" id="ops-levels">
       <h2>Members by ops level</h2>
@@ -405,7 +405,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="views" role="group" aria-label="Stats to show"></div>
         <p id="count" class="count" role="status"></p>
         <div class="scroll"><table><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
-        <button id="mall" class="plain more" type="button" hidden></button>
+        <div id="mall" class="steps" hidden></div>
         <div id="norows" class="empty" hidden></div>
       </section>
       <p class="count" id="daily" style="max-width: 80ch" hidden>Small alliances have no Activity section. We read them about once a day, which is too seldom to say which days someone played. The active streak in Roster is stfc.pro's own count and gives a rough idea.</p>
@@ -444,7 +444,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count ptime"></p>
         <p class="count" id="alist" role="status"></p>
         <div class="scroll" id="ascroll"><table class="squares"><thead id="ahead"></thead><tbody id="arows"></tbody></table></div>
-        <button id="amore" class="plain more" type="button"></button>
+        <div id="amore" class="steps" hidden></div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Active means a player's own numbers went up on stfc.pro: hostiles, mining, helps, missions, raids, RSS contributions, PvP, arena, assessment, prestige or ops. Someone can be online without any of these changing, and a change can show up a day late. "Last active" is a range because stfc.pro updates most numbers only about three times a day. They may have played since the last update. A percentage with a + is a minimum, because we haven't seen that whole day. "Over" beside a time means not seen active since we began tracking them.</p>
         </div>
       </section>
@@ -459,7 +459,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="views" id="pgrade" role="group" aria-label="Grade"></div>
         <p id="pnote" class="count" role="status"></p>
         <div class="gains" id="gains"></div>
-        <button id="pmore" class="plain more" type="button"></button>
+        <div id="pmore" class="steps" hidden></div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Numbers are shown as stfc.pro reports them, and it is sometimes wrong for a few hours. Bars compare with the top member shown in each column. PvP ships are player ships destroyed. The days behind each name are Pacific time.</p>
       </section>
       <section class="panel" id="soon" hidden><h2>Progress and Activity</h2><p class="count"></p></section>
@@ -507,7 +507,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" id="tlead" role="status"></p>
         <div class="gains" id="tcounts"></div>
         <div class="scroll" style="margin-top: 1.5rem"><table><thead><tr><th class="num">#</th><th class="first">Player</th><th class="wide">Alliance</th><th class="num wide">Ops</th><th class="num" id="tpower"></th></tr></thead><tbody id="trows"></tbody></table></div>
-        <button id="tmore" class="plain more" type="button"></button>
+        <div id="tmore" class="steps" hidden></div>
       </section>
       <section class="panel chart" id="pvp">
         <div class="bar"><h2>PvP</h2><div class="controls"><select id="vwho" aria-label="Alliance to show"></select><div class="switch unit" id="vshow" role="group" aria-label="Measure"><button type="button" data-show="ships">Ships destroyed</button><button type="button" data-show="damage">Damage</button></div></div></div>
@@ -518,8 +518,8 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div id="vchart"></div>
         <p class="key" id="vkey"><span><i class="h"></i><span id="vours"></span></span><span><i></i>Other alliances</span></p>
         <div class="pair" style="margin-top: 1.5rem">
-          <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div><button id="vall" class="plain more" type="button" hidden></button></div>
-          <div><h3>Most active fighters</h3><div class="gains" id="vtop"></div><button id="vmore" class="plain more" type="button"></button></div>
+          <div id="vteams"><h3>By alliance</h3><div class="gains" id="vrows"></div><div id="vall" class="steps" hidden></div></div>
+          <div><h3>Most active fighters</h3><div class="gains" id="vtop"></div><div id="vmore" class="steps" hidden></div></div>
         </div>
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day.</p>
       </section>
@@ -555,7 +555,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="chosen" id="mroute" hidden><span id="mroutename"></span><button id="mclear" class="plain" type="button">Show every move</button></p>
         <p class="count" id="mcount" role="status"></p>
         <ul class="movelist" id="mlist"></ul>
-        <button id="mmore" class="plain more" type="button"></button>
+        <div id="mmore" class="steps" hidden></div>
         <p class="key" id="tkey" hidden></p>
         </div>
       </section>
@@ -570,7 +570,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="bar"><h2>Depth</h2><div class="controls"><select id="dstat" aria-label="Stat to add up"></select></div></div>
         <p class="count" id="dlead" role="status"></p>
         <div class="gains" id="drows"></div>
-        <button id="dall" class="plain more" type="button" hidden></button>
+        <div id="dall" class="steps" hidden></div>
         <p class="key"><span><i class="d1"></i>Top 5 members</span><span><i class="d2"></i>Next 5</span><span><i class="d3"></i>Everyone else</span></p>
       </section>
     </div>
@@ -585,7 +585,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <div class="picknote"><div class="pickhead"><p id="rnote" role="status"></p><button id="rclear" class="plain" type="button" hidden>Clear</button></div><div id="rtiles" class="home" hidden></div></div>
         <div class="bar" id="all-servers"><h3>All servers</h3><input id="ssearch" type="search" placeholder="Find a server" aria-label="Find a server"></div>
         <div class="scroll"><table><thead><tr id="sheads"></tr></thead><tbody id="srows"></tbody></table></div>
-        <button id="sall" class="plain more" type="button" hidden></button>
+        <div id="sall" class="steps" hidden></div>
         <p id="snorows" class="empty" hidden>No server matches. Try a number or a name.</p>
       </section>
       <section class="panel chart" id="server-population">
@@ -664,7 +664,7 @@ const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
 const ICON = { moved: "M2 12h12M9 7l5 5-5 5", joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
 const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
-let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set(), allMembers = false, allServerRows = false;
+let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set();
 
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
@@ -843,24 +843,28 @@ function changeRow(e, t, who, what) { // the player, then what changed: one line
   const li = el("li", e.type + (wasDemoted(e) || e.type === "level" && e.level < e.from ? " down" : "")), text = el("div", "brief"), words = el("div"), a = el("div"), b = el("div", "what"); a.append(...who); b.append(...what);
   words.append(a, b); text.append(playerIcon(e.id, 24), words); li.append(changeIcon(e), text, changeTime(t, e.time)); return li;
 }
-const FIRST = 10, STEP = 20;
-let logSize = FIRST, logOf;
-function moreChanges(size, total, draw) {
-  const box = el("div", "steps"), left = total - size, add = (text, to) => {
+// Every long list opens with its first rows. A press adds 20 more, or all of them for someone looking for one thing.
+const STEP = 20, sizes = {}; // rows asked for in each list, by the id of its buttons
+const sizeOf = (id, total, first = 10) => sizes[id] || (total <= first + 1 ? total : first); // no button for a single row
+function moreRows(id, total, shown, draw, first = 10, box = $(id)) {
+  const left = total - shown, add = (text, to) => {
     const b = el("button", "plain more", text); b.type = "button"; box.append(b);
-    b.onclick = () => { const id = box.parentNode.id; draw(to); const next = $(id).querySelector(".more"); next?.focus({ preventScroll: true }); if (to === FIRST) next?.scrollIntoView({ block: "center" }); };
+    b.onclick = () => { if (to) sizes[id] = to; else delete sizes[id]; draw(); const next = $(id)?.querySelector("button"); next?.focus({ preventScroll: true }); if (!to) next?.scrollIntoView({ block: "center" }); };
   };
-  if (left > 0) add(`Show ${Math.min(STEP, left)} more`, size + STEP);
-  if (size > FIRST && total > FIRST) add("Show fewer", FIRST);
-  if (total > FIRST) box.append(el("span", "count", `${Math.min(size, total).toLocaleString()} of ${total.toLocaleString()}`));
-  return box.children.length ? [box] : [];
+  box.id = id; box.replaceChildren();
+  if (left > 0) add(`Show ${Math.min(STEP, left)} more`, sizeOf(id, total, first) + STEP);
+  if (left > STEP) add(`Show all ${total.toLocaleString()}`, Infinity);
+  if (sizes[id] && total > first + 1) add("Show fewer");
+  box.hidden = !box.children.length; if (!box.hidden) box.append(el("span", "count", `${shown.toLocaleString()} of ${total.toLocaleString()}`));
+  return box;
 }
+let logOf;
 function drawLog() {
-  if (logOf !== lit()) { logOf = lit(); logSize = FIRST; }
+  if (logOf !== lit()) { logOf = lit(); delete sizes.logmore; }
   $("types").replaceChildren(...Object.keys(KIND).map(k => {
     const n = k === "all" ? events.length : events.filter(e => e.type === k).length;
     const b = el("button", "", `${KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${n})`)); b.setAttribute("aria-pressed", k === kind);
-    b.onclick = () => { kind = k; logSize = FIRST; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
+    b.onclick = () => { kind = k; delete sizes.logmore; drawLog(); $("types").children[Object.keys(KIND).indexOf(k)].focus(); };
     return b;
   }));
   const shown = events.filter(e => kind === "all" || e.type === kind).reverse(), out = [];
@@ -868,7 +872,7 @@ function drawLog() {
     : `No changes yet. Tracking started ${new Date(state.tracking_since).toLocaleDateString(undefined, { dateStyle: "long" })}; joins, departures, and changes of rank, ops level or name will be listed here.`));
   if (logMissing) out[0] = el("p", "empty", "The change log didn't load. Reload the page to try again.");
   let day, list;
-  for (const e of shown.slice(0, logSize)) {
+  const size = sizeOf("logmore", shown.length); for (const e of shown.slice(0, size)) {
     const t = new Date(e.time), label = dayLabel(t);
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const known = RANKS.includes(e.from) && RANKS.includes(e.to), first = { joined: e.returning ? "Rejoined" : "Joined", left: "Left" }[e.type];
@@ -876,12 +880,12 @@ function drawLog() {
       : e.type === "rank" ? [`${known ? wasDemoted(e) ? "Demoted" : "Promoted" : "Moved"}: ${e.from}`, arrowTo(), e.to] : [`${first} at ops ${e.level}`];
     list.append(changeRow(e, t, [playerLink(e.id, e.name)], what));
   }
-  $("log").replaceChildren(...out, ...moreChanges(logSize, shown.length, n => { logSize = n; drawLog(); }));
+  $("log").replaceChildren(...out, moreRows("logmore", shown.length, Math.min(size, shown.length), drawLog, 10, el("div", "steps")));
 }
 
 // The same for the whole server, with each player's alliance. The rows are shorter, because there are many more of them.
 const SERVER_KIND = { all: "All", moved: "Moves", rank: "Ranks", level: "Ops", name: "Names" };
-let serverEvents, serverKind = "all", serverLogSize = FIRST;
+let serverEvents, serverKind = "all";
 function tagLink(id) { // an alliance by its tag, linked to its own page
   const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
   const a = el(known ? "a" : "span", "tag" + (String(id) === lit() ? " ours" : ""), `[${tag.tag}]`); if (known) { a.href = hashFor("alliance", id); a.title = tag.name || ""; } return a;
@@ -899,11 +903,11 @@ function drawServerLog() {
   const since = Date.now() - 90 * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || group(e) === serverKind), out = [];
   $("stypes").replaceChildren(...Object.keys(SERVER_KIND).map((k, i) => {
     const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => group(e) === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
-    b.onclick = () => { serverKind = k; serverLogSize = FIRST; drawServerLog(); $("stypes").children[i].focus(); }; return b;
+    b.onclick = () => { serverKind = k; delete sizes.slogmore; drawServerLog(); $("stypes").children[i].focus(); }; return b;
   }));
   const end = p => p.id && p.key !== "server" ? tagLink(p.id) : p.text;
   let day, list;
-  for (const e of shown.slice(0, serverLogSize)) {
+  const size = sizeOf("slogmore", shown.length); for (const e of shown.slice(0, size)) {
     const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
     const who = [playerLink(e.id, e.name)], what = e.type === "moved" ? [end(moveEnd(e.move, "from")), arrowTo(), end(moveEnd(e.move, "to"))] : e.type === "name" ? [`was ${e.from}`]
       : e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : e.type === "rank" ? [e.from, arrowTo(), String(e.to)]
@@ -912,7 +916,7 @@ function drawServerLog() {
     list.append(changeRow(e, t, who, what));
   }
   if (!shown.length) out.push(el("p", "empty", "No changes of this type yet."));
-  $("slog").replaceChildren(...out, ...moreChanges(serverLogSize, shown.length, n => { serverLogSize = n; drawServerLog(); }));
+  $("slog").replaceChildren(...out, moreRows("slogmore", shown.length, Math.min(size, shown.length), drawServerLog, 10, el("div", "steps")));
 }
 
 // Every member gets a planet drawn from their player ID, so it never changes, even after a rename.
@@ -1051,6 +1055,7 @@ function spy() {
 // it back. Links can be edited by anyone, so putting back ignores whatever isn't a real choice.
 const pick = id => [() => $(id).value, v => { if ([...$(id).options].some(o => o.value === v)) $(id).value = v; }];
 const oneOf = (get, set, choices) => [get, v => { if (choices().includes(v)) set(v); }];
+const allOf = id => flag(() => sizes[id] === Infinity, v => { if (v) sizes[id] = Infinity; else delete sizes[id]; });
 const flag = (get, set) => [() => get() ? "1" : "", v => set(v === "1")];
 const date = (id, on) => [() => on() ? $(id).value : "", v => { if (/^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v))) $(id).value = v; }];
 const sorting = (get, set, known) => [() => `${get().key}.${get().dir > 0 ? "up" : "down"}`, v => { const [key, way] = v.split("."); if (Object.hasOwn(known, key)) set({ key, dir: way === "up" ? 1 : -1 }); }];
@@ -1066,35 +1071,35 @@ const SETTINGS = {
   "server-changes": { type: oneOf(() => serverKind, v => { serverKind = v; }, () => Object.keys(SERVER_KIND)) },
   progress: {
     stat: oneOf(() => gainSort, v => { gainSort = v; }, () => ["name", ...Object.keys(GAINS)]), low: flag(() => gainLow, v => { gainLow = v; }), grade: oneOf(() => gainGrade, v => { gainGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
-    from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
+    from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: allOf("pmore"),
   },
   activity: {
     view: oneOf(() => activityView, v => { activityView = v; }, () => ["simple", "daily"]),
     quiet: [() => { const { limit, valid } = quietLimit(); return valid ? String(limit) : ""; }, v => { if (/^[1-9]\d{0,3}$/.test(v)) quietFor = +v; }],
     days: oneOf(() => gridDays, v => { gridDays = v; }, () => ["7", "14", "30", "custom"]), from: date("afrom", () => gridDays === "custom"), to: date("ato", () => gridDays === "custom"),
-    show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), rank: rankSetting("arank"), find: words("asearch"), filter: filterSetting("activity"), all: flag(() => allSquares, v => { allSquares = v; }),
+    show: oneOf(() => $("aonly").checked ? "quiet" : "everyone", v => { $("aonly").checked = v === "quiet"; }, () => ["quiet", "everyone"]), sort: pick("asort"), rank: rankSetting("arank"), find: words("asearch"), filter: filterSetting("activity"), all: allOf("amore"),
   },
   roster: {
     view: oneOf(() => view, v => { view = v; }, () => Object.keys(VIEWS)), sort: sorting(() => sort, v => { sort = v; }, { ...STATS, name: 1, rank: 1, joined: 1 }), rank: rankSetting("rank"),
     find: words("search"), oldnames: flag(() => $("oldnames").checked, v => { $("oldnames").checked = v; }),
-    filter: filterSetting("roster"), all: flag(() => allMembers, v => { allMembers = v; }),
+    filter: filterSetting("roster"), all: allOf("mall"),
   },
   "power-balance": { days: oneOf(() => String(balanceDays()), v => { balanceSpan = v; }, () => ["7", "30", "90", "0"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]) },
   depth: { sort: oneOf(() => depthSort, v => { depthSort = v; }, () => ["power", "power-low", "top", "even", "ten", "ten-low", "half", "half-low", "name", "name-z"]), by: oneOf(() => depthBy, v => { depthBy = v; }, () => DEPTH_STATS) },
-  strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: flag(() => allTop, v => { allTop = v; }) },
-  pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["1", "3", "7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: flag(() => allFighters, v => { allFighters = v; }) },
-  flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]), route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
+  strongest: { top: oneOf(() => topCount, v => { topCount = v; }, () => ["50", "100", "200"]), by: oneOf(() => strength, v => { strength = v; }, () => ["power", "max_power"]), all: allOf("tmore") },
+  pvp: { days: oneOf(() => pvpSpan, v => { pvpSpan = v; }, () => ["1", "3", "7", "30", "90"]), show: oneOf(() => pvpShow, v => { pvpShow = v; }, () => ["ships", "damage"]), who: [() => $("vwho").value, v => { pvpWho = v; }], all: allOf("vmore") },
+  flow: { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), by: oneOf(() => moveBy, v => { moveBy = v; }, () => ["people", "power"]), route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: allOf("mmore") },
   // The next two were sections of their own until December 28, 2026; their links still work.
-  "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: flag(() => allMoves, v => { allMoves = v; }) },
+  "move-list": { route: [() => moveRoute, v => { moveRoute = /^\w+-\w+$/.test(v) ? v : ""; }], days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom"), who: [() => $("mwho").value, v => { moveWho = v; }], find: words("msearch"), all: allOf("mmore") },
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
-  "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
+  "small-roster": { all: allOf("srmore") },
   "our-server": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS) },
-  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]), open: oneOf(() => gradeOpen, v => { gradeOpen = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), all: flag(() => allMakeup, v => { allMakeup = v; }) },
+  population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]), open: oneOf(() => gradeOpen, v => { gradeOpen = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), all: allOf("makeupmore") },
   "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), grade: oneOf(() => popGrade, v => { popGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
-  "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)), server: oneOf(() => rankPick || "", v => { rankPick = v; }, () => Object.keys(serverData.servers)), sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
+  "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)), server: oneOf(() => rankPick || "", v => { rankPick = v; }, () => Object.keys(serverData.servers)), sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: allOf("sall") },
   "compare-servers": { up: pick("sy"), across: pick("sx") },
-  "all-servers": { /* a section of its own until December 28, 2026; its links still work */ sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
+  "all-servers": { /* a section of its own until December 28, 2026; its links still work */ sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: allOf("sall") },
 };
 // Some apps turn the ? into %3F when they pass a link on.
 const linked = () => { const [id, ...rest] = location.hash.slice(1).replace(/%3F/i, "?").split("?"); return { id, settings: new URLSearchParams(rest.join("?")) }; };
@@ -1171,7 +1176,7 @@ function addShare() {
 
 // ---- Small alliances ----
 // Too small to follow: read once a day, so there is no Activity. They sit in a second row that opens from the first.
-let smaller = {}, smallListed = 0, bare = false, smallOpen = false, singles = false, allSmall = false;
+let smaller = {}, smallListed = 0, bare = false, smallOpen = false, singles = false;
 const isSmall = id => Object.hasOwn(smaller, id ?? "") && !Object.hasOwn(alliances || {}, id) && Object.keys(smaller[id].members).length > 0;
 function drawSmalls() {
   const list = Object.keys(smaller).filter(isSmall).map(id => ({ ...smaller[id], id, n: Object.keys(smaller[id].members).length, power: Object.values(smaller[id].members).reduce((n, m) => n + m[2], 0) })).sort((a, b) => b.power - a.power);
@@ -1191,11 +1196,11 @@ function drawSmallRoster() {
   $("alliance").classList.toggle("tiny", bare); $("daily").hidden = !isSmall(chosen) || bare;
   $("changes").hidden = partial || isSmall(chosen) && members.length < 2 && !events.length; if (!bare) return;
   const list = [...members].sort((a, b) => b.power - a.power);
-  $("smallrows").replaceChildren(...(allSmall ? list : list.slice(0, 10)).map(m => {
+  $("smallrows").replaceChildren(...list.slice(0, sizeOf("srmore", list.length)).map(m => {
     const tr = el("tr"), who = el("div", "who"), name = el("td", "name"), words = el("div"); words.append(playerLink(m.id, m.name), el("span", "small narrow", `Ops ${m.level}`));
     who.append(playerIcon(m.id, 28), words); name.append(who); tr.append(name, el("td", "num wide", m.level), el("td", "num", big(m.power)), el("td", "num", big(m.max_power))); return tr;
   }));
-  $("srmore").hidden = list.length <= 10; $("srmore").textContent = allSmall ? "Show first 10" : `Show all ${list.length}`;
+  moreRows("srmore", list.length, Math.min(sizeOf("srmore", list.length), list.length), drawSmallRoster);
 }
 function drawPicker() {
   const list = Object.entries(alliances || {}).filter(([, a]) => a.members).sort((a, b) => (b[0] === ours) - (a[0] === ours) || b[1].power - a[1].power), here = isSmall(chosen) ? [[chosen, smaller[chosen]]] : [];
@@ -1451,13 +1456,13 @@ const GRADES = [[7, 71, 80], [6, 61, 70], [5, 51, 60], [4, 40, 50], [3, 26, 39],
 let opsDays = null, homeView = "total";
 const gradeTally = levels => { const n = {}; for (const [l, k] of Object.entries(levels || {})) n[gradeOf(+l)] = (n[gradeOf(+l)] || 0) + k; return n; };
 const isoOf = t => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
-let gradeOpen = "", allMakeup = false, gradeLog = 10;
+let gradeOpen = "";
 // The alliances a grade's players are in, most first: the top few, and the reader's own alliance wherever it stands.
 function makeupOf(g, changed, count) {
   const by = {}; for (const p of [...everyone, ...smallPlayers]) if (gradeOf(p.level) === g) by[p.a] = (by[p.a] || 0) + 1;
   const about = a => alliances[a]?.members ? alliances[a] : smaller[a], mine = lit();
   const list = Object.entries(by).map(([a, n]) => ({ a, n, tag: about(a).tag, name: about(a).name })).sort((x, y) => y.n - x.n || (x.tag || x.name).localeCompare(y.tag || y.name));
-  const total = list.reduce((n, x) => n + x.n, 0), top = list.length > 6 && !allMakeup ? list.slice(0, 5) : list, own = list.find(x => x.a === mine), shown = own && !top.includes(own) ? [...top, own] : top, box = el("div", "makeup"); box.id = "makeup";
+  const total = list.reduce((n, x) => n + x.n, 0), top = list.slice(0, sizeOf("makeupmore", list.length, 5)), own = list.find(x => x.a === mine), shown = own && !top.includes(own) ? [...top, own] : top, box = el("div", "makeup"); box.id = "makeup";
   box.append(el("p", "small", shown.length < list.length ? `In ${list.length} alliances. The top 5 have ${Math.round(top.reduce((n, x) => n + x.n, 0) / total * 100)}% of these players.` : `In ${plural(list.length, "alliance", "alliances")}.`));
   for (const x of shown) {
     const row = el("div", "gain" + (x.a === mine ? " homerow" : "")), a = el("a", "", x.tag ? `[${x.tag}]` : x.name), bar = el("div", "gradebar " + (x.a === mine ? "own" : "g" + g)), num = el("div", "num", whole(x.n));
@@ -1466,17 +1471,17 @@ function makeupOf(g, changed, count) {
     if (x.tag) a.append(el("span", "wide", " " + x.name)); a.href = hashFor("alliance", x.a); a.setAttribute("aria-label", `${x.tag ? `[${x.tag}] ` : ""}${x.name}`); bar.style.width = x.n / list[0].n * 100 + "%"; row.append(a, bar, num); box.append(row);
   }
   if (changed.length) { // who is behind the numbers beside the grade, newest first
-    const log = el("ul", "log"); log.id = "gwho"; for (const e of changed.slice(0, gradeLog)) log.append(changeRow({ ...e, time: new Date(e.t).toISOString() }, new Date(e.t), [playerLink(e.id, e.name), " ", tagLink(e.a)], e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [`${e.type === "left" ? "Left" : "Joined"} at ops ${e.level}`]));
+    const log = el("ul", "log"); log.id = "gwho"; const size = sizeOf("gwhomore", changed.length); for (const e of changed.slice(0, size)) log.append(changeRow({ ...e, time: new Date(e.t).toISOString() }, new Date(e.t), [playerLink(e.id, e.name), " ", tagLink(e.a)], e.type === "level" ? [`Ops ${e.from}`, arrowTo(), String(e.level)] : [`${e.type === "left" ? "Left" : "Joined"} at ops ${e.level}`]));
     log.querySelectorAll("time").forEach((n, i) => { n.textContent = spanOf(changed[i].t); n.title = ""; n.dateTime = isoOf(changed[i].t); });
-    box.prepend(log, ...moreChanges(gradeLog, changed.length, n => { gradeLog = n; drawPopulation(); }), ...(count > changed.length ? [el("p", "small", `We don't have names for ${count - changed.length} more.`)] : []));
+    box.prepend(log, moreRows("gwhomore", changed.length, Math.min(size, changed.length), drawPopulation, 10, el("div", "steps")), ...(count > changed.length ? [el("p", "small", `We don't have names for ${count - changed.length} more.`)] : []));
   }
-  if (list.length > 6) { const b = el("button", "plain more", allMakeup ? "Show top 5" : `Show all ${list.length}`); b.type = "button"; b.onclick = () => { allMakeup = !allMakeup; drawPopulation(); $("makeup").querySelector(":scope > .more").focus({ preventScroll: true }); if (!allMakeup) $("makeup").parentElement.querySelector(`[data-grade="${g}"]`).scrollIntoView({ block: "nearest" }); }; box.append(b); }
+  box.append(moreRows("makeupmore", list.length, shown.length, drawPopulation, 5, el("div", "steps")));
   return box;
 }
 // Closing the grade above shouldn't move the one just selected.
 function openGrade(g) {
   const at = () => $("glist").querySelector(`[data-grade="${g}"]`), top = at().getBoundingClientRect().top;
-  gradeOpen = gradeOpen === g ? "" : g; allMakeup = false; gradeLog = FIRST; drawPopulation(); scrollBy(0, at().getBoundingClientRect().top - top); at().focus({ preventScroll: true });
+  gradeOpen = gradeOpen === g ? "" : g; delete sizes.makeupmore; delete sizes.gwhomore; drawPopulation(); scrollBy(0, at().getBoundingClientRect().top - top); at().focus({ preventScroll: true });
 }
 function drawGrades(server) {
   const days = Object.keys(opsDays || {}).sort().map(d => ({ t: +new Date(d + "T12:00"), ...opsDays[d] })); $("grades").hidden = !days.length; if (!days.length) return;
@@ -1663,7 +1668,7 @@ function drawOpened() {
 }
 
 // The first few rows, plus our own wherever it stands, unless everything was asked for.
-const firstFew = (list, n, all, own) => all || list.length <= n ? list : list.filter((x, i) => i < n || own(x));
+const firstFew = (list, n, own) => list.length <= n ? list : list.filter((x, i) => i < n || own(x));
 function drawServerTable() {
   const keys = Object.keys(SERVER_HEADS), { key, dir } = serverSort;
   $("sheads").replaceChildren(...keys.map((k, i) => {
@@ -1675,8 +1680,8 @@ function drawServerTable() {
   const q = plain($("ssearch").value.trim());
   const list = serverList.filter(d => plain(`${d.id} ${d.name}`).includes(q))
     .sort((a, b) => a[key] == null || b[key] == null ? (a[key] == null) - (b[key] == null) : dir * (a[key] - b[key]) || a.id - b.id);
-  const picked = d => String(d.id) === rankPick, had = document.activeElement?.closest("#srows") && document.activeElement.dataset.id, shown = firstFew(list, 10, allServerRows, d => isHome(d) || picked(d));
-  $("sall").hidden = list.length <= 10; $("sall").textContent = allServerRows ? "Show first 10" : `Show all ${list.length}`;
+  const picked = d => String(d.id) === rankPick, had = document.activeElement?.closest("#srows") && document.activeElement.dataset.id, shown = firstFew(list, sizeOf("sall", list.length), d => isHome(d) || picked(d));
+  moreRows("sall", list.length, shown.length, drawServerTable);
   $("srows").replaceChildren(...shown.flatMap((d, i) => {
     const row = serverRow(d), skipped = list.indexOf(d) - (i ? list.indexOf(shown[i - 1]) + 1 : 0); if (!skipped) return [row];
     const between = el("tr", "gap"), td = el("td", "", `${plural(skipped, "server", "servers")} not shown`); td.colSpan = keys.length; between.append(td); return [between, row];
@@ -1774,8 +1779,8 @@ function drawRoster() {
   const list = members.filter(m => (plain(m.name).includes(q) || useOld && formerly(m).length) && (!wanted || m.rank === wanted)
     && matches(m, "roster"))
     .sort((a, b) => cmp(a, b) || b.power - a.power);
-  const shown = allMembers ? list : list.slice(0, 10);
-  $("mall").hidden = list.length <= 10; $("mall").textContent = allMembers ? "Show first 10" : `Show all ${list.length}`;
+  const shown = list.slice(0, sizeOf("mall", list.length));
+  moreRows("mall", list.length, shown.length, drawRoster);
   $("rows").replaceChildren(...shown.flatMap(m => {
     const tr = el("tr"), name = el("td", "name"), b = el("button", "", m.name), isOpen = open.has(m.id);
     b.type = "button"; b.dataset.id = m.id; b.setAttribute("aria-expanded", isOpen);
@@ -1817,7 +1822,7 @@ labelTheme();
 const SPANS = { 1: "24 hours", 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
 const amount = n => n < 1e6 ? whole(+n.toFixed(2)) : big(n);
 const signed = (n, f) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + f(Math.abs(n));
-let history, span = "7", allGains = false, gainSort = "hostiles_destroyed", gainLow = false, gainGrade = "", openGains = new Set();
+let history, span = "7", gainSort = "hostiles_destroyed", gainLow = false, gainGrade = "", openGains = new Set();
 // The columns in Progress, and the running totals, which are drawn as a bar for each day.
 const GAINS = { hostiles_destroyed: "Hostiles", mined: "Mined", helps: "Helps", missions: "Missions", ships_destroyed: "PvP ships", max_power: "Max power" };
 const TOTALS = ["hostiles_destroyed", "mined", "helps", "missions", "ships_destroyed", "hostile_damage", "player_damage", "raided", "rss_contributed", "iso_contributed"];
@@ -1972,7 +1977,7 @@ function drawProgress() {
   options("psort", [["Highest first", keys.map(k => [k, GAINS[k]])], ["Lowest first", keys.map(k => [k + " low", "\u25b2 " + GAINS[k]])], ["Name", [["name", "A to Z"], ["name low", "Z to A"]]]], gainSort + (gainLow ? " low" : ""));
   const gain = (x, k) => x.d[k] ? x.d[k].gain : null, most = Object.fromEntries(keys.map(k => [k, Math.max(0, ...rows.map(x => gain(x, k) ?? 0))])), byName = (a, b) => plain(a.m.name).localeCompare(plain(b.m.name)), way = gainLow ? -1 : 1;
   rows.sort(gainSort === "name" ? (a, b) => way * byName(a, b) : (a, b) => (gain(a, gainSort) === null) - (gain(b, gainSort) === null) || way * (gain(b, gainSort) - gain(a, gainSort)) || byName(a, b));
-  const shown = allGains ? rows : rows.slice(0, 10), date = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(when.to - shared.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
+  const shown = rows.slice(0, sizeOf("pmore", rows.length)), date = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", ...(when.to - shared.from > 3 * 864e5 ? {} : { hour: "numeric" }) });
   // Said only when the dates aren't what was asked for. What the table shows is plain without it.
   $("pnote").textContent = when.cut ? `Only since ${date(shared.from)}, when tracking began.` : ""; $("pnote").hidden = !when.cut;
   const head = el("div", "gainhead"); // Selecting a heading sorts by it, and again turns it round.
@@ -1995,8 +2000,7 @@ function drawProgress() {
     }));
     return isOpen ? [row, minis(m.id, when)] : [row];
   }));
-  $("pmore").hidden = rows.length <= 10;
-  $("pmore").textContent = allGains ? "Show top 10" : `Show all ${rows.length}`;
+  moreRows("pmore", rows.length, shown.length, drawProgress);
 }
 
 // ---- Activity ----
@@ -2016,9 +2020,9 @@ function pacific(t) {
 }
 const dayOf = t => pacific(t).day, dateDay = text => Math.floor(new Date(text) / DAY), dayName = d => new Date(d * DAY).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
 const isoDay = d => new Date(d * DAY).toISOString().slice(0, 10);
-let quietFor = null, gridDays = "14", allSquares = false, openMember = null;
+let quietFor = null, gridDays = "14", openMember = null;
 // Simple lists everyone once, as quiet or active. A reader's choice is kept in their own browser; a link can override it.
-let allActive = false, activityView = "simple"; try { if (localStorage.getItem("activity") === "daily") activityView = "daily"; } catch { /* storage is off */ }
+let activityView = "simple"; try { if (localStorage.getItem("activity") === "daily") activityView = "daily"; } catch { /* storage is off */ }
 
 // Seeing someone active settles a day at once. Calling a day quiet needs all of it: not the first
 // or the latest, and with a check in its second half.
@@ -2144,13 +2148,12 @@ function drawSimple() {
   $("slists").replaceChildren(...groups.flatMap(([k, title, list, note, figure]) => {
     const ul = el("ul", "crew"), h = el("h3"); h.append(el("i", k), `${title}: ${list.length}`);
     // Two columns of 80 names is a long way to scroll on a phone, so the active ones start short there.
-    const short = k === "on" && phone.matches && list.length > 24 && !allActive, more = k === "on" && phone.matches && list.length > 24 ? el("button", "plain more", short ? `Show all ${list.length}` : "Show first 20") : null;
-    if (more) { more.type = "button"; more.onclick = () => { allActive = !allActive; drawActivity(); if (!allActive) $("slists").querySelector(".more").scrollIntoView({ block: "center" }); }; }
-    ul.append(...(short ? list.slice(0, 20) : list).map(a => {
+    const size = k === "on" && phone.matches ? Math.min(sizeOf("onmore", list.length, 20), list.length) : list.length;
+    ul.append(...list.slice(0, size).map(a => {
       const li = el("li"), b = el("button"); b.type = "button"; b.dataset.id = a.m.id; b.setAttribute("aria-expanded", false);
       b.append(el("i", k), el("span", "", a.m.name), el("span", "figure", figure(a)), drawn("M6 9l6 6 6-6")); b.onclick = () => openDetails(b, a); li.append(b); return li;
     }));
-    return [h, ...(note ? [el("p", "count note", note)] : []), ul, ...(more ? [more] : [])];
+    return [h, ...(note ? [el("p", "count note", note)] : []), ul, ...(k === "on" ? [moreRows("onmore", list.length, size, drawActivity, 20, el("div", "steps"))] : [])];
   }));
   if (openMember) { const a = all.find(a => a.m.id === openMember), b = a && $("slists").querySelector(`[data-id="${CSS.escape(a.m.id)}"]`); openMember = null; if (b) openDetails(b, a); }
 }
@@ -2238,7 +2241,7 @@ function drawActivity() {
   }, flip = f => (a, b) => f(b, a);
   const orders = { ...up, active: flip(up.days), quiet: flip(up.recent), power: flip(up["power-low"]), ops: flip(up["ops-low"]), "rank-low": flip(up.rank), "name-z": flip(up.name) };
   const only = $("aonly").checked && !soon, list = all.filter(a => !only || isQuiet(a)).sort((a, b) => orders[$("asort").value](a, b) || b.m.power - a.m.power);
-  const shown = allSquares ? list : list.slice(0, 10), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
+  const shown = list.slice(0, sizeOf("amore", list.length)), few = days.length <= 14, rest = all.length - list.length, order = $("asort").selectedOptions[0].text.toLowerCase();
   $("alist").textContent = !list.length ? "" : `Showing ${shown.length < list.length ? `${shown.length} of ` : ""}${only ? `${shown.length < list.length ? "" : "the "}${list.length} ${filtered ? "matching " : ""}quiet member${list.length === 1 ? "" : "s"}` : `${shown.length < list.length ? "" : "all "}${list.length} ${filtered ? "matching " : ""}member${list.length === 1 ? "" : "s"}`}, ${order.replace("a to z", "A to Z").replace("z to a", "Z to A")}.${only && rest ? ` The other ${rest} ${rest === 1 ? "isn't" : "aren't"} listed.` : ""}`;
   const every = few && (!phone.matches || days.length <= 7);
 
@@ -2294,11 +2297,11 @@ function drawActivity() {
   const start = $("arows").querySelector("tr:first-child td.sq:last-child"); if (start) start.tabIndex = 0; // one stop for the keyboard, then arrows
   if (!shown.length) { const tr = el("tr"), td = el("td", "empty", !all.length ? "No members match. Change or clear the filters." : valid ? `Nobody has been quiet for ${daysText(limit)} or more.` : "Choose how long counts as quiet."); td.colSpan = days.length + columns.length; tr.append(td); $("arows").append(tr); }
   fitTable();
-  $("amore").hidden = list.length <= 10; $("amore").textContent = allSquares ? "Show first 10" : `Show all ${list.length}`;
+  moreRows("amore", list.length, shown.length, drawActivity);
 }
 
 // ---- Our server ----
-let allDepth = false, allTeams = false, pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", allFighters = false, depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", allTop = false, everyone, smallPlayers = [], balance, overviewFor;
+let pvp, pvpSpan = "7", pvpShow = "ships", pvpWho = "", depthSort = "power", strength = "power", balanceSpan = null, topCount = "100", everyone, smallPlayers = [], balance, overviewFor;
 // A month once there is enough of it to see, a week until then.
 const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length > 14 ? "30" : "7");
 async function drawOverview() {
@@ -2402,9 +2405,9 @@ function drawDepth() {
     b.onclick = () => { depthSort = depthSort === one ? two : one; drawDepth(); $("drows").firstChild.children[i].firstChild.focus(); };
     n.append(b); return n;
   }));
-  const short = phone.matches && list.length > 7;
-  $("dall").hidden = !short; $("dall").textContent = allDepth ? "Show first 6" : `Show all ${list.length}`;
-  $("drows").replaceChildren(head, ...firstFew(list, 6, allDepth || !short, a => a.id === lit()).map(a => {
+  const rows = firstFew(list, phone.matches ? sizeOf("dall", list.length, 6) : list.length, a => a.id === lit());
+  moreRows("dall", list.length, rows.length, drawDepth, 6);
+  $("drows").replaceChildren(head, ...rows.map(a => {
     const row = el("div", "gain"), bar = el("div", "stack" + (a.id === lit() ? " own" : "")), share = v => !a.total ? "–" : v < 1 && v > .995 ? ">99%" : Math.round(v * 100) + "%"; // 100% only when nobody else has any
     bar.setAttribute("role", "img"); bar.setAttribute("aria-label", bar.title = ["Top 5", "Next 5", "Everyone else"].map((t, i) => `${t}: ${big(a.parts[i])}${a.total ? `, ${share(a.parts[i] / a.total)}` : ""}.`).join(" "));
     a.parts.forEach((v, i) => { if (!v) return; const n = el("i", "d" + (i + 1)); n.style.width = v / (most || 1) * 100 + "%"; bar.append(n); });
@@ -2423,12 +2426,12 @@ function drawStrongest() {
     row.append(id === "small" ? el("div", "", "Small alliances") : allianceName(id), bar, el("span", "num", n)); return row;
   }));
   $("tpower").textContent = strength === "power" ? "Power" : "Max power";
-  $("trows").replaceChildren(...(allTop ? list : list.slice(0, 10)).map((p, i) => {
+  $("trows").replaceChildren(...list.slice(0, sizeOf("tmore", list.length)).map((p, i) => {
     const tr = el("tr", p.a === lit() ? "homerow" : ""), who = el("div", "who"), name = el("td", "name"), a = el("a", "", tagOf(p.a)), td = el("td", "wide"), words = el("div");
     words.append(playerLink(p.id, p.name), el("span", "small narrow", `${tagOf(p.a)}, ops ${p.level}`)); who.append(playerIcon(p.id, 28), words); name.append(who); a.href = hashFor("alliance", p.a); a.title = (alliances[p.a] || smaller[p.a]).name; td.append(a);
     tr.append(el("td", "num", i + 1), name, td, el("td", "num wide", p.level), el("td", "num", big(p[strength]))); return tr;
   }));
-  $("tmore").textContent = allTop ? "Show top 10" : `Show all ${list.length}`;
+  moreRows("tmore", list.length, Math.min(sizeOf("tmore", list.length), list.length), drawOverview);
 }
 function drawPvp() {
   $("pvp").hidden = !pvp || !Object.keys(pvp.since).length; const box = $("vchart"), W = box.clientWidth; if ($("pvp").hidden || !W) return;
@@ -2485,14 +2488,14 @@ function drawPvp() {
   $("vours").textContent = litName(); $("vkey").hidden = !!who || isSmall(chosen);
   const row = (left, n, most, own) => { const g = el("div", "gain"), bar = el("div", "stack" + (own ? " own" : "")), fill = el("i"); fill.style.width = n / most * 100 + "%"; bar.append(fill); g.append(left, bar, el("span", "num", fmt(n))); return g; };
   const list = Object.entries(teams).filter(([id]) => alliances[id]).sort((a, b) => b[1].n - a[1].n);
-  const most = phone.matches ? 6 : 8, short = list.length > most + 1; $("vall").hidden = !short; $("vall").textContent = allTeams ? `Show top ${most}` : `Show all ${list.length}`;
-  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? firstFew(list, most, allTeams || !short, ([id]) => id === lit()).map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === lit())) : [el("p", "count", "Nobody yet.")]));
-  $("vtop").replaceChildren(...(fighters.length ? (allFighters ? fighters : fighters.slice(0, 10)).map(p => { const n = el("div"); n.append(playerLink(p.i, pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === lit()); }) : [el("p", "count", "Nobody yet.")]));
-  $("vmore").hidden = fighters.length <= 10; $("vmore").textContent = allFighters ? "Show top 10" : `Show all ${fighters.length}`;
+  const most = phone.matches ? 6 : 8, sides = firstFew(list, sizeOf("vall", list.length, most), ([id]) => id === lit()); moreRows("vall", list.length, sides.length, drawPvp, most);
+  $("vteams").hidden = !!who; $("vrows").replaceChildren(...(list.length ? sides.map(([id, t]) => row(allianceName(id, plural(t.who.size, "player", "players")), t.n, list[0][1].n, id === lit())) : [el("p", "count", "Nobody yet.")]));
+  $("vtop").replaceChildren(...(fighters.length ? fighters.slice(0, sizeOf("vmore", fighters.length)).map(p => { const n = el("div"); n.append(playerLink(p.i, pvp.names[p.i])); if (!who && alliances[p.a]) n.append(el("span", "small", tagOf(p.a))); return row(n, p.n, fighters[0].n, p.a === lit()); }) : [el("p", "count", "Nobody yet.")]));
+  moreRows("vmore", fighters.length, Math.min(sizeOf("vmore", fighters.length), fighters.length), drawPvp);
 }
 // ---- Moves ----
 const MOVE_SPANS = { 7: "7 days", 30: "30 days", 90: "90 days", 0: "All time", custom: "Pick dates" };
-let arriveSpan = "all", moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", arriveFor = "", allMoves = false, stillToo = false, movesFor;
+let arriveSpan = "all", moveRoute = "", moveLog, joinedOn, moveSpan = "30", moveBy = "people", moveWho = "", arriveWho = "", arriveFor = "", stillToo = false, movesFor;
 // The two ends of a move, in words. The log has 0 for no alliance and null for not known.
 function moveEnd(m, end) {
   const id = m[end], a = moveLog.alliances[id];
@@ -2567,7 +2570,7 @@ async function drawMoves() {
   $("mroute").hidden = !moveRoute;
   if (onRoute) { const say = p => p.name ? `${p.text} ${p.name}` : p.text; $("mroutename").textContent = `${say(moveEnd(onRoute, "from"))} \u2192 ${say(moveEnd(onRoute, "to"))}`; }
   const q = plain($("msearch").value.trim()), pick = $("mwho").value, hits = (moveRoute ? moved.filter(m => route(m) === moveRoute) : inTime).filter(m => plain(m.name).includes(q) && (!pick || String(m.from) === pick || String(m.to) === pick));
-  const list = [...new Set(hits.map(m => m.player))], shown = allMoves ? list : list.slice(0, 10);
+  const list = [...new Set(hits.map(m => m.player))], shown = list.slice(0, sizeOf("mmore", list.length));
   $("mcount").textContent = !inTime.length ? "No moves in this period yet." : list.length ? `${plural(list.length, "player", "players")}, newest move first.` : "No moves match.";
   const end = p => { if (!p.id) return document.createTextNode(p.text); const a = el("a", "", p.a ? `${p.a.tag ? `[${p.a.tag}] ` : ""}${p.a.name}${p.key === "server" ? ` (server ${p.a.server})` : ""}` : p.text); if (!p.a) { a.append(el("span", "wide", ` ${p.name}`)); a.setAttribute("aria-label", `${p.text} ${p.name}`); } a.href = p.tracked || isSmall(p.id) ? hashFor("alliance", String(p.id)) : "https://stfc.pro/alliances/" + encodeURIComponent(p.id); return a; };
   const open = Math.max(from, Math.min(startOf(ours), first)), shut = Math.min(to, now), wide = shut - open || 1, kinds = new Set();
@@ -2600,7 +2603,7 @@ async function drawMoves() {
   $("mlist").replaceChildren(...(rows.length && !dated ? [axis, ...rows] : rows));
   for (const i of $("mlist").querySelectorAll(".trip i")) if (i.firstChild?.offsetWidth > i.clientWidth - 8) i.textContent = "";
   $("tkey").hidden = !rows.length || dated; $("tkey").replaceChildren(...[["in", "In an alliance"], ["ours", litName()], ["none", "No alliance"], ["unsure", "Not known"]].filter(([k]) => kinds.has(k)).map(([k, text]) => { const x = el("span"); x.append(el("i", k), text); return x; }));
-  $("mmore").hidden = list.length <= 10; $("mmore").textContent = allMoves ? "Show newest 10" : `Show all ${list.length}`;
+  moreRows("mmore", list.length, shown.length, drawMoves);
   drawFlow(moved); $("mkey").hidden = !moved.length; $("melse").hidden = !moved.some(m => moveEnd(m, "from").key === "elsewhere");
   drawArrivals(); drawServerLog();
 }
@@ -2796,7 +2799,7 @@ async function load(everything = onRoster()) {
   const all = await Promise.all([tiny ? get(at + "state").catch(() => null) : get(at + "state"), ...[everything && at + "events", "servers", "server_history", everything && !showing && "former", everything && at + "history", everything && !showing && "past_power"].map(may)]);
   if (turn !== loading) return;
   const focused = document.activeElement?.dataset?.id; let past;
-  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny && !phone.matches; if (tiny) { allSmall = false; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
+  if (showing !== chosen) { open.clear(); openFormer.clear(); openGains.clear(); smallOpen = tiny && !phone.matches; if (tiny) { delete sizes.srmore; singles ||= Object.keys(smaller[showing].members).length < 2; } else singles = false; }
   bare = tiny && !all[0]; if (bare) all[0] = smallState(showing); // not read since we began keeping full rosters
   chosen = showing; ownCheck = check; lastCheck = check?.checked_at; partial = !everything;
   [state, events, serverData, serverHistory, former, history, past] = all;
@@ -2855,26 +2858,26 @@ async function tick() {
   $("asort").onchange = $("afrom").oninput = $("ato").oninput = drawActivity;
   $("asearch").oninput = $("arank").onchange = drawActivity;
   $("aclear").onclick = () => { $("asearch").value = $("arank").value = ""; FILTERS.activity.list = []; drawFilters("activity"); drawActivity(); $("asearch").focus(); };
-  $("amore").onclick = () => { allSquares = !allSquares; drawActivity(); };
+ 
   $("sdays").oninput = () => { const v = $("sdays").value; quietFor = v === "" ? NaN : +v; drawActivity(); };
   for (const b of $("aview").children) b.onclick = () => {
     activityView = b.dataset.view; try { localStorage.setItem("activity", activityView); } catch { /* it lasts until the page is closed */ }
     drawActivity();
   };
-  $("pmore").onclick = () => { allGains = !allGains; drawProgress(); };
+ 
   $("ssearch").oninput = drawServerTable;
-  $("mall").onclick = () => { allMembers = !allMembers; drawRoster(); }; $("rclear").onclick = () => { const id = rankPick; pickRank(id); $("ranking").querySelector('[tabindex="0"]')?.focus({ preventScroll: true }); }; $("sall").onclick = () => { allServerRows = !allServerRows; drawServerTable(); };
-  $("dall").onclick = () => { allDepth = !allDepth; drawDepth(); }; $("vall").onclick = () => { allTeams = !allTeams; drawPvp(); };
+  $("rclear").onclick = () => { const id = rankPick; pickRank(id); $("ranking").querySelector('[tabindex="0"]')?.focus({ preventScroll: true }); };
+ 
   $("msearch").oninput = $("mwho").onchange = $("awho").onchange = $("mfrom").oninput = $("mto").oninput = () => drawMoves();
   for (const b of $("mby").children) b.onclick = () => { moveBy = b.dataset.by; drawMoves(); };
   for (const b of $("ayears").children) b.onclick = () => { arriveSpan = b.dataset.months; drawMoves(); };
   for (const b of document.querySelectorAll("[data-strength] button")) b.onclick = () => { strength = b.dataset.by; drawOverview(); };
   for (const b of $("ttop").children) b.onclick = () => { topCount = b.dataset.top; drawOverview(); };
-  $("srmore").onclick = () => { allSmall = !allSmall; drawSmallRoster(); };
-  $("tmore").onclick = () => { allTop = !allTop; drawOverview(); };
+ 
+ 
   for (const b of $("vshow").children) b.onclick = () => { pvpShow = b.dataset.show; drawPvp(); };
   $("dstat").onchange = () => { depthBy = $("dstat").value; drawDepth(); };
-  $("vwho").onchange = () => drawPvp(); $("vmore").onclick = () => { allFighters = !allFighters; drawPvp(); };
+  $("vwho").onchange = () => drawPvp();
   $("upick").onchange = e => { popPick = e.target.value; drawColumns(); };
   for (const b of $("nview").children) b.onclick = () => { homeView = b.dataset.view; drawPopulation(); };
   for (const b of $("uview").children) b.onclick = () => { popView = b.dataset.view; drawColumns(); };
@@ -2882,7 +2885,7 @@ async function tick() {
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
   
   $("mstill").onclick = () => { stillToo = !stillToo; drawMoves(); };
-  $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
+ 
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawPopulation(); drawOverview(); drawMoves(); } }).observe($("moves"));
   for (const [group, before, name] of MENUS) phoneMenu($(group), before && $(before), name);
   for (const b of $("switch").children) b.onclick = () => { location.hash = hashFor(b.dataset.view); };
