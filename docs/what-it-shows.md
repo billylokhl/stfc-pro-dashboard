@@ -4,7 +4,7 @@ How each part of the dashboard is worked out, and what it can't tell you. [Back 
 
 - [Things that apply everywhere](#things-that-apply-everywhere)
 - **Alliances:** [Roster](#roster), [Activity](#activity), [Progress](#progress), [Former members](#former-members), [Which alliances are covered](#which-alliances-are-covered)
-- **Server 63:** [Population and grades](#population-and-grades), [Power](#power), [Depth](#depth), [PvP](#pvp), [Moves](#moves)
+- **Server 63:** [Population and grades](#population-and-grades), [Power](#power), [Depth](#depth), [PvP](#pvp), [Changes on the server](#changes-on-the-server), [Moves](#moves)
 - **Servers:** [Comparing servers](#comparing-servers)
 - [Finding your way around](#finding-your-way-around)
 
@@ -101,6 +101,12 @@ Player ships destroyed and damage done to players each day, worked out from the 
 - It updates these totals about three times a day, so a fight can count toward the next day. The 24-hour and 3-day views have one bar for each batch of updates, in your own time zone. Anything finer would be made up.
 - When each update happened is worked out from all the alliances together (`update_times`), so one we read late still lands in the right bar.
 - Power destroyed isn't used, because it often drops and returns by billions across whole alliances.
+
+## Changes on the server
+
+Every change of ops level, rank and name in every alliance we read, and every move between them, newest first, for up to 90 days. Each player's alliance is beside their name: the one they were in when it changed. A move shows where they left and where they went, and "Who moved where" below has the detail. It is the same record as Changes on the Alliances tab, where a move counts once for the alliance left and once for the one joined; here it counts once.
+
+Players without an alliance aren't covered. Small alliances are read about once a day, so a change there can show up a day late. Times are when the tracker noticed.
 
 ## Moves
 

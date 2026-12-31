@@ -157,7 +157,7 @@ select.inline { padding-block: .1rem; color: var(--ink); }
 .log li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: .4rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 .log b, td.name { overflow-wrap: anywhere; font-weight: 600; }
 .log svg { width: 1rem; height: 1.5rem; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: var(--home); } .name svg { stroke: var(--muted); }
+.joined svg { stroke: var(--good); } .left svg { stroke: var(--bad); } .level svg { stroke: var(--mark); } .rank svg { stroke: var(--home); } .name svg, .moved svg, #slog .rank svg { stroke: var(--muted); }
 time { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { margin-top: 1rem; }
 #formertable th { color: var(--muted); }
@@ -295,7 +295,7 @@ i.in { background: light-dark(#c3d9ea, #33566f); } i.ours { background: light-da
 @media (max-width: 34rem) {
   .phonemenu:not([hidden]) { display: block; } .hasmenu { display: none !important; } #aquiet button, #aquiet label { display: none; }
   .phonemenu:has(+ #rankby, + #vspan, + #uspan) { margin-top: 1rem; } .bar .controls > .phonemenu:has(+ #add) { flex-basis: 10rem !important; } .panel select { padding-inline: .5rem 1.5rem; background-position-x: right .5rem; }
-  .bar .phonemenu, .bar .controls select:not(#sx, #sy), #changes select { flex: 1 1 6.5rem; min-width: 0; max-width: 100%; text-overflow: ellipsis; } .bar .switch { flex: none; }
+  .bar .phonemenu, .bar .controls select:not(#sx, #sy), #changes select, #server-changes select { flex: 1 1 6.5rem; min-width: 0; max-width: 100%; text-overflow: ellipsis; } .bar .switch { flex: none; }
   section[id] > .bar:first-child { padding-right: 0; } .bar:first-child > .heading { flex: 1 1 100%; padding-right: 2.25rem; } .bar .controls { flex: 1 1 100%; } #adaily .bar .controls { display: contents; } #adaily .bar .check { order: 1; }
 }
 .picks { display: none; grid-template-columns: 1.06fr 1fr 1.28fr; gap: .35rem; max-width: 30rem; margin-top: .75rem; } .picks label { color: var(--muted); font-size: .875rem; min-width: 0; } .picks label[hidden] { display: none; } .picks select { display: block; width: 100%; padding: .4rem 1.3rem .4rem .35rem; background-position-x: right .4rem; margin-top: .15rem; color: var(--ink); font-size: 1rem; text-overflow: ellipsis; }
@@ -325,7 +325,8 @@ th[aria-sort=descending] button::after { content: " ▼"; font-size: .7em; }
 th:last-child, td:last-child { padding-right: 0; }
 td.date { white-space: nowrap; }
 .planet { flex: none; vertical-align: middle; }
-.log .planet { margin-right: .5rem; }
+.log .planet { margin-right: .5rem; } .brief { display: flex; align-items: center; } .brief > div { display: flex; flex-wrap: wrap; gap: 0 .9rem; min-width: 0; } .brief .what { color: var(--muted); } .brief .to { margin: 0 .35rem; } .brief .tag { color: var(--muted); white-space: nowrap; } .brief .tag.ours { color: var(--home); font-weight: 600; }
+@media (max-width: 34rem) { .brief > div { display: block; } .brief .what { font-size: .9rem; } #slog .day { margin-top: 1rem; } }
 .who { display: flex; align-items: center; gap: .65rem; }
 .about .planet { margin-right: 1rem; }
 .name button, .gain button { background: none; border: 0; padding: 0; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; overflow-wrap: anywhere; }
@@ -517,6 +518,17 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
         <p class="count" style="margin-top: 1rem; max-width: 80ch">Fights by players in the alliances we follow, against anyone: stfc.pro doesn't say who they fought, or where, so other servers may be included. It updates these totals about three times a day, so a fight can count toward the next day.</p>
       </section>
       </div>
+      <section class="panel" id="server-changes" hidden>
+        <div class="bar"><h2>Changes</h2>
+          <select id="speriod" aria-label="Period">
+            <option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option>
+            <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+          </select><span id="speriod-end" hidden></span></div>
+        <div class="types" id="stypes" role="group" aria-label="Type of change"></div>
+        <div id="slog"></div>
+        <button id="slogmore" class="plain more" type="button"></button>
+        <p class="count" style="margin-top: 1rem; max-width: 80ch">Everyone in an alliance is covered. Small alliances are read about once a day, so their changes can show up late.</p>
+      </section>
       <section class="panel" id="flow">
         <h2>Who moved where</h2>
         <p class="lead" id="mlead" role="status"></p>
@@ -646,7 +658,7 @@ const GROUPS = {
 const PHONE_OVERVIEW = ["power"];
 const VIEWS = { Overview: ["power", "kd", "hostiles_destroyed", "helps", "streak", "rank", "joined"], ...GROUPS };
 const show = (m, key) => m[key] == null ? "–" : STATS[key][1](m[key]);
-const ICON = { joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
+const ICON = { moved: "M2 12h12M9 7l5 5-5 5", joined: "M8 6v12M2 12h12", left: "M2 12h12", level: "M8 19V6M3 11l5-5 5 5", rank: "M3 12l5-5 5 5M3 18l5-5 5 5", name: "M3 18l1-4 8-8 3 3-8 8z" };
 const KIND = { all: "All", joined: "Joined", left: "Left", rank: "Ranks", level: "Ops", name: "Names" };
 const RANKS = ["Admiral", "Commodore", "Premier", "Operative", "Agent"];
 let former, openFormer = new Set(), logMissing = false, state, events, status, kind = "all", sort = { key: "level", dir: -1 }, view = "Overview", open = new Set(), allMembers = false, allServerRows = false;
@@ -771,7 +783,7 @@ function drawLadder() {
 const phone = matchMedia("(max-width: 34rem)");
 // On phones a menu stands in for a row of buttons that would wrap. It copies the buttons and presses the one chosen, so the two always agree.
 // Each is [the buttons, what the menu goes in front of (or else the buttons), the text for each button (or else its own)].
-const MENUS = [["views", "add", t => `Stats: ${t}`], ["aspan", "", t => /^\d/.test(t) ? `Last ${t}` : t], ["types", "period-end"], ["nspan"], ["bspan"], ["ttop"], ["vshow", "", t => t.replace(" destroyed", "")], ["vspan"], ["mspan"], ["ayears"], ["rankby"], ["uspan"], ["uunit"]];
+const MENUS = [["views", "add", t => `Stats: ${t}`], ["aspan", "", t => /^\d/.test(t) ? `Last ${t}` : t], ["types", "period-end"], ["stypes", "speriod-end"], ["nspan"], ["bspan"], ["ttop"], ["vshow", "", t => t.replace(" destroyed", "")], ["vspan"], ["mspan"], ["ayears"], ["rankby"], ["uspan"], ["uunit"]];
 function phoneMenu(group, before, name = t => t) {
   const menu = el("select", "phonemenu"), buttons = () => [...group.querySelectorAll("button")]; menu.setAttribute("aria-label", group.getAttribute("aria-label"));
   const copy = () => {
@@ -782,6 +794,13 @@ function phoneMenu(group, before, name = t => t) {
   menu.onchange = () => buttons()[menu.selectedIndex].click();
   group.classList.add("hasmenu"); (before || group).before(menu); copy();
   new MutationObserver(copy).observe(group, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
+}
+const dayLabel = t => t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+const wasDemoted = e => e.type === "rank" && RANKS.indexOf(e.to) > RANKS.indexOf(e.from) && RANKS.includes(e.from);
+const changeTime = (t, exact) => { const n = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); n.dateTime = exact; return n; };
+function changeIcon(e) {
+  const i = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" });
+  i.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : wasDemoted(e) ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] })); return i;
 }
 let allChanges = false;
 function drawLog() {
@@ -800,17 +819,14 @@ function drawLog() {
   const brief = phone.matches && !allChanges ? shown.slice(0, 5) : shown;
   let day, list;
   for (const e of brief) {
-    const t = new Date(e.time), label = t.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(t.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+    const t = new Date(e.time), label = dayLabel(t);
     if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
-    const li = el("li", e.type), ic = svg("svg", { viewBox: "0 0 16 24", "aria-hidden": "true" }), text = el("span");
-    const demoted = e.type === "rank" && RANKS.indexOf(e.to) > RANKS.indexOf(e.from) && RANKS.includes(e.from);
-    ic.append(svg("path", { d: e.type === "level" && e.level < e.from ? "M8 5v13M3 13l5 5 5-5" : demoted ? "M3 7l5 5 5-5M3 13l5 5 5-5" : ICON[e.type] }));
+    const li = el("li", e.type), text = el("span"), demoted = wasDemoted(e);
     const known = RANKS.includes(e.from) && RANKS.includes(e.to);
     if (e.type === "name") text.append(planetImg(e.id, 24), `${e.from} is now `, el("b", "", e.name));
     else if (e.type === "rank") text.append(planetImg(e.id, 24), el("b", "", e.name), ` ${known ? demoted ? "demoted" : "promoted" : "moved"} from ${e.from} to ${e.to}`);
     else text.append(planetImg(e.id, 24), el("b", "", e.name), e.type === "level" ? ` moved from ops ${e.from} to ${e.level}` : ` ${e.returning ? "rejoined" : e.type} at ops ${e.level}`);
-    const time = el("time", "", t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })); time.dateTime = e.time;
-    li.append(ic, text, time); list.append(li);
+    li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
   }
   if (phone.matches && shown.length > 5) {
     const b = el("button", "plain more", allChanges ? "Show fewer" : `Show all ${shown.length}`); b.type = "button";
@@ -818,6 +834,36 @@ function drawLog() {
     out.push(b);
   }
   $("log").replaceChildren(...out);
+}
+
+// The same for the whole server, with each player's alliance. The rows are shorter, because there are many more of them.
+const SERVER_KIND = { all: "All", moved: "Moves", rank: "Ranks", level: "Ops", name: "Names" };
+let serverEvents, serverKind = "all", allServerChanges = false;
+function drawServerLog() {
+  $("server-changes").hidden = !serverEvents && !moveLog; if ($("server-changes").hidden) return;
+  const moves = (moveLog?.moves || []).filter(m => m.from !== m.to).map(m => ({ time: m.time, type: "moved", id: m.player, name: m.name || "Unknown", level: m.level, move: m }));
+  const found = [...(serverEvents || []).map(([time, type, id, name, level, from, to, a]) => ({ time, type, id, name, level, from, to, a })), ...moves].sort((x, y) => x.time < y.time ? 1 : x.time > y.time ? -1 : 0);
+  const since = Date.now() - $("speriod").value * 864e5, inPeriod = found.filter(e => new Date(e.time) >= since), shown = inPeriod.filter(e => serverKind === "all" || e.type === serverKind), out = [];
+  $("stypes").replaceChildren(...Object.keys(SERVER_KIND).map((k, i) => {
+    const b = el("button", "", `${SERVER_KIND[k]} `); b.type = "button"; b.append(el("span", "howmany", `(${k === "all" ? inPeriod.length : inPeriod.filter(e => e.type === k).length})`)); b.setAttribute("aria-pressed", k === serverKind);
+    b.onclick = () => { serverKind = k; drawServerLog(); $("stypes").children[i].focus(); }; return b;
+  }));
+  const place = id => { // an alliance by its tag, linked to its own page
+    const known = alliances[id] || smaller[id], tag = known || moveLog?.alliances[id]; if (!tag) return "Small alliance";
+    const a = el(known ? "a" : "span", "tag" + (String(id) === lit() ? " ours" : ""), `[${tag.tag}]`); if (known) { a.href = hashFor("alliance", id); a.title = tag.name || ""; } return a;
+  };
+  const end = p => p.id && p.key !== "server" ? place(p.id) : p.text, arrow = () => { const n = el("span", "to", "\u2192"); n.setAttribute("role", "img"); n.setAttribute("aria-label", "to"); return n; };
+  let day, list;
+  for (const e of allServerChanges ? shown : shown.slice(0, 10)) {
+    const t = new Date(e.time), label = dayLabel(t); if (label !== day) { day = label; list = el("ul", "log"); out.push(el("h3", "day", label), list); }
+    const li = el("li", e.type), text = el("div", "brief"), words = el("div"), who = el("div"), what = el("div", "what"); who.append(el("b", "", e.name));
+    if (e.type === "moved") what.append(end(moveEnd(e.move, "from")), arrow(), end(moveEnd(e.move, "to")));
+    else { who.append(" ", place(e.a)); what.append(...(e.type === "name" ? [`was ${e.from}`] : [e.type === "level" ? `Ops ${e.from}` : e.from, arrow(), String(e.type === "level" ? e.level : e.to)])); }
+    words.append(who, what); text.append(planetImg(e.id, 24), words);
+    li.append(changeIcon(e), text, changeTime(t, e.time)); list.append(li);
+  }
+  if (!shown.length) out.push(el("p", "empty", "No changes match. Try a longer period or another type."));
+  $("slog").replaceChildren(...out); $("slogmore").hidden = shown.length <= 10; $("slogmore").textContent = allServerChanges ? "Show newest 10" : `Show all ${shown.length}`;
 }
 
 // Every member gets a planet drawn from their player ID, so it never changes, even after a rename.
@@ -870,7 +916,7 @@ const ranked = key => serverList.filter(s => s[key] != null).sort((a, b) => b[ke
 const JUMPS = {
   "small-roster": ["Members", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"],
   "ops-levels": ["Ops", "M5 20v-6M12 20V9M19 20V4"], changes: ["Changes", "M4 8h15l-4-4M20 16H5l4 4"], progress: ["Progress", "M3 17l6-6 4 4 8-9M15 6h6v6"],
-  activity: ["Activity", "M2 12h4l3-8 5 16 3-8h5"], roster: ["Roster", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"], "former-members": ["Former", "M13 4H4v16h9M9 12h12M17 8l4 4-4 4"],
+  "server-changes": ["Changes", "M4 8h15l-4-4M20 16H5l4 4"], activity: ["Activity", "M2 12h4l3-8 5 16 3-8h5"], roster: ["Roster", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"], "former-members": ["Former", "M13 4H4v16h9M9 12h12M17 8l4 4-4 4"],
   "power-balance": ["Balance", "M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"], depth: ["Depth", "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"],
   strongest: ["Strongest", "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"], pvp: ["PvP", "M4 4l13 13M20 4L7 17M14 19l5-5M10 19l-5-5M17 17l3 3M7 17l-3 3"],
   flow: ["Moves", "M3 6c10 0 8 12 18 12M3 18c10 0 8-12 18-12"], arrivals: ["Joined", "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4"],
@@ -952,6 +998,7 @@ const filterSetting = where => [() => FILTERS[where].list.filter(f => f.value !=
 const rankSetting = id => oneOf(() => $(id).value, v => { if (![...$(id).options].some(o => o.value === v)) $(id).append(new Option(v)); $(id).value = v; }, () => ["", ...RANKS]);
 const SETTINGS = {
   changes: { period: pick("period"), type: oneOf(() => kind, v => { kind = v; }, () => Object.keys(KIND)) },
+  "server-changes": { period: pick("speriod"), type: oneOf(() => serverKind, v => { serverKind = v; }, () => Object.keys(SERVER_KIND)), all: flag(() => allServerChanges, v => { allServerChanges = v; }) },
   progress: {
     stat: oneOf(() => gainSort, v => { gainSort = v; }, () => ["name", ...Object.keys(GAINS)]), low: flag(() => gainLow, v => { gainLow = v; }), grade: oneOf(() => gainGrade, v => { gainGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), days: oneOf(() => span, v => { span = v; }, () => Object.keys(SPANS)),
     from: date("pfrom", () => span === "custom"), to: date("pto", () => span === "custom"), all: flag(() => allGains, v => { allGains = v; }),
@@ -2162,8 +2209,8 @@ const balanceDays = () => balanceSpan ?? (balance && Object.keys(balance).length
 async function drawOverview() {
   if (!everyone || overviewFor !== lastCheck) {
     const fresh = !everyone, at = lastCheck;
-    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null)]).catch(() => null);
-    if (got) { opsDays = got[3]; drawPopulation(); }
+    const got = await Promise.all([get("overview"), get("balance"), get("pvp").catch(() => null), get("ops").catch(() => null), get("changes").catch(() => null)]).catch(() => null);
+    if (got) { opsDays = got[3]; serverEvents = got[4]; drawServerLog(); drawPopulation(); }
     if (!got || !got[0].length || !Object.keys(got[1]).length) { $("overview").hidden = $("depth").hidden = !everyone; if (!everyone) return; }
     else { [, balance, pvp] = got; everyone = got[0].map(([id, name, level, power, max_power, a, hostiles_destroyed, ships_destroyed, mined, raided]) => ({ id, name, level, power, max_power, hostiles_destroyed, ships_destroyed, mined, raided, a: String(a) })).filter(p => alliances[p.a]); overviewFor = at; readSmaller(); drawPopulation(); }
     if (page !== "moves") return;
@@ -2171,7 +2218,7 @@ async function drawOverview() {
     if (fresh) requestAnimationFrame(showSection);
   }
   for (const b of document.querySelectorAll("[data-strength] button")) b.setAttribute("aria-pressed", b.dataset.by === strength);
-  drawBalance(); drawDepth(); drawStrongest(); drawPvp();
+  drawBalance(); drawDepth(); drawStrongest(); drawPvp(); drawServerLog();
 }
 // Alliances too small to follow are read once a day, only for Strongest players. Someone also in one we follow belongs there.
 function readSmaller() {
@@ -2445,7 +2492,7 @@ async function drawMoves() {
   $("tkey").hidden = !rows.length; $("tkey").replaceChildren(...[["in", "In an alliance"], ["ours", litName()], ["none", "No alliance"], ["unsure", "Not known"]].filter(([k]) => kinds.has(k)).map(([k, text]) => { const x = el("span"); x.append(el("i", k), text); return x; }));
   $("mmore").hidden = list.length <= 10; $("mmore").textContent = allMoves ? "Show newest 10" : `Show all ${list.length}`;
   drawFlow(moved); $("mkey").hidden = !moved.length; $("melse").hidden = !moved.some(m => moveEnd(m, "from").key === "elsewhere");
-  drawArrivals();
+  drawArrivals(); drawServerLog();
 }
 // Bands from the alliances people left, on the left, to those they joined, on the right.
 function drawFlow(moved) {
@@ -2701,6 +2748,7 @@ async function tick() {
   for (const b of $("uview").children) b.onclick = () => { popView = b.dataset.view; drawColumns(); };
   for (const b of $("uunit").children) b.onclick = () => { popUnit = b.dataset.unit; drawColumns(); };
   $("mclear").onclick = () => { moveRoute = ""; drawMoves(); $("msearch").focus(); };
+  $("speriod").onchange = drawServerLog; $("slogmore").onclick = () => { allServerChanges = !allServerChanges; drawServerLog(); };
   $("mstill").onclick = () => { stillToo = !stillToo; drawMoves(); };
   $("mmore").onclick = () => { allMoves = !allMoves; drawMoves(); };
   let movesWide = 0; new ResizeObserver(([e]) => { if (page === "moves" && e.contentRect.width !== movesWide) { movesWide = e.contentRect.width; drawPopulation(); drawOverview(); drawMoves(); } }).observe($("moves"));

@@ -71,6 +71,7 @@ DIRECTORY = DATA / "directory.json"  # the whole list, by ID
 ALLIANCES, MOVES = DATA / "alliances.json", DATA / "moves.json"
 OPS = DATA / "ops.json"  # how many people in our server's alliances are at each ops level, a day at a time
 OPS_BASE = DATA / "ops_base.json"  # everyone's level at the end of the day before, and now; not published
+CHANGES = DATA / "changes.json"  # every alliance's changes of ops level, rank and name, together; rebuilt each run, not committed
 OVERVIEW = DATA / "overview.json"  # everyone in the alliances we read; rebuilt each run, not committed
 PVP, PVP_DAYS, PVP_RECENT = DATA / "pvp.json", 90, timedelta(days=5)  # who destroyed player ships or did player damage each Pacific day; rebuilt each run, not committed
 SMALLER = DATA / "smaller.json"  # who is in the alliances too small to follow, as of their last daily reading
@@ -832,6 +833,17 @@ def record_overview(now):
     return players
 
 
+def record_changes(now, days=90):
+    """Changes of ops level, rank and name in every alliance we read, in one file. Moves have a log of their own."""
+    since, found = iso(parse_time(now) - timedelta(days=days)), []
+    for path in [STATE, *sorted((DATA / "alliances").glob("*/state.json"))]:
+        events = [e for e in load(path.with_name("events.json"), []) if e["type"] in ("level", "rank", "name") and e["time"] >= since]
+        a = events and load(path, {})["alliance"]["id"]
+        found += [[e["time"], e["type"], e["id"], e["name"], e["level"], e["from"], e.get("to"), a] for e in events]
+    save(CHANGES, sorted(found, key=lambda e: e[0]), compact=True)
+    return found
+
+
 def record_ops(now, players):
     """Count everyone in an alliance on our server by ops level, and what changed since the day before.
 
@@ -1118,7 +1130,7 @@ KEEP_RUNS = timedelta(days=14)  # days are kept for good
 # Data files each tab downloads when it opens. The page checks compare this with what really happens.
 ALWAYS = ("alliances", "status", "smaller", "us_ops", "state", "servers", "server_history")
 TABS = {"Alliances": (*ALWAYS, "events", "former", "history", "past_power"),
-        "Server 63": (*ALWAYS, "overview", "balance", "pvp", "ops", "moves", "joined"), "Servers": ALWAYS}
+        "Server 63": (*ALWAYS, "overview", "balance", "pvp", "ops", "changes", "moves", "joined"), "Servers": ALWAYS}
 # Past these, something is wrong or needs a decision. Well above normal, so that an email means something.
 LIMITS = {"pages": 900, "errors": 5, "main": 10 * 60, "others": 16 * 60, "saved": 500_000_000, "grown": 20_000_000, "download": 1_000_000}
 
@@ -1276,6 +1288,7 @@ def main(command):
         now = iso(datetime.now(timezone.utc))
         everyone = record_overview(now)
         record_ops(now, everyone)
+        record_changes(now)
         print(f"{len(everyone)} players across the alliances we follow, {len(record_pvp(now)['names'])} seen in PvP")
         return
     webhook = os.environ.get("DISCORD_WEBHOOK_URL")
