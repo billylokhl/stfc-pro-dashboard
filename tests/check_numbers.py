@@ -360,6 +360,32 @@ def check_bands(browser):
     page.context.close()
 
 
+def check_clear_of_finger(browser):
+    """After a tap, the box is on the screen and not under the finger or the hand below it."""
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, timezone_id="UTC", locale="en-US")
+    page = context.new_page()
+    page.clock.set_fixed_time(NOW)
+    page.route("**/*", lambda route: route.abort())
+    page.route(BASE + "**", serve)
+    page.goto(f"{BASE}#moves")
+    for name, box, target, across in (("Balance of power", "tip", "#bchart .own .pt:last-of-type .dot", .5), ("Population", "tip", "#nchart .dot", .5), ("Moves", "mband", "#mflow .band", .02)):
+        page.wait_for_selector(target, state="attached")
+        page.wait_for_timeout(300)
+        for part, height in (("in the middle", .5), ("near the top", .2)):
+            x, y = page.evaluate("""([q, across, height]) => { const n = document.querySelector(q), at = () => n.getBoundingClientRect(); scrollTo({ top: scrollY + at().y - innerHeight * height, behavior: "instant" });
+              return [at().x + at().width * across, at().y + Math.min(at().height / 2, 5)]; }""", [target, across, height])
+            page.wait_for_timeout(200)
+            page.touchscreen.tap(x, y)
+            page.wait_for_timeout(400)
+            left, top, right, bottom = page.evaluate("id => { const b = $(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }", box)
+            clear = bottom <= y - 40 or top >= y + 60 or right <= x - 40 or left >= x + 40
+            same(f"{name}, tapped {part}", [bottom > top, clear, left >= 0 and right <= 390 and top >= 0 and bottom <= 844], [True, True, True])
+            page.touchscreen.tap(x, y)
+            page.wait_for_timeout(200)
+            same(f"{name}, tapped again {part}", page.locator(f"#{box}").is_visible(), False)
+    context.close()
+
+
 def check_balance_label(browser):
     """The highlighted alliance's line, the short line to its name, and the name share one color that no other alliance has."""
     page = visit(browser, "power-balance")
@@ -596,7 +622,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_underlines,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_underlines,), (check_bands,), (check_clear_of_finger,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

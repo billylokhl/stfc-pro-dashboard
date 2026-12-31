@@ -90,7 +90,7 @@ h2 { font-size: 1.5rem; }
 .titlebar:hover .caret { border-color: var(--muted); } .titlebar:focus-within { outline: 2px solid var(--mark); outline-offset: 4px; }
 p { margin: 0; }
 /* Names in lists, tables and charts have no underline until pointed at. One stays where nothing else shows that words can be tapped: in a sentence, or on their own. */
-a { color: inherit; text-decoration: none; text-underline-offset: .2em; } :is(footer, #homesince, .about) a, a:where(:hover, :focus-visible) { text-decoration: underline; }
+a { color: inherit; text-decoration: none; text-underline-offset: .2em; } :is(footer, #homesince, .about) a, a:where(:focus-visible) { text-decoration: underline; } @media (hover: hover) { a:where(:hover) { text-decoration: underline; } } /* a finger that has left would leave it behind */
 .muted { color: var(--muted); }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 2rem; }
 .viewbar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1.5rem; }
@@ -717,7 +717,20 @@ function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 // One tooltip for every chart. The pointer picks the nearest mark, so a finger can slide
 // along narrow bars. Each chart is a single tab stop; arrow keys move between its marks.
 let lastInput = "pointer";
-addEventListener("keydown", () => { lastInput = "key"; }, true);
+let finger = null; // where a finger last touched, or null for a mouse or the keyboard
+addEventListener("keydown", () => { lastInput = "key"; finger = null; }, true);
+for (const kind of ["pointerdown", "pointermove"]) addEventListener(kind, e => { finger = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; }, true);
+// Where a box goes, so it can be read without lifting the hand: above what was touched and a fingertip clear of it. With no room
+// there, beside the finger at the top, or else well below. A mouse hides nothing, so for one the box sits close.
+const REACH = 52;
+function boxSpot(box, r, { gap = 6, ceiling = 0, x = r.left + r.width / 2 } = {}) {
+  const w = box.offsetWidth, h = box.offsetHeight, fit = x => Math.max(8, Math.min(x, innerWidth - w - 8)), over = finger ? Math.min(r.top - gap, finger.y - REACH) : r.top - gap;
+  if (over - h > ceiling) return { left: fit(x - w / 2), top: over - h };
+  if (!finger) return { left: fit(x - w / 2), top: r.bottom + gap };
+  const side = finger.x > innerWidth / 2 ? finger.x - REACH - w : finger.x + REACH;
+  return side === fit(side) ? { left: side, top: ceiling + 8 } : { left: fit(x - w / 2), top: Math.max(r.bottom + gap, finger.y + REACH * 1.5) };
+}
+function placeTip(r, how) { const tip = $("tip"), { left, top } = boxSpot(tip, r, how); tip.style.left = left + "px"; tip.style.top = top + "px"; }
 addEventListener("pointerdown", e => { lastInput = "pointer"; if (!e.target.closest?.(".marks, .sq")) hideTip(); }, true);
 addEventListener("scroll", () => { if (lastInput !== "key") hideTip(); }, { passive: true, capture: true });
 function hideTip() { $("tip").hidden = true; document.querySelectorAll(".marks .on").forEach(g => g.classList.remove("on")); document.querySelector(".held")?.classList.remove("held"); }
@@ -732,11 +745,10 @@ function mount(box, s, marks, { byX = true, start = 0, onShape = false, nearest 
   let at = Math.max(0, start);
   s.classList.add("marks");
   const show = m => {
-    hideTip(); if (m.quiet) return; m.g.classList.add("on");
+    hideTip(); if (m.quiet) return; m.g.classList.add("on"); if (finger && m.body) return; // a tap opens a box of its own
     const tip = $("tip"), r = m.g.getBoundingClientRect();
     tip.replaceChildren(...(m.body ? m.body() : [el("b", "", m.title), m.text])); tip.hidden = false;
-    tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
-    tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+    placeTip(r);
   };
   const go = i => { marks[at].g.setAttribute("tabindex", -1); at = i; marks[at].g.setAttribute("tabindex", 0); marks[at].g.focus({ preventScroll: true }); };
   marks.forEach((m, i) => {
@@ -1869,8 +1881,7 @@ function readable(s, points, X, Y, { name, key, d }) {
     const lines = [`${STATS[key][0]}: ${full(p.v)}`, n && (step ? `${signed(step, full)} since the update before` : "Same as the update before"), all !== step && `${signed(all, full)} so far in this period`].filter(Boolean);
     tip.replaceChildren(el("b", "", `${name}, ${time}`), ...lines.map(l => el("div", "", l))); tip.hidden = false; s.setAttribute("aria-label", `${name}, ${time}. ${lines.join(". ")}`);
     const r = s.getBoundingClientRect(), x = r.left + X(p.t) / 100 * r.width, y = r.top + Y(p.y);
-    tip.style.left = Math.max(8, Math.min(x - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
-    tip.style.top = (y - tip.offsetHeight - 12 > 0 ? y - tip.offsetHeight - 12 : y + 14) + "px";
+    placeTip({ left: x, width: 0, top: y, bottom: y }, { gap: 12 });
   };
   s.onpointermove = s.onpointerdown = e => {
     const r = s.getBoundingClientRect(), px = p => r.left + X(p.t) / 100 * r.width, best = spots.reduce((a, p) => Math.abs(px(p) - e.clientX) < Math.abs(px(a) - e.clientX) ? p : a);
@@ -1904,7 +1915,7 @@ function dayBars(d, when, name, key) {
   const show = n => {
     hideTip(); at = n; groups[n].classList.add("on"); const b = bars[n], tip = $("tip"), title = `${dayName(b.a)}${b.b > b.a ? ` to ${dayName(b.b)}` : ""}`, line = b.none ? "No data yet" : `${b.v ? signed(b.v, amount) : "Nothing seen"}${b.b === dayOf(history.at[history.at.length - 1]) ? " so far" : b.part ? ", in the part of it we have" : ""}`;
     tip.replaceChildren(el("b", "", title), el("div", "", line)); tip.hidden = false; s.setAttribute("aria-label", `${name}, ${title}. ${STATS[key][0]}: ${line}`);
-    const r = s.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(r.left + (n + .5) * W / 100 * r.width - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px"; tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+    const r = s.getBoundingClientRect(); placeTip(r, { x: r.left + (n + .5) * W / 100 * r.width });
   };
   s.onpointermove = s.onpointerdown = e => { const r = s.getBoundingClientRect(); show(Math.max(0, Math.min(bars.length - 1, Math.floor((e.clientX - r.left) / r.width * bars.length)))); };
   s.onpointerleave = e => { if (e.pointerType === "mouse") hideTip(); };
@@ -2087,8 +2098,7 @@ function fitTable() {
 function hold(td) {
   hideTip(); td.classList.add("held"); const tip = $("tip"), [title, lines] = td.about, r = td.firstElementChild.getBoundingClientRect();
   tip.replaceChildren(el("b", "", title), ...lines.map(([a, b]) => { const n = el("div", b ? "both" : ""); n.append(el("span", "", a)); if (b) n.append(el("span", "", b)); return n; })); tip.hidden = false;
-  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8)) + "px";
-  tip.style.top = (r.top - tip.offsetHeight - 6 > 0 ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+  placeTip(r);
 }
 // How long counts as quiet, in both views. Lengths we haven't tracked for yet can't be chosen.
 function quietLimit() {
@@ -2629,7 +2639,7 @@ function drawFlow(moved) {
     if (key(l) === moveRoute) g.classList.add("picked");
     g.append(svg("path", { class: "band" + (isOurs(l.a) || isOurs(l.b) ? " homemark" : ""), d: `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}V${y2 + h}C${mid} ${y2 + h} ${mid} ${y1 + h} ${x1} ${y1 + h}Z` }));
     const names = l.list.map(m => m.name), full = p => p.name ? `${p.text} ${p.name}` : p.text;
-    marks.push({ x: mid, y: (y1 + y2 + h) / 2, g, hit, key: key(l), list: l.list, get quiet() { return this.key === moveRoute || this.key === hushed; }, body: () => movers(l.list), title: `${full(l.a)} to ${full(l.b)}, ${moveBy === "power" ? fmt(l.v) + " power, " : ""}${plural(l.list.length, "player", "players")}`, text: names.slice(0, 8).join(", ") + (names.length > 8 ? ` and ${names.length - 8} more. Select to see everyone.` : "") });
+    marks.push({ x: mid, y: (y1 + y2 + h) / 2, g, hit, climbs: y2 < y1, key: key(l), list: l.list, get quiet() { return this.key === moveRoute || this.key === hushed; }, body: () => movers(l.list), title: `${full(l.a)} to ${full(l.b)}, ${moveBy === "power" ? fmt(l.v) + " power, " : ""}${plural(l.list.length, "player", "players")}`, text: names.slice(0, 8).join(", ") + (names.length > 8 ? ` and ${names.length - 8} more. Select to see everyone.` : "") });
     s.append(g);
   }
   for (const [list, x, anchor, tx] of [[L, pad, "end", pad - 8], [R, W - pad - bar, "start", W - pad + 8]]) for (const n of list) {
@@ -2646,12 +2656,17 @@ function drawFlow(moved) {
     shut.onclick = () => { moveRoute = ""; drawMoves(); $("mflow").querySelector("[tabindex='0']")?.focus({ preventScroll: true }); };
     more.onclick = () => { leave(picked.g, "the chart"); location.hash = hashFor("move-list"); };
     pin.replaceChildren(...movers(picked.list, true), more, shut);
-    pin.style.left = Math.max(0, Math.min(spot.x - pin.offsetWidth / 2, W - pin.offsetWidth)) + "px"; pin.style.top = spot.y + 18 + "px";
+    const left = x => Math.max(0, Math.min(x, W - pin.offsetWidth)); let to = { left: left(spot.x - pin.offsetWidth / 2), top: spot.y + 18 };
+    if (spot.touch) { // on the side the band leaves free: a band that climbs to the right has room above it on the left
+      const at = box.getBoundingClientRect(), y = spot.y + at.top, b = boxSpot(pin, { left: spot.x + at.left, width: 0, top: y, bottom: y }, { ceiling: $("jumps").getBoundingClientRect().bottom });
+      to = { left: b.top + pin.offsetHeight <= y - REACH + 1 ? left(picked.climbs ? spot.x + 24 - pin.offsetWidth : spot.x - 24) : left(b.left - at.left), top: b.top - at.top };
+    }
+    pin.style.left = to.left + "px"; pin.style.top = to.top + "px";
   }
   for (const m of marks) {
     m.g.setAttribute("role", "button"); m.g.setAttribute("aria-pressed", m.key === moveRoute);
     const choose = e => {
-      const at = box.getBoundingClientRect(); bandAt = e?.clientX ? { x: e.clientX - at.left, y: e.clientY - at.top, W } : null;
+      const at = box.getBoundingClientRect(); bandAt = e?.clientX ? { x: e.clientX - at.left, y: e.clientY - at.top, W, touch: !!finger } : null;
       hushed = m.key === moveRoute ? m.key : ""; moveRoute = hushed ? "" : m.key; $("msearch").value = $("mwho").value = ""; hideTip(); drawMoves();
     };
     m.g.onclick = m.hit.onclick = choose; m.g.onpointerleave = m.hit.onpointerleave = () => { hushed = ""; };
