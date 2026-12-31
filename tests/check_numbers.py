@@ -407,6 +407,35 @@ def check_long_moves(browser):
     page.context.close()
 
 
+def check_going_back(browser):
+    """After a link takes the reader elsewhere, the button and the browser's own Back both return to the very spot they left."""
+    page = visit(browser, "moves")
+    page.set_viewport_size({"width": 390, "height": 700})
+    page.wait_for_selector("#slog a.tag")
+    page.wait_for_selector("#mlist .path a")
+    page.wait_for_timeout(500)
+    top = "q => Math.round([...document.querySelectorAll(q)].at(-1).getBoundingClientRect().top)"
+    button = lambda: page.locator("#goback button").first.inner_text().strip() if page.locator("#goback").is_visible() else ""
+    for link, name, back in (("#slog a.tag", "Back to Changes", "button"), ("#mlist .path a", "Back to Every move", "browser")):
+        page.evaluate("q => [...document.querySelectorAll(q)].at(-1).scrollIntoView({ block: 'center', behavior: 'instant' })", link)
+        page.wait_for_timeout(200)
+        before = page.evaluate(top, link)
+        page.locator(link).last.click()
+        page.wait_for_selector("#goback:not([hidden])")
+        page.wait_for_timeout(300)
+        same(f"Offered after {link}", [button(), page.evaluate("page")], [name, "alliance"])
+        page.locator("#goback button").first.click() if back == "button" else page.go_back()
+        page.wait_for_selector("#moves:not([hidden])")
+        page.wait_for_timeout(500)
+        same(f"Back by {back}", [abs(page.evaluate(top, link) - before) <= 1, button()], [True, ""])
+    page.locator("#slog a.tag").last.click()
+    page.wait_for_timeout(500)
+    page.evaluate("document.querySelector('#switch [data-view=servers]').click()")
+    page.wait_for_timeout(500)
+    same("Choosing a tab offers no way back", button(), "")
+    page.context.close()
+
+
 def check_player_links(browser):
     """A player's name goes to their page on stfc.pro unless it opens something here, or the account is gone."""
     page = visit(browser, "moves")
@@ -542,7 +571,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), (check_server_period,), (check_server_changes,), (check_more_changes,), (check_alliance_menu,), (check_log_words,), (check_jumps,), (check_player_links,), (check_going_back,), (check_bands,), (check_balance_label,), (check_taps,), (check_long_moves,), (check_redraws,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing

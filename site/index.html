@@ -272,6 +272,8 @@ section h2:focus { outline: none; }
 .link svg { width: .95rem; height: .95rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .band { fill: var(--mark); opacity: .38; } .band.homemark { fill: var(--home); opacity: .5; } .on .band { opacity: .85; }
 .hits path { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+#goback { position: fixed; z-index: 4; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; width: max-content; max-width: calc(100vw - 2rem); background: var(--ink); color: var(--bg); border-radius: 999px; box-shadow: 0 2px 12px #0007; } #goback[hidden] { display: none; }
+#goback button { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .4rem 0 1rem; border: 0; background: none; color: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; } #goback button:last-child { padding: 0 1rem 0 .5rem; font-size: 1.2rem; font-weight: 400; opacity: .7; } #goback svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .flowbox { position: relative; } .mover { margin-bottom: .35rem; overflow-wrap: anywhere; } .mover:last-child { margin: 0; } .mover .small { display: block; margin: 0; color: inherit; opacity: .8; }
 #mband { position: absolute; z-index: 2; width: max-content; max-width: min(16rem, 100%); background: var(--ink); color: var(--bg); padding: .5rem 2.4rem .6rem .75rem; border-radius: 4px; font-size: .9rem; box-shadow: 0 2px 10px #0006; }
 #mband button { border: 0; padding: .2rem 0; background: none; color: inherit; cursor: pointer; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; } #mband .shutter { position: absolute; top: 0; right: 0; width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.3rem; line-height: 1; text-decoration: none; }
@@ -616,6 +618,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
   </main>
   <footer>Data from <a id="source" href="https://stfc.pro">stfc.pro</a>. All times are in your own time zone. <span id="footnote">Change times show when the tracker noticed.</span> Visits and page errors are counted anonymously with <a href="https://www.goatcounter.com/">GoatCounter</a>. See <a href="operations.html">how this project is running</a>.</footer>
 </div>
+<div id="goback" hidden><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg><span></span></button><button type="button" aria-label="Hide this button">&times;</button></div>
 <div id="tip" hidden></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -992,7 +995,7 @@ function goTo(s, link) {
     if (mine !== going) return clearInterval(check);
     if (Math.abs(scrollY - last) > 1) { last = scrollY; still = 0; return; }
     if (++still < 2 && !there()) return;
-    clearInterval(check); land(); window.history.replaceState(null, "", link);
+    clearInterval(check); land(); window.history.replaceState({ ...window.history.state, spot: null }, "", link);
     setTimeout(() => { if (mine === going) land(); }, 250); // in case the new address moved it
   }, 100);
 }
@@ -1119,6 +1122,22 @@ function showSection() {
   const s = document.getElementById(linked().id);
   if (s?.matches("section, #all-servers, .part") && s.closest("section").getClientRects().length) { aimed = s.closest("section").id; unfold(s.closest("section")); s.scrollIntoView(); spy(); }
 }
+// ---- Going back ----
+// A link to another part of the page notes the exact spot in the browser's history first. The button at the bottom and the
+// browser's own Back both return there. Choosing a tab or an alliance is a fresh start, so it brings no button.
+let leaving = null;
+function leave(at, name) {
+  const s = at.closest("section[id]"), links = [...s.querySelectorAll("a")];
+  window.history.replaceState({ ...window.history.state, spot: { id: s.id, top: s.getBoundingClientRect().top, link: links.indexOf(at) } }, ""); leaving = name;
+}
+function arrive() {
+  const was = window.history.state?.spot, s = was && $(was.id); if (!s?.getClientRects().length) return showSection();
+  unfold(s); aimed = null; scrollBy({ top: s.getBoundingClientRect().top - was.top, behavior: "instant" }); spy();
+  s.querySelectorAll("a")[was.link]?.focus({ preventScroll: true });
+}
+function drawBack() {
+  const from = window.history.state?.from; $("goback").hidden = !from; if (from) $("goback").firstChild.lastChild.textContent = `Back to ${from}`;
+}
 function addShare() {
   for (const s of document.querySelectorAll("section[id]:not(#soon)")) {
     const h = s.querySelector("h2"), box = el("div", "heading"), b = el("button", "link"), icon = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }), said = el("span", "small");
@@ -1128,7 +1147,7 @@ function addShare() {
     let timer;
     b.onclick = async () => {
       const link = shareLink(s.id); let ok = true;
-      window.history.replaceState(null, "", link); // so the address bar matches, without jumping
+      window.history.replaceState(window.history.state, "", link); // so the address bar matches, without jumping
       try { await navigator.clipboard.writeText(link); } catch { ok = false; }
       said.textContent = ok ? "Link copied" : "Copy it from the address bar";
       clearTimeout(timer); timer = setTimeout(() => { said.textContent = ""; }, 2500);
@@ -2615,7 +2634,7 @@ function drawFlow(moved) {
     const shut = el("button", "shutter", "\u00d7"), more = el("button", "", "See their moves"), spot = bandAt?.W === W ? bandAt : { x: picked.x, y: picked.y };
     shut.type = more.type = "button"; shut.setAttribute("aria-label", "Close");
     shut.onclick = () => { moveRoute = ""; drawMoves(); $("mflow").querySelector("[tabindex='0']")?.focus({ preventScroll: true }); };
-    more.onclick = () => $("move-list").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+    more.onclick = () => { leave(picked.g, "the chart"); location.hash = hashFor("move-list"); };
     pin.replaceChildren(...movers(picked.list, true), more, shut);
     pin.style.left = Math.max(0, Math.min(spot.x - pin.offsetWidth / 2, W - pin.offsetWidth)) + "px"; pin.style.top = spot.y + 18 + "px";
   }
@@ -2855,12 +2874,18 @@ async function tick() {
   $("jumps").addEventListener("scroll", fadeJumps, { passive: true });
   new ResizeObserver(() => drawJump()).observe($("main"));
   $("totop").onclick = () => { glide(0); $("switch").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
+  document.addEventListener("click", e => {
+    const a = e.target.closest?.('main a[href^="#"]'); if (a && a.href !== location.href && !e.metaKey && !e.ctrlKey && !e.shiftKey) leave(a, (a.closest(".part")?.querySelector("h3") || a.closest("section").querySelector("h2")).textContent);
+  }, true);
+  $("goback").firstChild.onclick = () => window.history.back(); $("goback").lastChild.onclick = () => { window.history.replaceState({ ...window.history.state, from: null }, ""); drawBack(); };
   let fromTop = false; document.addEventListener("click", e => { fromTop = !!e.target.closest?.('#moves a[href^="#alliance"]') && !e.metaKey && !e.ctrlKey && !e.shiftKey; });
   addEventListener("hashchange", async () => {
     hideTip(); if (fromTop) { fromTop = false; scrollTo({ top: 0, behavior: "instant" }); }
+    if (leaving) { window.history.replaceState({ from: leaving }, ""); leaving = null; } drawBack();
     const more = partial && onRoster(); if (more && wanted() === chosen) drawPage(); // the roster is here already; the rest follows
-    if (more || wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(showSection); return; }
-    useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(showSection); });
+    if (more || wanted() !== chosen) { linkUsed = false; try { await load(); } catch { spot = null; $("notice").textContent = "That alliance's data didn't load. Try again in a moment."; $("notice").hidden = false; return; } if (spot) { keepSpot(); } else requestAnimationFrame(arrive); return; }
+    useLink(); drawPage(); drawLog(); drawProgress(); drawActivity(); drawRoster(); requestAnimationFrame(arrive); });
+  drawBack();
   // Again once the charts and the font are in, since both move things, unless the reader has scrolled.
   if (location.hash) {
     let moved = false; for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, () => { moved = true; }, { once: true, passive: true });
