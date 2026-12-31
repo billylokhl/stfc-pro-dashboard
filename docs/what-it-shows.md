@@ -68,6 +68,8 @@ Everyone who leaves our alliance is looked up on their own stfc.pro page every f
 
 ## Population and grades
 
+Summary and Population share one time period, 7 days to begin with, so their changes always agree. Changing it in either changes both, and Population on the Servers tab too. Summary gives the starting date only for all time, or when the period reaches back past our first reading.
+
 The total is stfc.pro's own count for the server, read once a day. It doesn't say who it includes, and its player lists show fewer people, so trust the trend more than the exact number.
 
 "Each grade" shows everyone in an alliance by grade. Select a grade to see how many of its players are in each alliance. "Not known" is everyone else: stfc.pro's count for the server minus the players on its alliances' lists. Only some of them have no alliance. On December 29, 2026 that was 467 people, while stfc.pro's own ranking page showed 208 players without an alliance on the server, so the other 259 or so appeared in none of its lists and we don't know why. That ranking page gets its names from `/api/`, which robots.txt disallows, so the tracker doesn't read it. Their average level comes from the server's: if 1,607 players average 41.99 and the 1,140 we can see average 52.65, the other 467 must average about 16. Percentages are of all the players on the server. The grades are:

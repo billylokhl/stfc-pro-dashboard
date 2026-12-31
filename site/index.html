@@ -146,6 +146,7 @@ select, input, button { font: inherit; color: inherit; }
 select, input { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; }
 /* Our own arrow, because browsers put theirs at different distances from the edge. Its gray shows on both themes. */
 select { appearance: none; -webkit-appearance: none; padding-right: 1.65rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%237b8b97' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.2l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; background-size: .75rem; }
+select.inline { padding-block: .1rem; color: var(--ink); }
 :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .types, .views { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .25rem; }
 .types button, .views button { background: none; border: 1px solid var(--line); border-radius: 4px; padding: .3rem .65rem; cursor: pointer; }
@@ -469,7 +470,7 @@ footer { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
     </div>
     <div id="moves" hidden>
       <section class="panel" id="our-server" hidden>
-        <h2>Summary</h2><p id="homesince" class="muted"></p>
+        <h2>Summary</h2><p class="muted"><span id="homesince"></span> <label for="hspan">Changes over</label> <select id="hspan" class="inline"></select><span id="homefrom"></span></p>
         <div id="hometiles" class="home"></div>
       </section>
       <section class="panel chart" id="population">
@@ -976,6 +977,7 @@ const SETTINGS = {
   "net-gains": { days: oneOf(() => moveSpan, v => { moveSpan = v; }, () => Object.keys(MOVE_SPANS)), from: date("mfrom", () => moveSpan === "custom"), to: date("mto", () => moveSpan === "custom") },
   arrivals: { months: oneOf(() => arriveSpan, v => { arriveSpan = v; }, () => ["all", "12"]), who: [() => $("awho").value, v => { arriveWho = v; }] },
   "small-roster": { all: flag(() => allSmall, v => { allSmall = v; }) },
+  "our-server": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS) },
   population: { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => homeView, v => { homeView = v; }, () => ["total", "grade"]), open: oneOf(() => gradeOpen, v => { gradeOpen = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), all: flag(() => allMakeup, v => { allMakeup = v; }) },
   "server-population": { days: oneOf(() => popSpan, v => { popSpan = v; }, () => POP_SPANS), show: oneOf(() => popView, v => { popView = v; }, () => ["change", "grade"]), by: oneOf(() => popUnit, v => { popUnit = v; }, () => ["percent", "amount"]), grade: oneOf(() => popGrade, v => { popGrade = v; }, () => ["", ...GRADES.map(g => String(g[0]))]), server: oneOf(() => popPick, v => { popPick = v; }, () => Object.keys(serverData?.servers || {})) },
   "server-ranking": { by: oneOf(() => rankBy, v => { rankBy = v; }, () => Object.keys(SERVER_STATS)), server: oneOf(() => rankPick || "", v => { rankPick = v; }, () => Object.keys(serverData.servers)), sort: sorting(() => serverSort, v => { serverSort = v; }, SERVER_HEADS), find: words("ssearch"), all: flag(() => allServerRows, v => { allServerRows = v; }) },
@@ -1133,10 +1135,15 @@ function drawHome() {
   const s = serverList.find(isHome), panel = $("hometiles").parentElement;
   panel.hidden = !s; if (!s) return;
   document.querySelectorAll(".homelabel").forEach(n => { n.textContent = `Server ${s.id}`; });
-  const h = earlier(), raw = h?.servers[s.id];
+  // The same period as Population, so the two never disagree.
+  const d = popSeries(s.id), h = d?.points.length > 1 && serverHistory.find(h => +new Date(h.date + "T12:00") === d.first.t), raw = h && h.servers[s.id];
+  if (!$("hspan").length) $("hspan").append(...POP_SPANS.map(k => new Option(MOVE_SPANS[k], k)));
+  $("hspan").value = popSpan; $("hspan").onchange = e => { popSpan = e.target.value; drawPeriod(); };
   const was = raw && derive({ players: raw[0], avg_level: raw[1], total_power: raw[2], wins: raw[3], losses: raw[4], opened: s.opened }, h.date);
   const all = el("a", "", `the ${serverList.length} US servers`); all.href = `#server-ranking?server=${s.id}`;
-  $("homesince").replaceChildren(`How Server ${s.id} ranks among `, all, "." + (was ? ` Changes are since ${new Date(h.date + "T12:00").toLocaleDateString(undefined, { dateStyle: "long" })}.` : ""));
+  $("homesince").replaceChildren(`How Server ${s.id} ranks among `, all, ".");
+  // The date is said only when the menu doesn't: for all time, or a period that reaches back past our first reading.
+  $("homefrom").textContent = was && (!+popSpan || d.first.t - d.from > 36e5 * 2) ? ` (since ${popDay(d.first.t)})` : "";
   $("hometiles").replaceChildren(...Object.keys(SERVER_STATS).map(k => {
     const tile = el("div"), list = ranked(k), { rank, tied } = place(list, k, s[k]), fmt = SERVER_STATS[k][1];
     tile.append(el("span", "", SERVER_STATS[k][0]), el("b", "", s[k] == null ? "–" : fmt(s[k])));
@@ -1236,7 +1243,7 @@ function drawRankPick() {
 // ---- Population ----
 // One reading a day, kept with the server comparison.
 const POP_SPANS = ["7", "30", "90", "0"], POP_NOTE = "This is stfc.pro's own count, read once a day. It doesn't say who it includes, and its player lists show fewer people, so trust the trend more than the exact number.";
-let popSpan = "0", popUnit = "percent";
+let popSpan = "7", popUnit = "percent";
 const popDay = t => shortDate(new Date(t));
 // Readings of one server, or of all of them together, in the chosen period. `cut` is where it reaches back before our first one.
 function popSeries(id) {
@@ -1250,9 +1257,10 @@ const popMove = d => d.points.length < 2 ? "" : d.gain ? `, ${d.gain > 0 ? "up" 
 // A rise this steep between two readings isn't ordinary growth.
 const popJump = d => d.points.find((p, i) => i && p.v >= d.points[i - 1].v * 1.2);
 const popGap = d => d.points.flatMap((p, i) => i && p.t - d.points[i - 1].t > 5 * 864e5 ? [[d.points[i - 1].t, p.t]] : [])[0];
-function popButtons(box, redraw) {
+const drawPeriod = () => { drawHome(); drawPopulation(); drawPopulations(); }; // one period for every count of players on a server
+function popButtons(box) {
   box.replaceChildren(...POP_SPANS.map((k, i) => {
-    const b = el("button", "", MOVE_SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === popSpan); b.onclick = () => { popSpan = k; redraw(); box.children[i].focus(); }; return b;
+    const b = el("button", "", MOVE_SPANS[k]); b.type = "button"; b.setAttribute("aria-pressed", k === popSpan); b.onclick = () => { popSpan = k; drawPeriod(); box.children[i].focus(); }; return b;
   }));
 }
 function popChart(box, d, name, own) {
@@ -1274,7 +1282,7 @@ function popChart(box, d, name, own) {
 const popNotes = d => `${popGap(d) ? `The dashed line covers ${popGap(d).map(popDay).join(" to ")}, when we have no readings. ` : ""}The scale doesn't start at zero, so small changes can be seen. `;
 function drawPopulation() {
   const id = alliances && alliances[ours].server, d = id && popSeries(id); $("population").hidden = !d; if (!d) return;
-  popButtons($("nspan"), drawPopulation);
+  popButtons($("nspan"));
   $("nlead").replaceChildren(el("b", "", `${whole(d.last.v)} players`), ` on Server ${id}${popMove(d)}.`);
   const grade = homeView === "grade" && !!Object.keys(opsDays || {}).length; $("nview").hidden = !Object.keys(opsDays || {}).length;
   for (const b of $("nview").children) b.setAttribute("aria-pressed", (b.dataset.view === "grade") === grade);
@@ -1367,7 +1375,7 @@ function drawGrades(server) {
 }
 function drawPopulations() {
   const all = popSeries(); $("server-population").hidden = !all; if (!all) return;
-  popButtons($("uspan"), drawPopulations);
+  popButtons($("uspan"));
   $("ulead").replaceChildren(el("b", "", `${whole(all.last.v)} players`), ` on ${serverList.length} US servers${popMove(all)}.`);
   popChart($("uchart"), all, "All US servers");
   const start = (serverHistory || []).find(h => +new Date(h.date + "T12:00") === all.first.t), ids = start ? Object.keys(start.servers) : [], gone = ids.filter(i => !serverData.servers[i]);
@@ -2733,7 +2741,8 @@ async function tick() {
     td.tabIndex = -1; to.tabIndex = 0; to.focus();
   });
   new ResizeObserver(drawLadder).observe($("ladder"));
-  new ResizeObserver(() => { if (page === "servers") { drawRanking(); drawPopulations(); drawScatter(); drawOpened(); } }).observe($("servers"));
+  // Only a new width needs new charts. Redrawing for a new height, as when a panel opens, could swallow a click that was under way.
+  let serversWide = 0; new ResizeObserver(([e]) => { if (page === "servers" && e.contentRect.width !== serversWide) { serversWide = e.contentRect.width; drawRanking(); drawPopulations(); drawScatter(); drawOpened(); } }).observe($("servers"));
   setInterval(tick, 6e4); document.addEventListener("visibilitychange", tick);
 })();
 </script>
