@@ -204,6 +204,36 @@ def check_server_time(browser):
     page.context.close()
 
 
+def check_phone_menus(browser):
+    """Each menu that stands in for buttons on a phone offers the same choices, and choosing one presses its button. Wider screens keep the buttons."""
+    for view, ready in (("alliance", "#gains .gain"), ("moves", "#mlist li"), ("servers", "#ucolumns .col")):
+        page = visit(browser, view)
+        page.wait_for_selector(ready)
+        shown = "q => [...document.querySelectorAll(q)].filter(e => e.offsetParent).length"
+        same(f"Phone menus on a wide screen, {view}", page.evaluate(shown, ".phonemenu"), 0)
+        page.set_viewport_size({"width": 390, "height": 844})
+        if view == "alliance":
+            page.click('#aview [data-view="daily"]')
+        same(f"Buttons left where a phone has menus, {view}", page.evaluate(shown, ".hasmenu"), 0)
+        wrong_menus = page.evaluate("""async () => {
+          const bad = [], tick = () => new Promise(r => setTimeout(r, 30));
+          for (const [id, before] of MENUS) {
+            const group = $(id), menu = before ? $(before).previousElementSibling : group.previousElementSibling;
+            if (!menu.offsetParent) continue;
+            const pressed = () => [...group.querySelectorAll("button")].findIndex(b => b.getAttribute("aria-pressed") === "true"), count = group.querySelectorAll("button").length;
+            if (menu.options.length !== count || menu.selectedIndex !== pressed()) bad.push(id + " starts out different");
+            for (const n of [count - 1, 0]) {
+              if (menu.options[n].disabled) continue;
+              menu.selectedIndex = n; menu.dispatchEvent(new Event("change")); await tick();
+              if (pressed() !== n || menu.selectedIndex !== n) bad.push(`${id} didn't follow choice ${n}`);
+            }
+          }
+          return bad;
+        }""")
+        same(f"Phone menus, {view}", wrong_menus, [])
+        page.context.close()
+
+
 def check_highlight(browser):
     """One alliance is orange on our server's tab: the one last chosen, or ours."""
     marked = """() => { const names = q => [...new Set([...document.querySelectorAll(q)].map(n => (n.closest(".gain, tr, .lines") || n).textContent.match(/BIG|US|TWO/)?.[0]))];
@@ -281,7 +311,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("CHECK_BROWSER"))
         zones = ("UTC", "America/Los_Angeles", "Pacific/Auckland")  # the same days for every reader
-        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_server_time,), *((check_activity, z) for z in zones)):
+        for part, *more in ((check_depth,), (check_grades,), (check_balance,), (check_moves,), (check_highlight,), (check_phone_menus,), (check_server_time,), *((check_activity, z) for z in zones)):
             try:
                 part(browser, *more)
             except Error as e:  # something it reads is missing
