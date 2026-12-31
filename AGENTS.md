@@ -9,7 +9,7 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 
 ## Requirements for every dashboard change
 
-- **Works on phone, tablet and desktop.** Nothing runs off the page or gets clipped from 360px to 1920px wide, including with rows opened. Wide tables scroll inside their panel with the name column fixed. Everything works by touch; nothing depends on hover.
+- **Works on phone, tablet and desktop.** See [Screen sizes](#screen-sizes).
 - **Dark by default,** with a light option that is remembered. Check both.
 - **Times are in the reader's own time zone,** with the zone shown beside the check times. Store UTC, convert only for display, and never hard-code a zone.
 - **Usable by keyboard,** with visible focus that survives a redraw and labels on every control. Colour is never the only signal.
@@ -17,7 +17,6 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Only our own dated readings.** Billy doesn't want older numbers on the page that can't be checked against an independent source.
 - **Familiar first.** On every tab the sections go from simple and familiar to specialist: who is here, who is strong, what they do, what changed, then anything that needs explaining. A new section takes its place in that order, not the top.
 - **Orange on our server's tab is the highlighted alliance,** `lit()`: the one last chosen, or ours. Don't mark ours there because it is ours, and don't use orange there for anything else. On Servers, orange is our server.
-- **On phones, a row of buttons that would wrap becomes a menu.** Add its ID to `MENUS` in the page: the menu copies the buttons, so there is nothing else to keep in step. Phones are up to 34rem wide (544 pixels). Tablets and computers keep the buttons, except in Progress, whose table stacks below 46rem.
 - **A grade keeps its color** on every chart, `.g1` to `.g7`. Neighbors differ in brightness as well as hue so color-blind readers can tell them apart; none is close to the orange that marks our server. Check any change for both modes.
 - **Small alliances stay out of the way.** They are behind one button, closed until asked for, and the menus list only the one being viewed. Their page says when it was read and why there is no Activity; never show them an empty chart.
 - **Keep tabs short.** Lists open with 10 rows or fewer and a "Show all" button, with search still covering everything. Every section needs a short name and an icon in `JUMPS`, which fills the bar that stays at the top.
@@ -32,6 +31,26 @@ A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a 
 - **Only `state.json` is essential.** If any other data file is missing, the rest of the page still works.
 - **Visits are counted, people are not.** Our code sends GoatCounter the tab name, and for a script error its message and line number (at most three a visit). Never the alliance, player, search or filters. Keep the notice in the footer.
 - **Player, alliance and server names are untrusted.** Set them as text, never as HTML, and keep them out of shell commands.
+
+## Screen sizes
+
+Decide what a change looks like on each size before building it. Phones are short of room; tablets and computers aren't, so a fix for phones usually stays on phones.
+
+| Size | Width | Layout |
+|---|---|---|
+| Phone | up to 34rem (544 pixels) | One column, menus in place of rows of buttons |
+| Tablet | up to 56rem (896 pixels) | Buttons, with side-by-side charts stacked |
+| Computer | wider | Buttons, with charts side by side |
+
+Use these widths for a new rule. Add another only where the content itself stops fitting, as Progress does at 46rem, where its table stacks and its buttons become menus.
+
+- **Nothing runs off the page or gets clipped** from 360 to 1920 pixels wide, including with rows opened. Wide tables scroll inside their panel with the name column fixed.
+- **Everything works by touch.** Nothing depends on hover.
+- **On phones, content comes before controls.** A row of buttons that would wrap becomes a menu: add its ID to `MENUS` in the page, which copies the buttons, so there is nothing else to keep in step. Don't make people scroll sideways to find a button.
+- **On phones, a chart gets the full width.** Put its labels above or below it, not in columns beside it that squeeze it.
+- **On phones, a list row that would wrap badly takes two planned lines:** the name, then the detail, as in Changes on our server's tab.
+- **Redraw a chart only when its width changes.** Opening a row changes the height, and redrawing then can lose the reader's click.
+- **Look at 390, 820 and 1280 pixels wide,** in dark and light, before showing Billy a change. The page check finds overflow and clipping, not a squeezed chart or controls that fill the screen.
 
 ## Rules the tracker must keep
 
