@@ -285,9 +285,13 @@ def check_log_words(browser):
     page.wait_for_selector("#log :is(li, .empty)")
     page.evaluate("""() => { const at = (type, more) => ({ time: new Date().toISOString(), type, id: "1", name: "New", level: 50, ...more });
       events = [at("level", { from: 49 }), at("name", { from: "Before" }), at("rank", { from: RANKS[3], to: RANKS[2] }), at("rank", { from: RANKS[2], to: RANKS[3] }), at("joined"), at("joined", { returning: true }), at("left")]; drawLog(); }""")
-    icons = page.evaluate("""() => { const c = k => getComputedStyle(document.querySelector(`#log .${k} svg`)).stroke, i = document.body.appendChild(Object.assign(document.createElement("i"), { style: "color: var(--home)" }));
-      const log = document.querySelector("#log ul").appendChild(Object.assign(document.createElement("li"), { className: "moved" })); log.append(changeIcon({ type: "moved" })); return [["level", "rank", "moved", "joined", "left", "name"].map(c), getComputedStyle(i).color]; }""")
-    same("Colors of the change icons", [len(set(icons[0])), icons[1] in icons[0]], [6, False])
+    icons = page.evaluate("""() => { const c = q => getComputedStyle(document.querySelector(`#log ${q} svg`)).stroke, i = document.body.appendChild(Object.assign(document.createElement("i"), { style: "color: var(--home)" }));
+      const log = document.querySelector("#log ul").appendChild(Object.assign(document.createElement("li"), { className: "moved" })); log.append(changeIcon({ type: "moved" }));
+      return [[".level", ".rank:not(.down)", ".joined", ".moved", ".name", ".left", ".rank.down"].map(c), getComputedStyle(i).color]; }""")
+    gold, promoted, green, blue, gray, red, demoted = icons[0]
+    same("A rise in ops and a promotion share a color", gold, promoted)
+    same("Leaving and a demotion share a color", red, demoted)
+    same("Gold, green, blue, gray and red differ, and none is the highlight's orange", len({gold, green, blue, gray, red, icons[1]}), 6)
     page.evaluate("drawLog()")
     ranks = page.evaluate("RANKS")
     same("Words in an alliance's changes", page.eval_on_selector_all("#log .what", "l => l.map(x => x.textContent)"),
