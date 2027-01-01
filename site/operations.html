@@ -83,7 +83,7 @@ const when = t => new Date(t).toLocaleString("en-US", { timeZone: "America/Los_A
 const ago = t => { const h = (Date.now() - new Date(t)) / 36e5; return h < 1 / 30 ? "just now" : h < 1 ? `${Math.round(h * 60)} min ago` : h < 48 ? `${Math.round(h)} hour${Math.round(h) === 1 ? "" : "s"} ago` : `${Math.round(h / 24)} days ago`; };
 const PURPOSES = { alliances: "Alliances on our server", players: "Players who left or joined", "server lists": "Lists of servers and alliances", "other servers": "Other US servers" };
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 5, 10].find(m => m * p >= v) * p; };
-const PACIFIC = "America/Los_Angeles", dayOf = t => new Date(t).toLocaleDateString("en-CA", { timeZone: PACIFIC }), hourOf = t => { const [h, m] = new Date(t).toLocaleTimeString("en-GB", { timeZone: PACIFIC, hour: "2-digit", minute: "2-digit" }).split(":"); return +h % 24 + m / 60; };
+const PACIFIC = "America/Los_Angeles", ISO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: PACIFIC }), dayOf = t => ISO_DAY.format(new Date(t)), hourOf = t => { const [h, m] = new Date(t).toLocaleTimeString("en-GB", { timeZone: PACIFIC, hour: "2-digit", minute: "2-digit" }).split(":"); return +h % 24 + m / 60; };
 const count = (n, one, many = one + "s") => `${whole(n)} ${n === 1 ? one : many}`, hours = h => h < 1 ? count(Math.round(h * 60), "minute") : h < 48 ? count(Math.round(h), "hour") : count(Math.round(h / 24), "day");
 const DATA = { alliances: "Our roster", "one alliance": "Other alliances we follow", "small alliances": "Small alliances", servers: "List of servers", "other servers": "Other US servers" };
 const WHY = { schedule: "on schedule", push: "with a page update", workflow_dispatch: "started by hand" };
@@ -111,13 +111,15 @@ function clock(box, runs) {
   });
   box.replaceChildren(s);
 }
+// The buttons below the runs work as moreRows does in index.html.
 function drawRuns() {
   $("kinds").replaceChildren(...Object.entries(KINDS).map(([k, [name, fits]]) => { const b = el("button", "", `${name} (${whole(log.runs.filter(fits).length)})`); b.type = "button"; b.setAttribute("aria-pressed", k === kind); b.onclick = () => { kind = k; size = 20; drawRuns(); $("kinds").children[Object.keys(KINDS).indexOf(k)].focus(); }; return b; }));
-  const list = log.runs.filter(KINDS[kind][1]).reverse(), shown = list.slice(0, size), out = []; let day;
+  const list = log.runs.filter(KINDS[kind][1]).reverse(), shown = list.slice(0, size), out = [], found = {}; let day;
+  for (const r of log.runs) if (r.found) found[dayOf(r.at)] = (found[dayOf(r.at)] || 0) + r.found;
   for (const r of shown) {
     if (dayOf(r.at) !== day) {
       day = dayOf(r.at); const t = log.days[day], h = el("h3", "", new Date(day + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
-      if (t) h.append(el("span", "", `${count(log.runs.reduce((n, x) => n + (dayOf(x.at) === day && x.found || 0), 0), "change")} found, ${count(sum(t.pages), "page")} read${t.refused ? `, refused ${count(t.refused, "time")}` : ""}${t.errors ? `, ${count(t.errors, "failed try", "failed tries")}` : ""}`)); out.push(h);
+      if (t) h.append(el("span", "", `${count(found[day] || 0, "change")} found, ${count(sum(t.pages), "page")} read${t.refused ? `, refused ${count(t.refused, "time")}` : ""}${t.errors ? `, ${count(t.errors, "failed try", "failed tries")}` : ""}`)); out.push(h);
     }
     const row = el("div", "run"), what = el("div"), pages = sum(r.pages), bad = [r.refused && `Refused ${count(r.refused, "time")}`, r.errors && count(r.errors, "failed try", "failed tries"), r.seconds > log.limits[r.job] && "Took too long"].filter(Boolean).join(", ");
     what.append(r.job === "others" ? "Read other servers" : !pages ? r.why === "push" ? "Published a page update" : "Nothing was due" : r.found ? `Found ${count(r.found, "change")}` : "Read our server, no changes", " ", el("small", "", r.job === "others" || !pages ? "" : WHY[r.why] || "")); if (bad) what.append(el("div", "trouble", bad));
@@ -126,7 +128,7 @@ function drawRuns() {
   }
   $("runs").replaceChildren(...(out.length ? out : [el("p", "muted", kind === "trouble" ? "None so far." : "Nothing here yet.")]));
   const left = list.length - shown.length, add = (text, to) => { const b = el("button", "", text); b.type = "button"; b.onclick = () => { size = to; drawRuns(); const n = $("more").querySelector("button"); n?.focus({ preventScroll: true }); if (to === 20) n?.scrollIntoView({ block: "center" }); }; $("more").append(b); };
-  $("more").replaceChildren(); if (left > 0) add(`Show ${Math.min(20, left)} more`, size + 20); if (left > 20) add(`Show all ${whole(list.length)}`, Infinity); if (size > 20 && list.length > 20) add("Show fewer", 20); if (list.length > 20) $("more").append(el("span", "", `${whole(shown.length)} of ${whole(list.length)}`));
+  $("more").replaceChildren(); if (left > 0) add(`Show ${Math.min(20, left)} more`, size + 20); if (left > 20) list.length > 200 ? add(`Show ${Math.min(100, left)} more`, size + 100) : add(`Show all ${whole(list.length)}`, 200); if (size > 20 && list.length > 20) add("Show fewer", 20); if (list.length > 20) $("more").append(el("span", "", `${whole(shown.length)} of ${whole(list.length)}`));
 }
 
 // One column a day, from the first day to now, with days nothing ran left empty.
