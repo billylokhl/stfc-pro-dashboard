@@ -84,6 +84,7 @@ This uses the data already saved here and doesn't contact stfc.pro, so the page 
 | 🗂️ [The data files](docs/data-files.md) | What is in each file, so you can use the data yourself |
 | ⚙️ [Running your own](docs/running.md) | Setting up a copy, Discord alerts, following another alliance, and the checks |
 | 🤖 [Rules for changes](AGENTS.md) | What every change has to respect, for people and coding agents |
+| 🧭 [Progress](PROGRESS.md) | What is done, what comes next, and the reasons behind the decisions |
 
 ## About this project
 

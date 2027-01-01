@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TRACKER = (ROOT / "scripts" / "track.py").read_text()  # read, never imported: test_track.py must be the first to load it
 
-GUIDES = [ROOT / "README.md", ROOT / "AGENTS.md", *sorted((ROOT / "docs").glob("*.md"))]
+GUIDES = [ROOT / "README.md", ROOT / "AGENTS.md", ROOT / "PROGRESS.md", *sorted((ROOT / "docs").glob("*.md"))]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 CODE = "".join(p.read_text() for p in [*(ROOT / "scripts").glob("*.py"), *(ROOT / "site").glob("*.html"), *(ROOT / "docs").glob("*.py"), *WORKFLOWS])
 FOLDERS = [ROOT / f for f in (".", "data", "docs", "site", "scripts", "tests", ".github", ".github/workflows")]
@@ -39,7 +39,7 @@ class Docs(unittest.TestCase):
                     if re.fullmatch(r"[A-Z][A-Z_]{3,}", name):  # a setting, such as FOLLOW_FROM
                         self.assertRegex(CODE, rf"\b{name}\b")
                     elif re.fullmatch(r"[\w./<>-]+\.(py|json|yml|html|md)", name):
-                        there = any(list(f.glob(re.sub(r"<.*?>", "*", name))) for f in FOLDERS)
+                        there = any(list(f.glob(re.sub(r"<.*?>", "*", name))) for f in FOLDERS) or name in (ROOT / ".gitignore").read_text().split()
                         self.assertTrue(there or f'"{Path(name).name}"' in CODE, "no such file, and no code that makes it")
 
     def test_links_between_the_guides_work(self):

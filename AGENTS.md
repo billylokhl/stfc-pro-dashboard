@@ -1,11 +1,23 @@
 # Instructions for coding agents
 
-A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a comparison of US servers. GitHub Actions reads stfc.pro, saves JSON in `data/`, and publishes `site/` to GitHub Pages. Read `README.md` first, then `docs/what-it-shows.md` for behaviour and `docs/data-files.md` for the data.
+A public dashboard for the STFC alliance Obsidian Order (ØØ, server 63) and a comparison of US servers. GitHub Actions reads stfc.pro, saves JSON in `data/`, and publishes `site/` to GitHub Pages. Read `README.md` first, then `PROGRESS.md` for where the work stands, `docs/what-it-shows.md` for behaviour and `docs/data-files.md` for the data.
 
 ## Ask first
 
 - **Anything that reaches `main` updates the public site.** Code changes get there through a pull request. Show Billy the change and get his OK before merging, or before any direct push.
 - The site and repo are public. Never commit secrets or anything private. The Discord webhook lives only in the `DISCORD_WEBHOOK_URL` secret and must never be printed.
+
+## Keep track of the work
+
+`PROGRESS.md` lets any agent, on any platform, carry on without having seen the earlier conversations. Keeping it true is part of every task, not an extra.
+
+- **Before starting,** read it, then look at the open pull requests and branches for work that isn't merged yet.
+- **While working,** write down a decision when it is made: the date, what was chosen, what was turned down and why, with the numbers behind it. Put a plan or an idea there as soon as Billy brings it up or agrees to it.
+- **Before stopping,** for any reason, make "Now" say what is finished, what isn't, which branch it is on, what was tested and the next step. Commit that on the same branch and push it, so the work isn't stuck on one machine.
+- **Goes in the same pull request as the work.** Update "Last updated", move finished items to "Done lately" and drop the oldest there.
+- **Say how sure it is.** Keep what was measured, what someone said and what is assumed apart, and mark ideas that have no OK. An OK noted there covers only what it names; anything new still needs one.
+- **Keep it short and current.** Use full dates, never "yesterday". Correct or remove what no longer holds. A lasting rule belongs in this file, and how something works belongs in `docs/`.
+- **It is public.** What can't be public goes in `PROGRESS.private.md`, which Git ignores, so it exists only on Billy's computer. Read it if it is there, and never copy from it into anything public. Passwords, keys and tokens go in neither.
 
 ## Requirements for every dashboard change
 
