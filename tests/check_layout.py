@@ -142,6 +142,12 @@ def check_operations(browser, base, view, width, height):
             problems.append("the page scrolls sideways")
         if not page.locator("#pages svg").count() or not page.locator("#size svg rect").count() or not page.locator("#runs .run").count() or not page.locator("#clock circle").count() or page.locator(".meter").count() < 8:
             problems.append("something wasn't drawn")
+        # The run list's buttons, as the log is now and after a year.
+        said = page.evaluate("""() => { const text = () => [...$("more").children].map(x => x.textContent), one = log.runs[0], press = t => [...$("more").querySelectorAll("button")].find(b => b.textContent === t).click();
+          log.runs = Array(3000).fill(one); kind = "all"; size = 20; drawRuns(); press("Show 100 more"); const long = text();
+          log.runs = Array(50).fill(one); size = 20; drawRuns(); press("Show all 50"); return [long, text()]; }""")
+        if said != [["Show 20 more", "Show 100 more", "Show fewer", "120 of 3,000"], ["Show fewer", "50 of 50"]]:
+            problems.append(f"the run list's buttons say {said}")
     except Error as e:
         problems.append("couldn't finish: " + str(e).splitlines()[0])
     page.close()

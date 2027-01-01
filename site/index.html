@@ -845,8 +845,9 @@ function changeRow(e, t, who, what) { // the player, then what changed: one line
   words.append(a, b); text.append(playerIcon(e.id, 24), words); li.append(changeIcon(e), text, changeTime(t, e.time)); return li;
 }
 // Every long list opens with its first rows. A press adds 20 more, or all of them for someone looking for one thing.
-const STEP = 20, sizes = {}; // rows asked for in each list, by the id of its buttons
-const sizeOf = (id, total, first = 10) => sizes[id] || (total <= first + 1 ? total : first); // no button for a single row
+// Past 200 rows it's 100 more instead of all: logs grow for good, and thousands of rows at once take seconds on a phone.
+const STEP = 20, LEAP = 100, MOST = 200, sizes = {}; // rows asked for in each list, by the id of its buttons
+const sizeOf = (id, total, first = 10) => sizes[id] === Infinity && total > MOST ? MOST : sizes[id] || (total <= first + 1 ? total : first); // no button for a single row
 function moreRows(id, total, shown, draw, first = 10, box = $(id)) {
   const left = total - shown, add = (text, to) => {
     const b = el("button", "plain more", text); b.type = "button"; box.append(b);
@@ -854,7 +855,7 @@ function moreRows(id, total, shown, draw, first = 10, box = $(id)) {
   };
   box.id = id; box.replaceChildren();
   if (left > 0) add(`Show ${Math.min(STEP, left)} more`, sizeOf(id, total, first) + STEP);
-  if (left > STEP) add(`Show all ${total.toLocaleString()}`, Infinity);
+  if (left > STEP) total > MOST ? add(`Show ${Math.min(LEAP, left)} more`, sizeOf(id, total, first) + LEAP) : add(`Show all ${total.toLocaleString()}`, Infinity);
   if (sizes[id] && total > first + 1) add("Show fewer");
   box.hidden = !box.children.length; if (!box.hidden) box.append(el("span", "count", `${shown.toLocaleString()} of ${total.toLocaleString()}`));
   return box;
